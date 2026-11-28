@@ -28,7 +28,7 @@ class AdminInitializerTest {
         // then
         verify(userRepository, never()).save(any(AppUser.class));
     }
-    
+
     @Test
     void run_createsActiveAdminWithHashedPassword_whenNoAdminExists() {
         // given
@@ -48,6 +48,7 @@ class AdminInitializerTest {
 
         assertThat(saved.username()).isEqualTo("admin");
         assertThat(saved.role()).isEqualTo(Role.ADMIN);
+        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
         assertThat(saved.accountStatus()).isEqualTo(AccountStatus.ACTIVE);
         assertThat(saved.password()).isNotEqualTo("geheim123");
         assertThat(passwordEncoder.matches("geheim123", saved.password())).isTrue();

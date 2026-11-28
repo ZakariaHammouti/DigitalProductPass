@@ -1,9 +1,10 @@
 package org.dpp.backend.service;
 
+import org.dpp.backend.exceptions.EmailAlreadyExistsException;
+import org.dpp.backend.exceptions.RoleNotAllowedException;
+import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
 import org.dpp.backend.repository.UserRepository;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.RegisterRequestDto;
+import org.dpp.backend.user.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,19 @@ public class AuthService {
     }
 
     public void register(RegisterRequestDto registerRequestDto) {
+
+        if (registerRequestDto.role() != Role.MANUFACTURER
+                && registerRequestDto.role() != Role.RECYCLER) {
+            throw new RoleNotAllowedException();
+        }
+
+        if (userRepository.existsByUsername(registerRequestDto.username())) {
+            throw new UsernameAlreadyExistsException();
+        }
+        if (userRepository.existsByEmail(registerRequestDto.email())) {
+            throw new EmailAlreadyExistsException();
+        }
+
         AppUser user = AppUser.builder()
                 .id(UUID.randomUUID().toString())
                 .username(registerRequestDto.username())
@@ -29,6 +43,7 @@ public class AuthService {
                 .role(registerRequestDto.role())
                 .accountStatus(AccountStatus.PENDING)
                 .company(registerRequestDto.company())
+                .verificationStatus(VerificationStatus.UNVERIFIED)
                 .build();
 
         userRepository.save(user);

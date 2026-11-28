@@ -12,6 +12,7 @@ public record AppUser(
         Role role,
         AccountStatus accountStatus,
         String email,
-        String company
+        String company,
+        VerificationStatus verificationStatus
 ) {
 }

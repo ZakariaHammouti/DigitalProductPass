@@ -53,6 +53,7 @@ public class AdminInitializer implements ApplicationRunner {
                     .username(adminUsername)
                     .password(passwordEncoder.encode(adminPassword))
                     .role(Role.ADMIN)
+                    .verificationStatus(VerificationStatus.VERIFIED)
                     .accountStatus(AccountStatus.ACTIVE)
                     .build();
 

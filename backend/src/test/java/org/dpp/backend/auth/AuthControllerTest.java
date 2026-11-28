@@ -439,4 +439,92 @@ class AuthControllerTest {
 
         verify(userRepository, never()).save(any());
     }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"ADMIN", "AUTHORITY"})
+    void register_returns400_whenRoleIsNotAllowed(Role role) throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testuser",
+                                  "email": "test@test.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test GmbH",
+                                  "role": "%s"
+                                }
+                                """.formatted(role)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Registrierung nur als Hersteller oder Recycler möglich"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"MANUFACTURER", "RECYCLER"})
+    void register_returns201_whenRoleIsAllowed(Role role) throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testuser",
+                                  "email": "test@test.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test GmbH",
+                                  "role": "%s"
+                                }
+                                """.formatted(role)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void register_returns409_whenUsernameIsTaken() throws Exception {
+        when(userRepository.existsByUsername("testrecycler")).thenReturn(true);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson("Geheim1!")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Dieser Benutzername ist bereits vergeben"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_returns409_whenEmailIsTaken() throws Exception {
+        when(userRepository.existsByEmail("test@recycling.de")).thenReturn(true);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson("Geheim1!")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Diese E-Mail ist bereits vergeben"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "abc",              // kein @
+            "abc@",             // nichts nach dem @
+            "@test.de",         // nichts vor dem @
+            "abc test@test.de"  // Leerzeichen
+    })
+    void register_returns400_whenEmailIsInvalid(String invalidEmail) throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testrecycler",
+                                  "email": "%s",
+                                  "password": "Geheim1!",
+                                  "company": "Test Recycling GmbH",
+                                  "role": "RECYCLER"
+                                }
+                                """.formatted(invalidEmail)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+
+        verify(userRepository, never()).save(any());
+    }
 }

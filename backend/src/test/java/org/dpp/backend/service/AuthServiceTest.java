@@ -1,10 +1,10 @@
 package org.dpp.backend.service;
 
+import org.dpp.backend.exceptions.EmailAlreadyExistsException;
+import org.dpp.backend.exceptions.RoleNotAllowedException;
+import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
 import org.dpp.backend.repository.UserRepository;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.RegisterRequestDto;
-import org.dpp.backend.user.Role;
+import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 class AuthServiceTest {
@@ -33,6 +34,7 @@ class AuthServiceTest {
 
         assertThat(saved.password()).isEqualTo("HASH");
         assertThat(saved.accountStatus()).isEqualTo(AccountStatus.PENDING);
+        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.UNVERIFIED);
         assertThat(saved.username()).isEqualTo("testrecycler");
         assertThat(saved.email()).isEqualTo("test@recycling.de");
         assertThat(saved.company()).isEqualTo("Test Recycling GmbH");
@@ -51,7 +53,42 @@ class AuthServiceTest {
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository, times(2)).save(captor.capture());
         List<AppUser> saved = captor.getAllValues();
-
+        
         assertThat(saved.get(0).id()).isNotEqualTo(saved.get(1).id());
+    }
+
+    @Test
+    void register_throwsRoleNotAllowedException_whenRoleIsAdmin() {
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.ADMIN);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(RoleNotAllowedException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_throwsUsernameAlreadyExistsException_whenUsernameIsTaken() {
+        when(userRepository.existsByUsername("testuser")).thenReturn(true);
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(UsernameAlreadyExistsException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_throwsEmailAlreadyExistsException_whenEmailIsTaken() {
+        when(userRepository.existsByEmail("test@test.de")).thenReturn(true);
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(EmailAlreadyExistsException.class);
+
+        verify(userRepository, never()).save(any());
     }
 }

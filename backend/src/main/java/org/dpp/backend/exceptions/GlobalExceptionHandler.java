@@ -116,4 +116,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         //Beim Sperren eines Benutzers ist der AccountStatus auf REJECTED oder LOCKED gesetzt
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto ist gesperrt oder wurde abgelehnt");
     }
+
+    @ExceptionHandler(ApiException.class)
+    public ProblemDetail handleApiException(ApiException e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
+    }
 }
