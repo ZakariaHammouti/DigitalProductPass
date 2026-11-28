@@ -8,6 +8,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AppUser} from "./AppUser.ts";
 import PublicPage from "./Public.tsx";
+import RegisterPage from "./RegisterPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -55,7 +56,7 @@ export default function App() {
             {appUser
                 ? <button onClick={handleLogOut}>Abmelden</button>
                 : <> <Link to="/login">Anmelden</Link>
-                    <Link to="/">Registrieren</Link>
+                    <Link to="/register">Registrieren</Link>
                 </>
             }
 
@@ -63,9 +64,15 @@ export default function App() {
 
             <Routes>
                 <Route path="/" element={<PublicPage/>}/>
+                <Route path="/register"
+                       element={
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> : <RegisterPage/>
+                       }/>
 
-                <Route path="/login" element={appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
-                    <LoginPage setAppUser={setAppUser}/>}/>
+                <Route path="/login"
+                       element={
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
+                               <LoginPage setAppUser={setAppUser}/>}/>
 
                 <Route path="/admin" element={
                                          appUser?.role === 'ADMIN' ? <AdminPage/> : <Navigate to="/" replace/>
