@@ -92,7 +92,8 @@ class AuthControllerTest {
         //Test, dass ein geschützter Endpunkt 401 zurückgibt,
         // wenn der Benutzer nicht angemeldet ist
         mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Nicht angemeldet"));
     }
 
     @Test

@@ -1,18 +1,18 @@
 package org.dpp.backend.security;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
 public class SecurityConfig {
@@ -27,9 +27,16 @@ public class SecurityConfig {
                         //sonst nur für angemeldete User
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
-                // Nicht eingeloggt → 401 statt Weiterleitung (damit axios es erkennt)
+                // Nicht angemeldet → 401 mit ProblemDetail ("Nicht angemeldet")
+                // statt Weiterleitung zur Login-Seite
                 .exceptionHandling(e -> e
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write("""
+                                    {"status":401,"title":"Unauthorized","detail":"Nicht angemeldet"}""");
+                        }))
                 // Abmelden per POST /api/auth/logout
                 .logout(l -> l
                         .logoutUrl("/api/auth/logout")
