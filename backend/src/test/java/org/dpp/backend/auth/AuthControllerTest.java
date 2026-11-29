@@ -4,6 +4,7 @@ import org.dpp.backend.repository.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
+import org.dpp.backend.user.VerificationStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -249,7 +250,32 @@ class AuthControllerTest {
         mockMvc.perform(get("/api/auth/me").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("admin"))
-                .andExpect(jsonPath("$.role").value("ADMIN"));
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.accountStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void login_returnsFullProfileWithoutPassword() throws Exception {
+        AppUser user = AppUser.builder()
+                .id("3").username("hersteller")
+                .password(passwordEncoder.encode("geheim123"))
+                .email("hersteller@test.de").company("Test GmbH")
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .build();
+        when(userRepository.findByUsername("hersteller")).thenReturn(Optional.of(user));
+
+        login("geheim123")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("hersteller"))
+                .andExpect(jsonPath("$.email").value("hersteller@test.de"))
+                .andExpect(jsonPath("$.company").value("Test GmbH"))
+                .andExpect(jsonPath("$.role").value("MANUFACTURER"))
+                .andExpect(jsonPath("$.accountStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.verificationStatus").value("UNVERIFIED"))
+                .andExpect(jsonPath("$.password").doesNotExist());
     }
 
     @Test

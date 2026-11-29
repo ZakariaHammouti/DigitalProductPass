@@ -79,7 +79,9 @@ public class AuthController {
     private CurrentUserResponseDto toCurrentUser(String username) {
         AppUser appUser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Benutzer nicht gefunden: " + username));
-        return new CurrentUserResponseDto(appUser.username(), appUser.role());
+        return new CurrentUserResponseDto(appUser.username(), appUser.role(),
+                appUser.email(), appUser.company(),
+                appUser.accountStatus(), appUser.verificationStatus());
     }
 
     @PostMapping("/register")
