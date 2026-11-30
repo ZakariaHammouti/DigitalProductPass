@@ -30,6 +30,7 @@ public class AdminServiceTest {
         AppUser pending = AppUser.builder()
                 .id("1")
                 .username("testrecycler")
+                .email("test@recycling.de")
                 .password("HASH")
                 .company("Test Recycling GmbH")
                 .role(Role.RECYCLER)
@@ -42,7 +43,7 @@ public class AdminServiceTest {
         List<ApplicationResponseDto> result = adminService.getPendingApplications();
 
         assertThat(result).containsExactly(new ApplicationResponseDto(
-                "1", "testrecycler", "Test Recycling GmbH", Role.RECYCLER,
+                "1", "testrecycler", "test@recycling.de", "Test Recycling GmbH", Role.RECYCLER,
                 VerificationStatus.UNVERIFIED, created));
     }
 

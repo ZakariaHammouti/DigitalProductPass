@@ -65,6 +65,7 @@ class AdminControllerTest {
         AppUser pending = AppUser.builder()
                 .id("1")
                 .username("testrecycler")
+                .email("test@recycling.de")
                 .password("HASH")
                 .company("Test Recycling GmbH")
                 .role(Role.RECYCLER)
@@ -79,6 +80,7 @@ class AdminControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("1"))
                 .andExpect(jsonPath("$[0].username").value("testrecycler"))
+                .andExpect(jsonPath("$[0].email").value("test@recycling.de"))
                 .andExpect(jsonPath("$[0].company").value("Test Recycling GmbH"))
                 .andExpect(jsonPath("$[0].role").value("RECYCLER"))
                 .andExpect(jsonPath("$[0].verificationStatus").value("UNVERIFIED"))
@@ -121,5 +123,4 @@ class AdminControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
     }
-
 }

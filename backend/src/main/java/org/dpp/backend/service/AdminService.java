@@ -24,6 +24,7 @@ public class AdminService {
                 stream().map(user -> new ApplicationResponseDto(
                         user.id(),
                         user.username(),
+                        user.email(),
                         user.company(),
                         user.role(),
                         user.verificationStatus(),
