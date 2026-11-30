@@ -9,6 +9,7 @@ import axios from "axios";
 import type {AppUser} from "./AppUser.ts";
 import PublicPage from "./Public.tsx";
 import RegisterPage from "./RegisterPage.tsx";
+import ProfilPage from "./ProfilPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -32,8 +33,9 @@ export default function App() {
 
     useEffect(() => {
         axios.get('/api/auth/me')
-            .then(response =>
-                setAppUser(response.data))
+            .then(response => {
+                setAppUser(response.data);
+            })
             .catch(() => {
                 setAppUser(null)
             })
@@ -54,7 +56,11 @@ export default function App() {
     return (
         <>
             {appUser
-                ? <button onClick={handleLogOut}>Abmelden</button>
+                ? <>
+                    <Link to="/profil">Mein Profil</Link>
+                    <button onClick={handleLogOut}>Abmelden</button>
+
+                </>
                 : <> <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
                 </>
@@ -66,7 +72,8 @@ export default function App() {
                 <Route path="/" element={<PublicPage/>}/>
                 <Route path="/register"
                        element={
-                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> : <RegisterPage/>
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
+                               <RegisterPage/>
                        }/>
 
                 <Route path="/login"
@@ -79,7 +86,8 @@ export default function App() {
                                      }/>
 
                 <Route path="/manufacturer" element={
-                                                appUser?.role === 'MANUFACTURER' ? <ManufacturerPage/> :
+                                                appUser?.role === 'MANUFACTURER' ?
+                                                    <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
 
@@ -92,6 +100,11 @@ export default function App() {
                                              appUser?.role === 'AUTHORITY' ? <AuthorityPage/> :
                                                  <Navigate to="/" replace/>
                                          }/>
+
+                <Route path="/profil" element={
+                                          appUser ? <ProfilPage appUser={appUser}/> :
+                                              <Navigate to="/" replace/>
+                                      }/>
             </Routes>
         </>
     )
