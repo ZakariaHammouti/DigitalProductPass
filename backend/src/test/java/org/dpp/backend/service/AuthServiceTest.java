@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,7 +54,7 @@ class AuthServiceTest {
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository, times(2)).save(captor.capture());
         List<AppUser> saved = captor.getAllValues();
-        
+
         assertThat(saved.get(0).id()).isNotEqualTo(saved.get(1).id());
     }
 
@@ -90,5 +91,19 @@ class AuthServiceTest {
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_setsCreatedAtToNow() {
+        Instant before = Instant.now();
+
+        authService.register(new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER));
+
+        Instant after = Instant.now();
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+
+        assertThat(captor.getValue().createdAt()).isBetween(before, after);
     }
 }

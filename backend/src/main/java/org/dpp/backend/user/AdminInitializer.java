@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.UUID;
 
 //logger
@@ -55,6 +56,7 @@ public class AdminInitializer implements ApplicationRunner {
                     .role(Role.ADMIN)
                     .verificationStatus(VerificationStatus.VERIFIED)
                     .accountStatus(AccountStatus.ACTIVE)
+                    .createdAt(Instant.now())
                     .build();
 
             userRepository.save(adminAppUser);

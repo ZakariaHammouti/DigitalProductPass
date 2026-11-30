@@ -8,6 +8,7 @@ import org.dpp.backend.user.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -44,6 +45,7 @@ public class AuthService {
                 .accountStatus(AccountStatus.PENDING)
                 .company(registerRequestDto.company())
                 .verificationStatus(VerificationStatus.UNVERIFIED)
+                .createdAt(Instant.now())
                 .build();
 
         userRepository.save(user);
