@@ -1,7 +1,6 @@
 package org.dpp.backend.admin;
 
 import org.dpp.backend.service.AdminService;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
