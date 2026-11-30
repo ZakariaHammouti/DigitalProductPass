@@ -1,6 +1,7 @@
 package org.dpp.backend.service;
 
 import org.dpp.backend.admin.ApplicationResponseDto;
+import org.dpp.backend.admin.UserResponseDto;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.repository.UserRepository;
 import org.dpp.backend.user.*;
@@ -126,4 +127,101 @@ public class AdminServiceTest {
         verify(userRepository, never()).save(any());
     }
 
+    @Test
+    void getAllUsers_returnsAllUsersAsDto() {
+        AppUser active = AppUser.builder()
+                .id("1").username("aktiv").password("HASH")
+                .email("aktiv@test.de").company("Aktiv GmbH")
+                .role(Role.MANUFACTURER).accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .build();
+        AppUser locked = AppUser.builder()
+                .id("2").username("gesperrt").password("HASH")
+                .email("gesperrt@test.de").company("Gesperrt GmbH")
+                .role(Role.RECYCLER).accountStatus(AccountStatus.LOCKED)
+                .verificationStatus(VerificationStatus.VERIFIED)
+                .build();
+        when(userRepository.findAll()).thenReturn(List.of(active, locked));
+
+        List<UserResponseDto> result = adminService.getAllUsers();
+
+        assertThat(result).containsExactly(
+                new UserResponseDto("1", "aktiv", Role.MANUFACTURER, AccountStatus.ACTIVE,
+                        "aktiv@test.de", "Aktiv GmbH", VerificationStatus.UNVERIFIED),
+                new UserResponseDto("2", "gesperrt", Role.RECYCLER, AccountStatus.LOCKED,
+                        "gesperrt@test.de", "Gesperrt GmbH"
+                        , VerificationStatus.VERIFIED));
+    }
+
+    @Test
+    void lockUser_setsStatusToLocked() {
+        AppUser active = AppUser.builder().id("1").username("aktiv")
+                .accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(active));
+
+        adminService.lockUser("1");
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().accountStatus()).isEqualTo(AccountStatus.LOCKED);
+        assertThat(captor.getValue().username()).isEqualTo("aktiv");
+    }
+
+    @Test
+    void lockUser_throwsUserNotFoundException_whenIdUnknown() {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adminService.lockUser("x"))
+                .isInstanceOf(UserNotFoundException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AccountStatus.class, names = {"LOCKED", "PENDING", "REJECTED"})
+    void lockUser_throwsStatusChangeNotAllowedException_whenNotActive(AccountStatus status) {
+        AppUser user = AppUser.builder().id("1").accountStatus(status).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> adminService.lockUser("1"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void unlockUser_setsStatusToActive() {
+        AppUser locked = AppUser.builder().id("1").username("gesperrt")
+                .accountStatus(AccountStatus.LOCKED).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(locked));
+
+        adminService.unlockUser("1");
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().accountStatus()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(captor.getValue().username()).isEqualTo("gesperrt");
+    }
+
+    @Test
+    void unlockUser_throwsUserNotFoundException_whenIdUnknown() {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adminService.unlockUser("x"))
+                .isInstanceOf(UserNotFoundException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AccountStatus.class, names = {"ACTIVE", "PENDING", "REJECTED"})
+    void unlockUser_throwsStatusChangeNotAllowedException_whenNotLocked(AccountStatus status) {
+        AppUser user = AppUser.builder().id("1").accountStatus(status).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> adminService.unlockUser("1"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(userRepository, never()).save(any());
+    }
 }

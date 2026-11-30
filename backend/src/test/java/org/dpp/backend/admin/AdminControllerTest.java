@@ -123,4 +123,74 @@ class AdminControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
     }
+
+    @Test
+    void users_returnsAllUsers_whenAdmin() throws Exception {
+        AppUser user = AppUser.builder()
+                .id("1").username("aktiv").password("HASH")
+                .email("aktiv@test.de").company("Aktiv GmbH")
+                .role(Role.MANUFACTURER).accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .build();
+        when(userRepository.findAll()).thenReturn(List.of(user));
+
+        mockMvc.perform(get("/api/admin/users")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("1"))
+                .andExpect(jsonPath("$[0].username").value("aktiv"))
+                .andExpect(jsonPath("$[0].email").value("aktiv@test.de"))
+                .andExpect(jsonPath("$[0].company").value("Aktiv GmbH"))
+                .andExpect(jsonPath("$[0].role").value("MANUFACTURER"))
+                .andExpect(jsonPath("$[0].accountStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$[0].verificationStatus").value("UNVERIFIED"))
+                .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @Test
+    void users_returnsEmptyList_whenNoUsers() throws Exception {
+        when(userRepository.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/admin/users")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void lockUser_returns200AndSetsLocked_whenAdmin() throws Exception {
+        AppUser active = AppUser.builder().id("1").username("aktiv")
+                .accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(active));
+
+        mockMvc.perform(put("/api/admin/users/1/lock")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.LOCKED));
+    }
+
+    @Test
+    void unlockUser_returns200AndSetsActive_whenAdmin() throws Exception {
+        AppUser locked = AppUser.builder().id("1").username("gesperrt")
+                .accountStatus(AccountStatus.LOCKED).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(locked));
+
+        mockMvc.perform(put("/api/admin/users/1/unlock")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE));
+    }
+
+    @Test
+    void lockUser_returns409_whenNotActive() throws Exception {
+        AppUser pending = AppUser.builder().id("1").accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(put("/api/admin/users/1/lock")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Statuswechsel nicht möglich"));
+    }
 }
