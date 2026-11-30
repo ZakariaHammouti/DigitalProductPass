@@ -16,10 +16,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,7 +57,7 @@ class AdminControllerTest {
     void applications_passesSecurity_whenAdmin() throws Exception {
         mockMvc.perform(get("/api/admin/applications")
                         .with(user("admin").roles("ADMIN")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -81,4 +85,41 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$[0].createdAt").value("2026-11-30T10:00:00Z"))
                 .andExpect(jsonPath("$[0].password").doesNotExist());
     }
+
+    @Test
+    void approve_returns200AndSetsActive_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").username("testrecycler")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(put("/api/admin/applications/1/approve")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE));
+    }
+
+    @Test
+    void reject_returns200AndSetsReject_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").username("testrecycler")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(put("/api/admin/applications/1/reject")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.REJECTED));
+    }
+
+    @Test
+    void approve_returns404_whenIdUnknown() throws Exception {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/admin/applications/x/approve")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
+    }
+
 }

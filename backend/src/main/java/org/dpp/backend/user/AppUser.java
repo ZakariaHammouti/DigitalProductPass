@@ -5,7 +5,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-@Builder
+@Builder(toBuilder = true)
 @Document("users") //sonst nimmt spring user also klassenname kleingeschrieben
 public record AppUser(
         String id,
