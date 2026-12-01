@@ -1,0 +1,126 @@
+package org.dpp.backend.admin;
+
+import org.dpp.backend.repository.UserRepository;
+import org.dpp.backend.user.AccountStatus;
+import org.dpp.backend.user.AppUser;
+import org.dpp.backend.user.Role;
+import org.dpp.backend.user.VerificationStatus;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class AdminControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserRepository userRepository;
+
+    @Test
+    void applications_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/admin/applications"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Nicht angemeldet"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"MANUFACTURER", "RECYCLER", "AUTHORITY"})
+    void applications_returns403_whenNotAdmin(String role) throws Exception {
+        mockMvc.perform(get("/api/admin/applications")
+                        .with(user("testuser").roles(role)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Keine Berechtigung"));
+    }
+
+    @Test
+    void applications_passesSecurity_whenAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/applications")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void applications_returnsPendingList_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder()
+                .id("1")
+                .username("testrecycler")
+                .email("test@recycling.de")
+                .password("HASH")
+                .company("Test Recycling GmbH")
+                .role(Role.RECYCLER)
+                .accountStatus(AccountStatus.PENDING)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .createdAt(Instant.parse("2026-11-30T10:00:00Z"))
+                .build();
+        when(userRepository.findByAccountStatus(AccountStatus.PENDING)).thenReturn(List.of(pending));
+
+        mockMvc.perform(get("/api/admin/applications")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("1"))
+                .andExpect(jsonPath("$[0].username").value("testrecycler"))
+                .andExpect(jsonPath("$[0].email").value("test@recycling.de"))
+                .andExpect(jsonPath("$[0].company").value("Test Recycling GmbH"))
+                .andExpect(jsonPath("$[0].role").value("RECYCLER"))
+                .andExpect(jsonPath("$[0].verificationStatus").value("UNVERIFIED"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-11-30T10:00:00Z"))
+                .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @Test
+    void approve_returns200AndSetsActive_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").username("testrecycler")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(put("/api/admin/applications/1/approve")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE));
+    }
+
+    @Test
+    void reject_returns200AndSetsReject_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").username("testrecycler")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(put("/api/admin/applications/1/reject")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.REJECTED));
+    }
+
+    @Test
+    void approve_returns404_whenIdUnknown() throws Exception {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/admin/applications/x/approve")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
+    }
+}

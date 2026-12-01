@@ -24,11 +24,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         //login sind für jede Anfrage offen
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        //sonst nur für angemeldete User
+                        // Admin-Endpunkte nur für ADMIN, andere Rollen → 403
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // sonst nur für angemeldete User
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
-                // Nicht angemeldet → 401 mit ProblemDetail ("Nicht angemeldet")
-                // statt Weiterleitung zur Login-Seite
+                // Fehler aus dem Filter als ProblemDetail:
+                // nicht angemeldet → 401, falsche Rolle → 403
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -36,7 +38,15 @@ public class SecurityConfig {
                             response.setCharacterEncoding("UTF-8");
                             response.getWriter().write("""
                                     {"status":401,"title":"Unauthorized","detail":"Nicht angemeldet"}""");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write("""
+                                    {"status":403,"title":"Forbidden","detail":"Keine Berechtigung"}""");
                         }))
+
                 // Abmelden per POST /api/auth/logout
                 .logout(l -> l
                         .logoutUrl("/api/auth/logout")

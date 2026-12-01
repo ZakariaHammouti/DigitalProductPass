@@ -3,7 +3,9 @@ package org.dpp.backend.user;
 import lombok.Builder;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-@Builder
+import java.time.Instant;
+
+@Builder(toBuilder = true)
 @Document("users") //sonst nimmt spring user also klassenname kleingeschrieben
 public record AppUser(
         String id,
@@ -13,6 +15,7 @@ public record AppUser(
         AccountStatus accountStatus,
         String email,
         String company,
-        VerificationStatus verificationStatus
+        VerificationStatus verificationStatus,
+        Instant createdAt
 ) {
 }

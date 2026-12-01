@@ -10,6 +10,7 @@ import type {AppUser} from "./AppUser.ts";
 import PublicPage from "./Public.tsx";
 import RegisterPage from "./RegisterPage.tsx";
 import ProfilPage from "./ProfilPage.tsx";
+import ApplicationPage from "./ApplicationPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -84,6 +85,10 @@ export default function App() {
                 <Route path="/admin" element={
                                          appUser?.role === 'ADMIN' ? <AdminPage/> : <Navigate to="/" replace/>
                                      }/>
+                <Route path="/admin/applications" element={
+                                                      appUser?.role === 'ADMIN' ? <ApplicationPage/> :
+                                                          <Navigate to="/" replace/>
+                                                  }/>
 
                 <Route path="/manufacturer" element={
                                                 appUser?.role === 'MANUFACTURER' ?

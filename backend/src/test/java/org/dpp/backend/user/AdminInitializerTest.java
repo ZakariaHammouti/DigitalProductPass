@@ -6,6 +6,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -103,5 +105,28 @@ class AdminInitializerTest {
 
         // then
         verify(userRepository, never()).save(any(AppUser.class));
+    }
+
+    @Test
+    void run_setsCreatedAt_whenAdminIsCreated() {
+
+        Instant before = Instant.now();
+        // given
+        when(userRepository.existsByRole(Role.ADMIN)).thenReturn(false);
+        AdminInitializer initializer =
+                new AdminInitializer(userRepository, passwordEncoder,
+                        "admin",
+                        "Geheim12@1");
+
+        // when
+        initializer.run(null);
+
+        Instant after = Instant.now();
+        // then
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        //wurde save aufgerufen und den user gespeichert
+        verify(userRepository).save(captor.capture());
+
+        assertThat(captor.getValue().createdAt()).isBetween(before, after);
     }
 }
