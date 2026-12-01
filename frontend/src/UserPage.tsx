@@ -62,7 +62,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
 
     return (
         <>
-            <h1>Benutzer</h1>
+            <h1>Benutzerliste</h1>
             {errorMessage && <p>{errorMessage}</p>}
             {userResponseList.length === 0 ? (
                 <p>Keine Benutzer</p>

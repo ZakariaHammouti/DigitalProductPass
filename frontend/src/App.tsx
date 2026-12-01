@@ -34,6 +34,23 @@ export default function App() {
     const [logoutError, setLogoutError] = useState("")
 
     useEffect(() => {
+        // nur prüfen, wenn jemand angemeldet ist
+        // und nicht Admin, da Admins nicht gesperrt werden können
+        if (!appUser || appUser.role === 'ADMIN') return;
+
+        const timer = setInterval(() => {
+            axios.get('/api/auth/me')
+                .catch(error => {
+                    if (axios.isAxiosError(error) && error.response?.status === 401) {
+                        setAppUser(null);
+                    }
+                });
+        }, 30_000);
+
+        return () => clearInterval(timer);
+    }, [appUser]);
+
+    useEffect(() => {
         axios.get('/api/auth/me')
             .then(response => {
                 setAppUser(response.data);
@@ -92,9 +109,9 @@ export default function App() {
                                                   }/>
 
                 <Route path="/admin/users" element={
-                                                      appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
-                                                          <Navigate to="/" replace/>
-                                                  }/>
+                                               appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
+                                                   <Navigate to="/" replace/>
+                                           }/>
 
                 <Route path="/manufacturer" element={
                                                 appUser?.role === 'MANUFACTURER' ?
