@@ -2,12 +2,14 @@ package org.dpp.backend.service;
 
 import org.dpp.backend.admin.ApplicationResponseDto;
 import org.dpp.backend.admin.UserResponseDto;
+import org.dpp.backend.exceptions.AdminNotLockableException;
 import org.dpp.backend.exceptions.ApplicationNotPendingException;
 import org.dpp.backend.exceptions.StatusChangeNotAllowedException;
 import org.dpp.backend.exceptions.UserNotFoundException;
 import org.dpp.backend.repository.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
+import org.dpp.backend.user.Role;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -75,6 +77,11 @@ public class AdminService {
         AppUser user = userRepository.findById(id).
                 orElseThrow(() -> new UserNotFoundException());
 
+        //Verhindern dass ein Admin gesperrt wird
+        if (toStatus == AccountStatus.LOCKED && user.role() == Role.ADMIN) {
+            throw new AdminNotLockableException();
+        }
+        
         if (user.accountStatus() != fromStatus) {
             throw new StatusChangeNotAllowedException();
         }

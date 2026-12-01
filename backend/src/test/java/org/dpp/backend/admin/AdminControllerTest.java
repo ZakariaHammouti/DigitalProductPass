@@ -5,6 +5,7 @@ import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
 import org.dpp.backend.user.VerificationStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -37,6 +38,22 @@ class AdminControllerTest {
     @MockitoBean
     private UserRepository userRepository;
 
+    @BeforeEach
+    void usersExistAndAreActive() {
+        AppUser admin = AppUser.builder()
+                .username("admin")
+                .role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        AppUser testuser = AppUser.builder()
+                .username("testuser")
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testuser));
+    }
+    
     @Test
     void applications_returns401_whenNotLoggedIn() throws Exception {
         mockMvc.perform(get("/api/admin/applications"))
@@ -192,5 +209,17 @@ class AdminControllerTest {
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Statuswechsel nicht möglich"));
+    }
+
+    @Test
+    void lockUser_returns409_whenUserIsAdmin() throws Exception {
+        AppUser admin = AppUser.builder().id("1").username("admin")
+                .role(Role.ADMIN).accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(put("/api/admin/users/1/lock")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Ein Admin kann nicht gesperrt werden"));
     }
 }

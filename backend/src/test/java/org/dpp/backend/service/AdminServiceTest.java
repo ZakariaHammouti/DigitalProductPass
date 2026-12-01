@@ -224,4 +224,16 @@ public class AdminServiceTest {
 
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    void lockUser_throwsAdminNotLockableException_whenUserIsAdmin() {
+        AppUser admin = AppUser.builder().id("1").username("admin")
+                .role(Role.ADMIN).accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> adminService.lockUser("1"))
+                .isInstanceOf(AdminNotLockableException.class);
+
+        verify(userRepository, never()).save(any());
+    }
 }

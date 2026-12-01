@@ -223,6 +223,35 @@ class AuthControllerTest {
         assertThat(session.isInvalid()).isTrue();
     }
 
+    @Test
+    void session_becomesInvalid_whenUserIsLockedAfterLogin() throws Exception {
+        // given: bob ist aktiv und meldet sich an
+        AppUser bob = AppUser.builder()
+                .id("2").username("bob")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "bob", "password": "geheim123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession();
+
+        // when: Admin sperrt bob (DB liefert jetzt LOCKED)
+        AppUser lockedBob = bob.toBuilder().accountStatus(AccountStatus.LOCKED).build();
+        when(userRepository.findByUsername("bob")).thenReturn(Optional.of(lockedBob));
+
+        // then: nächste Anfrage mit derselben Session → 401
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
     private MockHttpSession loginAsAdmin() throws Exception {
         AppUser admin = AppUser.builder()
                 .id("1")

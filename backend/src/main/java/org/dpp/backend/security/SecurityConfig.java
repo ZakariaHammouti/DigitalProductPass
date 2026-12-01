@@ -1,6 +1,7 @@
 package org.dpp.backend.security;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.dpp.backend.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -13,14 +14,17 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   UserRepository userRepository) throws Exception {
         http.
                 csrf(AbstractHttpConfigurer::disable)
+                .addFilterBefore(new AccountStatusFilter(userRepository), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         //login sind für jede Anfrage offen
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
