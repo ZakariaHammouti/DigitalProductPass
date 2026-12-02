@@ -12,8 +12,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.time.Instant;
 import java.util.List;
@@ -53,7 +58,7 @@ class AdminControllerTest {
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testuser));
     }
-    
+
     @Test
     void applications_returns401_whenNotLoggedIn() throws Exception {
         mockMvc.perform(get("/api/admin/applications"))
@@ -221,5 +226,68 @@ class AdminControllerTest {
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Ein Admin kann nicht gesperrt werden"));
+    }
+
+    @Test
+    void createAuthority_returns201AndSavesAuthority_whenAdmin() throws Exception {
+        mockMvc.perform(post("/api/admin/authorities")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "kba", "email": "kba@behoerde.de",
+                                 "password": "Start123!", "company": "Kraftfahrt-Bundesamt"}
+                                """))
+                .andExpect(status().isCreated());
+
+        verify(userRepository).save(argThat(saved ->
+                saved.username().equals("kba")
+                        && saved.role() == Role.AUTHORITY
+                        && saved.accountStatus() == AccountStatus.ACTIVE));
+    }
+
+    @Test
+    void createAuthority_returns400_whenPasswordTooWeak() throws Exception {
+        mockMvc.perform(post("/api/admin/authorities")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "kba", "email": "kba@behoerde.de",
+                                 "password": "schwach", "company": "Kraftfahrt-Bundesamt"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.password").exists());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createAuthority_returns409_whenUsernameTaken() throws Exception {
+        when(userRepository.existsByUsername("kba")).thenReturn(true);
+
+        mockMvc.perform(post("/api/admin/authorities")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "kba", "email": "kba@behoerde.de",
+                                 "password": "Start123!", "company": "Kraftfahrt-Bundesamt"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Dieser Benutzername ist bereits vergeben"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createAuthority_returns403_whenNotAdmin() throws Exception {
+        mockMvc.perform(post("/api/admin/authorities")
+                        .with(user("testuser").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "kba", "email": "kba@behoerde.de",
+                                 "password": "Start123!", "company": "Kraftfahrt-Bundesamt"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(userRepository, never()).save(any());
     }
 }
