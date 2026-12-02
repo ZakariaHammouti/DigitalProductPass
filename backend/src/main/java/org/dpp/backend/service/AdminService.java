@@ -1,26 +1,31 @@
 package org.dpp.backend.service;
 
 import org.dpp.backend.admin.ApplicationResponseDto;
+import org.dpp.backend.admin.CreateAuthorityRequestDto;
 import org.dpp.backend.admin.UserResponseDto;
-import org.dpp.backend.exceptions.AdminNotLockableException;
-import org.dpp.backend.exceptions.ApplicationNotPendingException;
-import org.dpp.backend.exceptions.StatusChangeNotAllowedException;
-import org.dpp.backend.exceptions.UserNotFoundException;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.repository.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
+import org.dpp.backend.user.VerificationStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class AdminService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AdminService(UserRepository userRepository) {
+    public AdminService(UserRepository userRepository,
+                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public List<ApplicationResponseDto> getPendingApplications() {
@@ -81,7 +86,7 @@ public class AdminService {
         if (toStatus == AccountStatus.LOCKED && user.role() == Role.ADMIN) {
             throw new AdminNotLockableException();
         }
-        
+
         if (user.accountStatus() != fromStatus) {
             throw new StatusChangeNotAllowedException();
         }
@@ -97,5 +102,29 @@ public class AdminService {
 
     public void unlockUser(String id) {
         changeStatus(id, AccountStatus.LOCKED, AccountStatus.ACTIVE);
+    }
+
+    public void createAuthority(CreateAuthorityRequestDto authorityRequestDto) {
+
+        if (userRepository.existsByUsername(authorityRequestDto.username())) {
+            throw new UsernameAlreadyExistsException();
+        }
+        if (userRepository.existsByEmail(authorityRequestDto.email())) {
+            throw new EmailAlreadyExistsException();
+        }
+
+        AppUser user = AppUser.builder()
+                .id(UUID.randomUUID().toString())
+                .username(authorityRequestDto.username())
+                .email(authorityRequestDto.email())
+                .password(passwordEncoder.encode(authorityRequestDto.password()))
+                .role(Role.AUTHORITY)
+                .accountStatus(AccountStatus.ACTIVE)
+                .company(authorityRequestDto.company())
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .createdAt(Instant.now())
+                .build();
+
+        userRepository.save(user);
     }
 }

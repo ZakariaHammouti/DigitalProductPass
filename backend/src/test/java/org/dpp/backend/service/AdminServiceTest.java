@@ -1,6 +1,7 @@
 package org.dpp.backend.service;
 
 import org.dpp.backend.admin.ApplicationResponseDto;
+import org.dpp.backend.admin.CreateAuthorityRequestDto;
 import org.dpp.backend.admin.UserResponseDto;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.repository.UserRepository;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +24,8 @@ import static org.mockito.Mockito.*;
 public class AdminServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final AdminService adminService = new AdminService(userRepository);
+    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final AdminService adminService = new AdminService(userRepository, passwordEncoder);
 
     @Test
     void getPendingApplications_returnsPendingUsersAsDto() {
@@ -233,6 +236,52 @@ public class AdminServiceTest {
 
         assertThatThrownBy(() -> adminService.lockUser("1"))
                 .isInstanceOf(AdminNotLockableException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createAuthority_savesActiveUnverifiedAuthority() {
+        CreateAuthorityRequestDto dto = new CreateAuthorityRequestDto(
+                "kba", "kba@behoerde.de", "Start123!", "Kraftfahrt-Bundesamt");
+        when(passwordEncoder.encode("Start123!")).thenReturn("HASH");
+
+        adminService.createAuthority(dto);
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+        assertThat(saved.username()).isEqualTo("kba");
+        assertThat(saved.email()).isEqualTo("kba@behoerde.de");
+        assertThat(saved.company()).isEqualTo("Kraftfahrt-Bundesamt");
+        assertThat(saved.password()).isEqualTo("HASH");
+        assertThat(saved.role()).isEqualTo(Role.AUTHORITY);
+        assertThat(saved.accountStatus()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.UNVERIFIED);
+        assertThat(saved.id()).isNotNull();
+        assertThat(saved.createdAt()).isNotNull();
+    }
+
+    @Test
+    void createAuthority_throwsUsernameAlreadyExistsException_whenUsernameTaken() {
+        CreateAuthorityRequestDto dto = new CreateAuthorityRequestDto(
+                "kba", "kba@behoerde.de", "Start123!", "Kraftfahrt-Bundesamt");
+        when(userRepository.existsByUsername("kba")).thenReturn(true);
+
+        assertThatThrownBy(() -> adminService.createAuthority(dto))
+                .isInstanceOf(UsernameAlreadyExistsException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createAuthority_throwsEmailAlreadyExistsException_whenEmailTaken() {
+        CreateAuthorityRequestDto dto = new CreateAuthorityRequestDto(
+                "kba", "kba@behoerde.de", "Start123!", "Kraftfahrt-Bundesamt");
+        when(userRepository.existsByEmail("kba@behoerde.de")).thenReturn(true);
+
+        assertThatThrownBy(() -> adminService.createAuthority(dto))
+                .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(userRepository, never()).save(any());
     }

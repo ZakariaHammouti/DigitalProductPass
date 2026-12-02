@@ -1,6 +1,8 @@
 package org.dpp.backend.admin;
 
+import jakarta.validation.Valid;
 import org.dpp.backend.service.AdminService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,5 +47,13 @@ public class AdminController {
     @PutMapping("/users/{id}/unlock")
     public void unlockUser(@PathVariable String id) {
         adminService.unlockUser(id);
+    }
+
+    @PostMapping("/authorities")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createAuthority(@Valid
+                                @RequestBody
+                                CreateAuthorityRequestDto authorityRequestDto) {
+        adminService.createAuthority(authorityRequestDto);
     }
 }

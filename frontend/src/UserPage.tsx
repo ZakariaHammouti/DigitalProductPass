@@ -2,6 +2,7 @@ import type {AppUser} from "./AppUser.ts";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {UserResponse} from "./UserResponse.ts";
+import {Link} from "react-router";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
 
@@ -114,6 +115,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                         <button onClick={() => handleLock(toLock)}>Sperren</button>
                     </dialog>
                 )}
+            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     )
 }
