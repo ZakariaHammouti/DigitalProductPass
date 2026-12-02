@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import type {Application} from "./Application.ts";
 import axios from "axios";
+import {Link} from "react-router";
 
 export default function ApplicationPage() {
 
@@ -105,6 +106,8 @@ export default function ApplicationPage() {
                         <button onClick={() => handleReject(toReject)}>Ablehnen</button>
                     </dialog>
                 )}
+
+            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     )
 }

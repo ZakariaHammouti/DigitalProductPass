@@ -12,6 +12,7 @@ import RegisterPage from "./RegisterPage.tsx";
 import ProfilPage from "./ProfilPage.tsx";
 import ApplicationPage from "./ApplicationPage.tsx";
 import UserPage from "./UserPage.tsx";
+import AuthorityCreatePage from "./AuthorityCreatePage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -78,7 +79,6 @@ export default function App() {
                 ? <>
                     <Link to="/profil">Mein Profil</Link>
                     <button onClick={handleLogOut}>Abmelden</button>
-
                 </>
                 : <> <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
@@ -112,6 +112,10 @@ export default function App() {
                                                appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
                                                    <Navigate to="/" replace/>
                                            }/>
+                <Route path="/admin/authorities" element={
+                                                     appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
+                                                         <Navigate to="/" replace/>
+                                                 }/>
 
                 <Route path="/manufacturer" element={
                                                 appUser?.role === 'MANUFACTURER' ?
