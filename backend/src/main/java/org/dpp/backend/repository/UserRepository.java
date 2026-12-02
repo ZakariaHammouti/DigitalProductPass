@@ -19,4 +19,5 @@ public interface UserRepository extends MongoRepository<AppUser, String> {
     boolean existsByEmail(String email);
 
     List<AppUser> findByAccountStatus(AccountStatus accountStatus);
+
 }

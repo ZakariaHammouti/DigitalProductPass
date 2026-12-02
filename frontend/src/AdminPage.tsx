@@ -5,6 +5,7 @@ function AdminPage() {
         <>
             <h1>Admin Page</h1>
             <Link to="/admin/applications">Offene Anträge</Link>
+            <Link to="/admin/users">Benutzer</Link>
         </>
     )
 }
