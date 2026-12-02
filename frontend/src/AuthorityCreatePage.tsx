@@ -3,6 +3,8 @@ import axios from "axios";
 import {useState} from "react";
 import type {CreateAuthority} from "./CreateAuthority.ts";
 
+import {validateAccount} from "./Validation.ts";
+
 export default function AuthorityCreatePage() {
     const [errorMessage, setErrorMessage] = useState<string>("")
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
@@ -12,45 +14,12 @@ export default function AuthorityCreatePage() {
     const [company, setCompany] = useState<string>("")
     const [created, setCreated] = useState<boolean>(false)
 
-    const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
-    const EMAIL_RULE = /^[^\s@]+@[^\s@]+$/
-
-    function validate(username: string, email: string, password: string,
-                      company: string): Record<string, string[]> {
-
-        const errors: Record<string, string[]> = {}
-
-        if (username.trim() === "") {
-            errors.username = ["Benutzername darf nicht leer sein"]
-        }
-
-        if (email.trim() === "") {
-            errors.email = ["E-Mail darf nicht leer sein"]
-        } else if (!EMAIL_RULE.test(email)) {
-            errors.email = ["E-Mail-Adresse ist ungültig"]
-        }
-
-        if (password === "") {
-            errors.password = ["Passwort darf nicht leer sein"]
-        } else if (new TextEncoder().encode(password).length > 72) {
-            errors.password = ["Passwort ist zu lang"]
-        } else if (!PASSWORD_RULE.test(password)) {
-            errors.password = ["Passwort braucht mindestens 8 Zeichen, einen Groß- und einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen"]
-        }
-
-        if (company.trim() === "") {
-            errors.company = ["Behördenname darf nicht leer sein"]
-        }
-
-        return errors
-    }
-
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
         setErrorMessage("")
         setFieldErrors({})
 
-        const errors = validate(userName, email, password, company)
+        const errors = validateAccount(userName, email, password, company, "Behördenname")
         if (Object.keys(errors).length > 0) {
             setFieldErrors(errors)
             return
@@ -77,8 +46,6 @@ export default function AuthorityCreatePage() {
                 }
             }
         }
-
-
     }
 
     if (created) {
