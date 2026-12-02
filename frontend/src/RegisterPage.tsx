@@ -106,7 +106,7 @@ export default function RegisterPage() {
                     Benutzername
                     <input required value={userName} onChange={event => setUserName(event.target.value)}/>
                 </label>
-                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.userName.join(" ")}</p>}
+                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.join(" ")}</p>}
 
                 <label>
                     Passwort
@@ -122,11 +122,10 @@ export default function RegisterPage() {
                 {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.join(" ")}</p>}
 
                 <label>
-                    Company
+                    Firma
                     <input required value={company} onChange={event => setCompany(event.target.value)}/>
                 </label>
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
-
 
                 <label>
                     Rolle
@@ -139,10 +138,9 @@ export default function RegisterPage() {
                 </label>
                 {fieldErrors.role && <p style={{color: 'red'}}>{fieldErrors.role.join(" ")}</p>}
 
-                <button type="submit">Register</button>
+                <button type="submit">Registrieren</button>
             </form>
-            <Link to="/">TestLink: Link zu Hauptmenu</Link>
+            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     )
-
 }
