@@ -13,6 +13,7 @@ import ProfilPage from "./ProfilPage.tsx";
 import ApplicationPage from "./ApplicationPage.tsx";
 import UserPage from "./UserPage.tsx";
 import AuthorityCreatePage from "./AuthorityCreatePage.tsx";
+import ModelCreatePage from "./ModelCreatePage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -122,6 +123,11 @@ export default function App() {
                                                     <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
+                <Route path="/manufacturer/models" element={
+                                                       appUser?.role === 'MANUFACTURER' ?
+                                                           <ModelCreatePage/> :
+                                                           <Navigate to="/" replace/>
+                                                   }/>
 
                 <Route path="/recycler" element={
                                             appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
