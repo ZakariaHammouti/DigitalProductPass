@@ -30,6 +30,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                         // Admin-Endpunkte nur für ADMIN, andere Rollen → 403
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/models/**").hasRole("MANUFACTURER")
                         // sonst nur für angemeldete User
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
