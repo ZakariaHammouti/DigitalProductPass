@@ -1,5 +1,5 @@
 export type CreateProductModel = {
     name: string,
-    produktart: 'BATTERY',
-    daten: Record<string, string>
+    productType: 'BATTERY',
+    data: Record<string, string>
 }

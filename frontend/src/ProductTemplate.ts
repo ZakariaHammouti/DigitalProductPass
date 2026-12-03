@@ -1,12 +1,12 @@
 export type ProductTemplate = {
-    produktart: 'BATTERY' | 'ELECTRONIC' | 'MOTOR' | 'PHOTOVOLTAIC' | 'TIRE' | 'OTHER',
-    felder: {
+    productType: 'BATTERY',
+    fields: {
         name: string,
-        typ: 'TEXT' | 'NUMBER' | 'DATE',
-        pflicht: boolean,
-        ebene: 'MODELL' | 'EINZELSTUECK',
-        sichtbarFuer: ('PUBLIC' | 'RECYCLER' | 'AUTHORITY')[]
+        type: 'TEXT' | 'NUMBER' | 'DATE',
+        required: boolean,
+        level: 'MODEL' | 'ITEM',
+        label: string,
+        visibleTo: ('PUBLIC' | 'RECYCLER' | 'AUTHORITY')[]
     }[]
 }
-
 

@@ -1,78 +1,88 @@
 import type {ProductTemplate} from "./ProductTemplate.ts";
 
 export const BATTERY_TEMPLATE: ProductTemplate = {
-    "produktart": "BATTERY",
-    "felder": [
+    "productType": "BATTERY",
+    "fields": [
         {
-            "name": "chemie",
-            "typ": "TEXT",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "name": "chemistry",
+            "type": "TEXT",
+            "required": true,
+            "level": "MODEL",
+            "label": "Chemie",
+            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "kapazitaetKWh",
-            "typ": "NUMBER",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "label": "Kapazität (kWh)",
+            "name": "capacityKWh",
+            "type": "NUMBER",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "co2FussabdruckKgProKWh",
-            "typ": "NUMBER",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "label": "CO₂-Fußabdruck (kg/kWh)",
+            "name": "co2FootprintKgPerKWh",
+            "type": "NUMBER",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "recyclinganteil",
-            "typ": "NUMBER",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "label": "Recyclinganteil (%)",
+            "name": "recycledContent",
+            "type": "NUMBER",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "demontageanleitung",
-            "typ": "TEXT",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["RECYCLER", "AUTHORITY"]
+            "label": "Demontageanleitung",
+            "name": "disassemblyInstructions",
+            "type": "TEXT",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "sicherheitshinweise",
-            "typ": "TEXT",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["RECYCLER", "AUTHORITY"]
+            "label": "Sicherheitshinweise",
+            "name": "safetyInstructions",
+            "type": "TEXT",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "detailZusammensetzung",
-            "typ": "TEXT",
-            "pflicht": true,
-            "ebene": "MODELL",
-            "sichtbarFuer": ["RECYCLER", "AUTHORITY"]
+            "label": "Detaillierte Zusammensetzung",
+            "name": "detailedComposition",
+            "type": "TEXT",
+            "required": true,
+            "level": "MODEL",
+            "visibleTo": ["RECYCLER", "AUTHORITY"]
         },
 
         {
-            "name": "herstellungsdatum",
-            "typ": "DATE",
-            "pflicht": true,
-            "ebene": "EINZELSTUECK",
-            "sichtbarFuer": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "label": "Herstellungsdatum",
+            "name": "manufacturingDate",
+            "type": "DATE",
+            "required": true,
+            "level": "ITEM",
+            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "herstellungsort",
-            "typ": "TEXT",
-            "pflicht": false,
-            "ebene": "EINZELSTUECK",
-            "sichtbarFuer": ["RECYCLER", "AUTHORITY"]
+            "label": "Herstellungsort",
+            "name": "manufacturingPlace",
+            "type": "TEXT",
+            "required": false,
+            "level": "ITEM",
+            "visibleTo": ["RECYCLER", "AUTHORITY"]
         },
         {
-            "name": "pruefberichte",
-            "typ": "TEXT",
-            "pflicht": true,
-            "ebene": "EINZELSTUECK",
-            "sichtbarFuer": ["AUTHORITY"]
+            "label": "Prüfberichte",
+            "name": "testReports",
+            "type": "TEXT",
+            "required": true,
+            "level": "ITEM",
+            "visibleTo": ["AUTHORITY"]
         }
     ]
 }
