@@ -1,6 +1,5 @@
 package org.dpp.backend.user;
 
-import org.dpp.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;

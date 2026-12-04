@@ -1,19 +1,19 @@
-import LoginPage from './LoginPage'
-import AdminPage from './AdminPage'
-import ManufacturerPage from './ManufacturerPage'
-import RecyclerPage from './RecyclerPage'
-import AuthorityPage from './AuthorityPage'
+import LoginPage from './pages/LoginPage.tsx'
+import AdminPage from './pages/AdminPage.tsx'
+import ManufacturerPage from './pages/ManufacturerPage.tsx'
+import RecyclerPage from './pages/RecyclerPage.tsx'
+import AuthorityPage from './pages/AuthorityPage.tsx'
 import {Routes, Route, Navigate, Link} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {AppUser} from "./AppUser.ts";
-import PublicPage from "./Public.tsx";
-import RegisterPage from "./RegisterPage.tsx";
-import ProfilPage from "./ProfilPage.tsx";
-import ApplicationPage from "./ApplicationPage.tsx";
-import UserPage from "./UserPage.tsx";
-import AuthorityCreatePage from "./AuthorityCreatePage.tsx";
-import ModelCreatePage from "./ModelCreatePage.tsx";
+import type {AppUser} from "./types/AppUser.ts";
+import PublicPage from "./pages/PublicPage.tsx";
+import RegisterPage from "./pages/RegisterPage.tsx";
+import ProfilPage from "./pages/ProfilPage.tsx";
+import ApplicationPage from "./pages/ApplicationPage.tsx";
+import UserPage from "./pages/UserPage.tsx";
+import AuthorityCreatePage from "./pages/AuthorityCreatePage.tsx";
+import ModelCreatePage from "./pages/ModelCreatePage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {

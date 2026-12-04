@@ -2,7 +2,7 @@ package org.dpp.backend.auth;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.dpp.backend.help.MaxBytes;
+import org.dpp.backend.validation.MaxBytes;
 
 public record LoginRequestDto(
         @NotBlank(message = "Benutzername darf nicht leer sein")
