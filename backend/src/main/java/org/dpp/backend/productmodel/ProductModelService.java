@@ -82,4 +82,32 @@ public class ProductModelService {
         return productModelRepository.findByIdAndManufacturerId(id, manufacturer.id())
                 .orElseThrow(ProductModelNotFoundException::new);
     }
+
+    public void updateProductModel(String id, UpdateProductModelRequestDto requestDto, String username) {
+        AppUser manufacturer = userRepository.findByUsername(username)
+                .orElseThrow(UserNotFoundException::new);
+
+        ProductModel existingProductModel = productModelRepository.findByIdAndManufacturerId(id, manufacturer.id())
+                .orElseThrow(ProductModelNotFoundException::new);
+
+        Map<String, Object> data = requestDto.data() == null ?
+                existingProductModel.data() : requestDto.data();
+
+        ProductTemplate template =
+                templateService.getTemplate(existingProductModel.productType());
+        Map<String, List<String>> errors =
+                validationService.validationTypes(template, FieldLevel.MODEL, data);
+
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
+        }
+
+        ProductModel updatedProductModel = existingProductModel.toBuilder()
+                .name(requestDto.name())
+                .data(data)
+                .updatedAt(Instant.now())
+                .build();
+
+        productModelRepository.save(updatedProductModel);
+    }
 }

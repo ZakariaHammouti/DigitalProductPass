@@ -37,6 +37,15 @@ public class ProductModelController {
     public ProductModel getOwnProductModel(@PathVariable String modelId, Authentication authentication) {
         return productModelService.getOwnProductModel(modelId, authentication.getName());
     }
+
+    @PutMapping("/{modelId}")
+    public void updateProductModel(@PathVariable String modelId,
+                                   @Valid
+                                   @RequestBody
+                                   UpdateProductModelRequestDto dto,
+                                   Authentication authentication) {
+        productModelService.updateProductModel(modelId, dto, authentication.getName());
+    }
 }
 
 

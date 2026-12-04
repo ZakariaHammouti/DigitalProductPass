@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -105,5 +106,61 @@ public class ProductModelServiceTest {
 
         assertThatThrownBy(() -> productModelService.getOwnProductModel("m2", "maker"))
                 .isInstanceOf(ProductModelNotFoundException.class);
+    }
+
+    private ProductModel existingModel() {
+        return ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .data(Map.of("capacityKWh", "75"))
+                .createdAt(Instant.parse("2026-12-01T10:00:00Z"))
+                .updatedAt(Instant.parse("2026-12-01T10:00:00Z"))
+                .build();
+    }
+
+    @Test
+    void updateModel_changesNameAndData_andKeepsOwnerAndCreatedAt() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(existingModel()));
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto(
+                "PowerCell X2", Map.of("capacityKWh", "80"));
+
+        productModelService.updateProductModel("m1", dto, "maker");
+
+        ArgumentCaptor<ProductModel> captor = ArgumentCaptor.forClass(ProductModel.class);
+        verify(productModelRepository).save(captor.capture());
+        ProductModel saved = captor.getValue();
+
+        assertThat(saved.id()).isEqualTo("m1");
+        assertThat(saved.name()).isEqualTo("PowerCell X2");
+        assertThat(saved.data()).isEqualTo(Map.of("capacityKWh", "80"));
+        assertThat(saved.manufacturerId()).isEqualTo("u1");
+        assertThat(saved.productType()).isEqualTo("BATTERY");
+        assertThat(saved.createdAt()).isEqualTo(Instant.parse("2026-12-01T10:00:00Z"));
+        assertThat(saved.updatedAt()).isAfter(saved.createdAt());
+    }
+
+    @Test
+    void updateModel_throws_whenModelNotFoundOrForeign() {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto("PowerCell X2", Map.of());
+
+        assertThatThrownBy(() -> productModelService.updateProductModel("m2", dto, "maker"))
+                .isInstanceOf(ProductModelNotFoundException.class);
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void updateModel_throws_whenFieldValueHasWrongType() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(existingModel()));
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto(
+                "PowerCell X2", Map.of("capacityKWh", "abc"));
+
+        assertThatThrownBy(() -> productModelService.updateProductModel("m1", dto, "maker"))
+                .isInstanceOf(InvalidFieldValuesException.class);
+
+        verify(productModelRepository, never()).save(any());
     }
 }
