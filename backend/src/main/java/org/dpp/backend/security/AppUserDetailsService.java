@@ -1,6 +1,6 @@
 package org.dpp.backend.security;
 
-import org.dpp.backend.repository.UserRepository;
+import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.springframework.security.core.userdetails.User;

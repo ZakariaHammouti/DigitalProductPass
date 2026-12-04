@@ -3,7 +3,7 @@ package org.dpp.backend.admin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import org.dpp.backend.help.MaxBytes;
+import org.dpp.backend.validation.MaxBytes;
 
 public record CreateAuthorityRequestDto(
         @NotBlank(message = "Benutzername darf nicht leer sein")

@@ -1,7 +1,7 @@
 package org.dpp.backend.security;
 
 import jakarta.servlet.http.HttpServletResponse;
-import org.dpp.backend.repository.UserRepository;
+import org.dpp.backend.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
