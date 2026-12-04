@@ -9,7 +9,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "required": true,
             "level": "MODEL",
             "label": "Chemie",
-            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "visibility": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Kapazität (kWh)",
@@ -17,7 +17,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "NUMBER",
             "required": true,
             "level": "MODEL",
-            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "visibility": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
             "label": "CO₂-Fußabdruck (kg/kWh)",
@@ -25,7 +25,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "NUMBER",
             "required": true,
             "level": "MODEL",
-            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "visibility": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Recyclinganteil (%)",
@@ -33,7 +33,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "NUMBER",
             "required": true,
             "level": "MODEL",
-            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "visibility": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Demontageanleitung",
@@ -41,15 +41,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "TEXT",
             "required": true,
             "level": "MODEL",
-            "visibleTo": ["RECYCLER", "AUTHORITY"]
-        },
-        {
-            "label": "Sicherheitshinweise",
-            "name": "safetyInstructions",
-            "type": "TEXT",
-            "required": true,
-            "level": "MODEL",
-            "visibleTo": ["RECYCLER", "AUTHORITY"]
+            "visibility": ["RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Detaillierte Zusammensetzung",
@@ -57,7 +49,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "TEXT",
             "required": true,
             "level": "MODEL",
-            "visibleTo": ["RECYCLER", "AUTHORITY"]
+            "visibility": ["RECYCLER", "AUTHORITY"]
         },
 
         {
@@ -66,7 +58,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "DATE",
             "required": true,
             "level": "ITEM",
-            "visibleTo": ["PUBLIC", "RECYCLER", "AUTHORITY"]
+            "visibility": ["PUBLIC", "RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Herstellungsort",
@@ -74,7 +66,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "TEXT",
             "required": false,
             "level": "ITEM",
-            "visibleTo": ["RECYCLER", "AUTHORITY"]
+            "visibility": ["RECYCLER", "AUTHORITY"]
         },
         {
             "label": "Prüfberichte",
@@ -82,7 +74,7 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "type": "TEXT",
             "required": true,
             "level": "ITEM",
-            "visibleTo": ["AUTHORITY"]
+            "visibility": ["AUTHORITY"]
         }
     ]
 }

@@ -6,7 +6,7 @@ export type ProductTemplate = {
         required: boolean,
         level: 'MODEL' | 'ITEM',
         label: string,
-        visibleTo: ('PUBLIC' | 'RECYCLER' | 'AUTHORITY')[]
+        visibility: ('PUBLIC' | 'RECYCLER' | 'AUTHORITY')[]
     }[]
 }
 
