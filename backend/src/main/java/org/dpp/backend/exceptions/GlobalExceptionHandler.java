@@ -121,4 +121,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleApiException(ApiException e) {
         return ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
     }
+
+    @ExceptionHandler(InvalidFieldValuesException.class)
+    public ProblemDetail handleInvalidFieldValues(InvalidFieldValuesException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        problem.setProperty("errors", e.getErrors());
+        return problem;
+    }
 }
