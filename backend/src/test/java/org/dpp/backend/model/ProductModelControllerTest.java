@@ -115,4 +115,23 @@ class ProductModelControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Nicht angemeldet"));
     }
+
+    @Test
+    void createModel_returns400_whenFieldValueHasWrongType() throws Exception {
+        mockMvc.perform(post("/api/models")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "PowerCell X1",
+                                  "productType": "BATTERY",
+                                  "data": { "capacityKWh": "abc" }
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Eingaben sind ungültig"))
+                .andExpect(jsonPath("$.errors.capacityKWh[0]").value("Muss eine Zahl sein"));
+
+        verify(productModelRepository, never()).save(any());
+    }
 }
