@@ -1,6 +1,7 @@
 package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
@@ -86,5 +87,23 @@ public class ProductModelServiceTest {
                 .isInstanceOf(InvalidFieldValuesException.class);
 
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnModel_returnsModel_whenItBelongsToManufacturer() {
+        ProductModel ownModel = ProductModel.builder().id("m1").manufacturerId("u1").name("PowerCell X1").build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel));
+
+        ProductModel result = productModelService.getOwnProductModel("m1", "maker");
+
+        assertThat(result).isEqualTo(ownModel);
+    }
+
+    @Test
+    void getOwnModel_throws_whenModelNotFoundOrForeign() {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productModelService.getOwnProductModel("m2", "maker"))
+                .isInstanceOf(ProductModelNotFoundException.class);
     }
 }
