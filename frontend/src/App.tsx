@@ -14,6 +14,8 @@ import ApplicationPage from "./pages/ApplicationPage.tsx";
 import UserPage from "./pages/UserPage.tsx";
 import AuthorityCreatePage from "./pages/AuthorityCreatePage.tsx";
 import ModelCreatePage from "./pages/ModelCreatePage.tsx";
+import ModelListPage from "./pages/ModelListPage.tsx";
+import ModelEditPage from "./pages/ModelEditPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -123,11 +125,21 @@ export default function App() {
                                                     <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
+                <Route path="/manufacturer/models/new" element={
+                                                           appUser?.role === 'MANUFACTURER' ?
+                                                               <ModelCreatePage/> :
+                                                               <Navigate to="/" replace/>
+                                                       }/>
                 <Route path="/manufacturer/models" element={
                                                        appUser?.role === 'MANUFACTURER' ?
-                                                           <ModelCreatePage/> :
+                                                           <ModelListPage/> :
                                                            <Navigate to="/" replace/>
                                                    }/>
+                <Route path="/manufacturer/models/:id" element={
+                                                           appUser?.role === 'MANUFACTURER' ?
+                                                               <ModelEditPage/> :
+                                                               <Navigate to="/" replace/>
+                                                       }/>
 
                 <Route path="/recycler" element={
                                             appUser?.role === 'RECYCLER' ? <RecyclerPage/> :

@@ -17,6 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
 
+import java.util.List;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -132,5 +136,125 @@ class ProductModelControllerTest {
                 .andExpect(jsonPath("$.errors.capacityKWh[0]").value("Muss eine Zahl sein"));
 
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnModels_returnsOnlyModelsOfManufacturer() throws Exception {
+        ProductModel ownModel = ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .build();
+        when(productModelRepository.findAllByManufacturerId("u1")).thenReturn(List.of(ownModel));
+
+        mockMvc.perform(get("/api/models")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("PowerCell X1"));
+
+        verify(productModelRepository).findAllByManufacturerId("u1");
+    }
+
+    @Test
+    void getOwnModels_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(get("/api/models")
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getOwnModels_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/models"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getOwnModel_returns200_whenModelBelongsToManufacturer() throws Exception {
+        ProductModel ownModel = ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel));
+
+        mockMvc.perform(get("/api/models/m1")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("PowerCell X1"));
+    }
+
+    @Test
+    void getOwnModel_returns404_whenModelBelongsToOtherManufacturer() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/models/m2")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound());
+    }
+
+    private static final String VALID_UPDATE = """
+            {
+              "name": "PowerCell X2",
+              "data": { "capacityKWh": "80" }
+            }
+            """;
+
+    private ProductModel ownModel() {
+        return ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .build();
+    }
+
+    @Test
+    void updateModel_returns200_whenModelBelongsToManufacturer() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
+
+        mockMvc.perform(put("/api/models/m1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isOk());
+
+        verify(productModelRepository).save(any(ProductModel.class));
+    }
+
+    @Test
+    void updateModel_returns404_whenModelBelongsToOtherManufacturer() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/models/m2")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isNotFound());
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void updateModel_returns400_whenNameIsEmpty() throws Exception {
+        mockMvc.perform(put("/api/models/m1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "", "data": {} }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").exists());
+    }
+
+    @Test
+    void updateModel_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(put("/api/models/m1")
+                        .with(user("testuser").roles("RECYCLER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isForbidden());
     }
 }

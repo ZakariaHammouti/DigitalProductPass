@@ -53,7 +53,7 @@ export default function ModelCreatePage() {
             <>
                 <h2>Modell erstellt</h2>
                 <p>Das Modell wurde erfolgreich erstellt</p>
-                <Link to="/manufacturer">Zur Hersteller-Seite</Link>
+                <Link to="/manufacturer/models">Zur meinen Modellen</Link>
             </>
         )
     }
@@ -74,7 +74,7 @@ export default function ModelCreatePage() {
                     {modelFields.map(field => (
                         <li key={field.name}>
                             <label>{field.label}:</label>
-                            <input type={field.type}
+                            <input type={field.type.toLowerCase()}
                                    value={modelData[field.name] || ""}
                                    onChange={e => setModelData({...modelData, [field.name]: e.target.value})}
                             ></input>

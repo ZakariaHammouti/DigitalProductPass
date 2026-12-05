@@ -1,6 +1,7 @@
 package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.exceptions.UserNotFoundException;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.template.FieldLevel;
@@ -65,5 +66,48 @@ public class ProductModelService {
                 .build();
 
         productModelRepository.save(productModel);
+    }
+
+    public List<ProductModel> getOwnProductModels(String userName) {
+        AppUser manufacturer = userRepository.findByUsername(userName)
+                .orElseThrow(UserNotFoundException::new);
+
+        return productModelRepository.findAllByManufacturerId(manufacturer.id());
+    }
+
+    public ProductModel getOwnProductModel(String id, String username) {
+        AppUser manufacturer = userRepository.findByUsername(username)
+                .orElseThrow(UserNotFoundException::new);
+
+        return productModelRepository.findByIdAndManufacturerId(id, manufacturer.id())
+                .orElseThrow(ProductModelNotFoundException::new);
+    }
+
+    public void updateProductModel(String id, UpdateProductModelRequestDto requestDto, String username) {
+        AppUser manufacturer = userRepository.findByUsername(username)
+                .orElseThrow(UserNotFoundException::new);
+
+        ProductModel existingProductModel = productModelRepository.findByIdAndManufacturerId(id, manufacturer.id())
+                .orElseThrow(ProductModelNotFoundException::new);
+
+        Map<String, Object> data = requestDto.data() == null ?
+                existingProductModel.data() : requestDto.data();
+
+        ProductTemplate template =
+                templateService.getTemplate(existingProductModel.productType());
+        Map<String, List<String>> errors =
+                validationService.validationTypes(template, FieldLevel.MODEL, data);
+
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
+        }
+
+        ProductModel updatedProductModel = existingProductModel.toBuilder()
+                .name(requestDto.name())
+                .data(data)
+                .updatedAt(Instant.now())
+                .build();
+
+        productModelRepository.save(updatedProductModel);
     }
 }
