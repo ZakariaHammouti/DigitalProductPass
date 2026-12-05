@@ -17,4 +17,5 @@ public interface UserRepository extends MongoRepository<AppUser, String> {
 
     List<AppUser> findByAccountStatus(AccountStatus accountStatus);
 
+    AppUser findByIdAndManufacturerId(String id, String id1);
 }
