@@ -90,9 +90,10 @@ export default function PassportCreatePage() {
                             <form onSubmit={handleSubmit}>
                                 <ul>
                                     <li>
-                                        <label>Seriennummer:</label>
-                                        <input value={serialNumber}
-                                               onChange={e => setSerialNumber(e.target.value)}/>
+                                        <label>Seriennummer:
+                                            <input value={serialNumber}
+                                                   onChange={e => setSerialNumber(e.target.value)}/>
+                                        </label>
                                         {fieldErrors.serialNumber &&
                                             <p style={{color: 'red'}}>{fieldErrors.serialNumber.join(" ")}</p>}
                                     </li>
