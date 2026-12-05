@@ -2,12 +2,9 @@ package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
 import org.dpp.backend.exceptions.ProductModelNotFoundException;
-import org.dpp.backend.user.UserRepository;
+import org.dpp.backend.user.*;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,7 +22,7 @@ public class ProductModelServiceTest {
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final ProductModelService productModelService = new ProductModelService(
-            productModelRepository, userRepository, new ValidationService(), new TemplateService());
+            productModelRepository, new UserService(userRepository), new ValidationService(), new TemplateService());
 
     @BeforeEach
     void manufacturerExists() {

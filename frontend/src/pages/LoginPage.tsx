@@ -37,20 +37,17 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
         <>
             <h1>Login Page</h1>
 
-
             {errorMessage &&
                 <p style={{color: 'red'}}>{errorMessage}</p>
             }
 
             <form className={"add-restaurant-form"} onSubmit={handleSubmit}>
-                <label>
-                    Benutzername
+                <label>Benutzername:
+                    <input value={userName} onChange={event => setUserName(event.target.value)}/>
                 </label>
-                <input value={userName} onChange={event => setUserName(event.target.value)}/>
-                <label>
-                    Passwort
+                <label>Passwort:
+                    <input value={password} onChange={event => setPassword(event.target.value)} type="password"/>
                 </label>
-                <input value={password} onChange={event => setPassword(event.target.value)} type="password"/>
                 <button type="submit">Login</button>
             </form>
             <Link to="/">Zurück zur Startseite</Link>
