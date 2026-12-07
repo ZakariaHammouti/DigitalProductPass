@@ -1,6 +1,5 @@
 package org.dpp.backend.passport;
 
-import jakarta.validation.Valid;
 import lombok.Builder;
 import org.springframework.data.annotation.Id;
 
@@ -21,6 +20,5 @@ public record Passport(
         List<HistoryEvent> history,
         Instant createdAt,
         Instant updatedAt
-
 ) {
 }

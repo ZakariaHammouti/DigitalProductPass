@@ -1,11 +1,15 @@
 package org.dpp.backend.passport;
 
+import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.PassportNotFoundException;
 import org.dpp.backend.exceptions.SerialNumberAlreadyExistsException;
-import org.dpp.backend.exceptions.UserNotFoundException;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelService;
+import org.dpp.backend.template.FieldLevel;
+import org.dpp.backend.template.ProductTemplate;
+import org.dpp.backend.template.TemplateService;
+import org.dpp.backend.template.ValidationService;
 import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
 
@@ -20,16 +24,22 @@ public class PassportService {
     private final PassportRepository passportRepository;
     private final ProductModelService productModelService;
     private final UserService userService;
+    private final TemplateService templateService;
+    private final ValidationService validationService;
 
     public PassportService(PassportRepository passportRepository,
-                           ProductModelService productModelService, UserService userService) {
+                           ProductModelService productModelService, UserService userService,
+                           TemplateService templateService,
+                           ValidationService validationService) {
         this.passportRepository = passportRepository;
         this.productModelService = productModelService;
         this.userService = userService;
+        this.templateService = templateService;
+        this.validationService = validationService;
     }
 
-    public void createPassport(CreatePassportRequestDto requestDto,
-                               String username
+    public Passport createPassport(CreatePassportRequestDto requestDto,
+                                   String username
     ) {
 
         AppUser manufacturer = userService.getUserByUsername(username);
@@ -63,6 +73,52 @@ public class PassportService {
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
-        passportRepository.save(passport);
+        return passportRepository.save(passport);
+    }
+
+    List<Passport> getOwnProductPassports(String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        return passportRepository.findAllByManufacturerId(manufacturer.id());
+    }
+
+    public Passport getOwnProductPassport(String id, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        return passportRepository.findByIdAndManufacturerId(id, manufacturer.id())
+                .orElseThrow(PassportNotFoundException::new);
+    }
+
+    public void updatePassport(String id,
+                               UpdatePassportRequestDto requestDto,
+                               String username) {
+        
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport existingPassport = getOwnProductPassport(id, username);
+
+        Map<String, Object> data = requestDto.data() == null ?
+                existingPassport.data() : requestDto.data();
+
+        ProductModel model = productModelService.getOwnProductModel(
+                existingPassport.modelId(), manufacturer);
+
+
+        ProductTemplate template = templateService.getTemplate(model.productType());
+
+        Map<String, List<String>> errors =
+                validationService.validationTypes(template, FieldLevel.ITEM, data);
+
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
+        }
+
+        Instant now = Instant.now();
+
+        Passport updatedPassport = existingPassport.toBuilder()
+                .data(data)
+                .updatedAt(now)
+                .build();
+        passportRepository.save(updatedPassport);
     }
 }

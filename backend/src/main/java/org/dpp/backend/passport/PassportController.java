@@ -5,6 +5,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/passports")
 public class PassportController {
@@ -17,13 +19,33 @@ public class PassportController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void createPassport(@Valid
-                               @RequestBody
-                               CreatePassportRequestDto requestDto,
-                               Authentication authentication
+    public Passport createPassport(@Valid
+                                   @RequestBody
+                                   CreatePassportRequestDto requestDto,
+                                   Authentication authentication
     ) {
-
-        passportService.createPassport
+        return passportService.createPassport
                 (requestDto, authentication.getName());
+    }
+
+    @GetMapping()
+    public List<Passport> getOwnProductPassports(Authentication authentication) {
+        return passportService.getOwnProductPassports(authentication.getName());
+    }
+
+    @GetMapping("/{passportId}")
+    public Passport getOwnProductPassport(@PathVariable
+                                          String passportId,
+                                          Authentication authentication) {
+        return passportService.getOwnProductPassport(passportId, authentication.getName());
+    }
+
+    @PutMapping("/{passportId}")
+    public void updatePassport(@PathVariable String passportId,
+                               @Valid
+                               @RequestBody
+                               UpdatePassportRequestDto dto,
+                               Authentication authentication) {
+        passportService.updatePassport(passportId, dto, authentication.getName());
     }
 }

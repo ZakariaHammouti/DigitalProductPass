@@ -23,6 +23,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.PassportNotFoundException;
+
+import java.time.Instant;
+import java.util.List;
+
 class PassportServiceTest {
 
     private final PassportRepository passportRepository = mock(PassportRepository.class);
@@ -33,7 +39,8 @@ class PassportServiceTest {
     private final ProductModelService productModelService = new ProductModelService(
             productModelRepository, userService, new ValidationService(), new TemplateService());
     private final PassportService passportService = new PassportService(
-            passportRepository, productModelService, userService);
+            passportRepository, productModelService, userService,
+            new TemplateService(), new ValidationService());
 
     @BeforeEach
     void manufacturerAndModelExist() {
@@ -113,5 +120,98 @@ class PassportServiceTest {
                 .isInstanceOf(SerialNumberAlreadyExistsException.class);
 
         verify(passportRepository, never()).save(any());
+    }
+
+    private static final Instant CREATED = Instant.parse("2026-12-01T10:00:00Z");
+
+    private Passport existingPassport() {
+        return Passport.builder()
+                .id("p1")
+                .modelId("m1")
+                .manufacturerId("u1")
+                .serialNumber("PCX1-0001")
+                .status(PassportStatus.ORIGINAL)
+                .published(false)
+                .data(Map.of("manufacturingPlace", "Berlin"))
+                .history(List.of(new HistoryEvent(HistoryEventType.PRODUCED, CREATED, "PowerCell GmbH")))
+                .createdAt(CREATED)
+                .updatedAt(CREATED)
+                .build();
+    }
+
+    @Test
+    void updatePassport_savesDataAndUpdatedAt() {
+        Passport existing = existingPassport();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existing));
+        UpdatePassportRequestDto dto = new UpdatePassportRequestDto(
+                Map.of("manufacturingDate", "2026-12-01", "manufacturingPlace", "Hamburg"));
+
+        passportService.updatePassport("p1", dto, "maker");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        Passport saved = captor.getValue();
+
+        assertThat(saved.data()).isEqualTo(dto.data());
+        assertThat(saved.updatedAt()).isAfter(CREATED);
+        assertThat(saved.id()).isEqualTo("p1");
+        assertThat(saved.serialNumber()).isEqualTo("PCX1-0001");
+        assertThat(saved.createdAt()).isEqualTo(CREATED);
+        assertThat(saved.history()).isEqualTo(existing.history());
+    }
+
+    @Test
+    void updatePassport_keepsOldData_whenDataIsNull() {
+        Passport existing = existingPassport();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existing));
+
+        passportService.updatePassport("p1", new UpdatePassportRequestDto(null), "maker");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        assertThat(captor.getValue().data()).isEqualTo(existing.data());
+    }
+
+    @Test
+    void updatePassport_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+        UpdatePassportRequestDto dto = new UpdatePassportRequestDto(Map.of("manufacturingPlace", "Hamburg"));
+
+        assertThatThrownBy(() -> passportService.updatePassport("p2", dto, "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void updatePassport_throws_whenFieldIsModelField() {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existingPassport()));
+        UpdatePassportRequestDto dto = new UpdatePassportRequestDto(Map.of("chemistry", "NMC"));
+
+        assertThatThrownBy(() -> passportService.updatePassport("p1", dto, "maker"))
+                .isInstanceOf(InvalidFieldValuesException.class)
+                .satisfies(e -> assertThat(((InvalidFieldValuesException) e).getErrors())
+                        .containsEntry("chemistry", List.of("Gehört nicht zum Pass")));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnProductPassports_returnsOnlyOwn() {
+        Passport own = existingPassport();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(own));
+
+        List<Passport> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).containsExactly(own);
+        verify(passportRepository).findAllByManufacturerId("u1");
+    }
+
+    @Test
+    void getOwnProductPassport_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.getOwnProductPassport("p2", "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
     }
 }
