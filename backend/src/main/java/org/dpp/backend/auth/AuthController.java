@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.RegisterRequestDto;
+import org.dpp.backend.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,16 +23,16 @@ public class AuthController {
     private final AuthService authService;
 
     private final AuthenticationManager authenticationManager;
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     // Speichert den SecurityContext in der HTTP-Session, damit der Login über diese Anfrage hinaus gilt.
     // Selbst mit new erzeugt, weil Spring dafür keine fertige Bean bereitstellt.
     private final SecurityContextRepository securityContextRepository =
             new HttpSessionSecurityContextRepository();
 
-    public AuthController(AuthenticationManager authenticationManager, UserRepository userRepository, AuthService authService) {
+    public AuthController(AuthenticationManager authenticationManager, UserService userService, AuthService authService) {
         this.authenticationManager = authenticationManager;
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.authService = authService;
     }
 
@@ -76,8 +77,8 @@ public class AuthController {
     }
 
     private CurrentUserResponseDto toCurrentUser(String username) {
-        AppUser appUser = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Benutzer nicht gefunden: " + username));
+        AppUser appUser = userService.getUserByUsername(username);
+
         return new CurrentUserResponseDto(appUser.username(), appUser.role(),
                 appUser.email(), appUser.company(),
                 appUser.accountStatus(), appUser.verificationStatus());

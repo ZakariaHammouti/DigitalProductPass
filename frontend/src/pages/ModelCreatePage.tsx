@@ -65,19 +65,20 @@ export default function ModelCreatePage() {
             <form onSubmit={handleSubmit}>
                 <ul>
                     <li>
-                        <label>Modellname:</label>
-
-                        <input value={modelName} onChange={
-                                                     e => setModelName(e.target.value)}/>
+                        <label>Modellname:
+                            <input value={modelName} onChange={
+                                                         e => setModelName(e.target.value)}/>
+                        </label>
                         {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.join(" ")}</p>}
                     </li>
                     {modelFields.map(field => (
                         <li key={field.name}>
-                            <label>{field.label}:</label>
-                            <input type={field.type.toLowerCase()}
-                                   value={modelData[field.name] || ""}
-                                   onChange={e => setModelData({...modelData, [field.name]: e.target.value})}
-                            ></input>
+                            <label>{field.label}:
+                                <input type={field.type.toLowerCase()}
+                                       value={modelData[field.name] || ""}
+                                       onChange={e => setModelData({...modelData, [field.name]: e.target.value})}
+                                />
+                            </label>
                             {fieldErrors[field.name] &&
                                 <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
                         </li>

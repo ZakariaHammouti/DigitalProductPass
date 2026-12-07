@@ -50,6 +50,7 @@ export default function ModelListPage() {
                                     <td>{new Date(model.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
                                         <Link to={`/manufacturer/models/${model.id}`}>Bearbeiten</Link>
+                                        <Link to={`/manufacturer/models/${model.id}/passports/new`}>Neuer Pass</Link>
                                     </td>
                                 </tr>
                             ))}
