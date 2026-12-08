@@ -17,6 +17,8 @@ import ModelCreatePage from "./pages/ModelCreatePage.tsx";
 import ModelListPage from "./pages/ModelListPage.tsx";
 import ModelEditPage from "./pages/ModelEditPage.tsx";
 import PassportCreatePage from "./pages/PassportCreatePage.tsx";
+import PassportListPage from "./pages/PassportListPage.tsx";
+import PassportEditPage from "./pages/PassportEditPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -91,77 +93,88 @@ export default function App() {
 
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
 
-                <Routes>
-                    <Route path="/" element={<PublicPage/>}/>
-                    <Route path="/register"
-                           element={
-                               appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
-                                   <RegisterPage/>
-                           }/>
+            <Routes>
+                <Route path="/" element={<PublicPage/>}/>
+                <Route path="/register"
+                       element={
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
+                               <RegisterPage/>
+                       }/>
 
-                    <Route path="/login"
-                           element={
-                               appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
-                                   <LoginPage setAppUser={setAppUser}/>}/>
+                <Route path="/login"
+                       element={
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
+                               <LoginPage setAppUser={setAppUser}/>}/>
 
-                    <Route path="/admin" element={
-                                             appUser?.role === 'ADMIN' ? <AdminPage/> : <Navigate to="/" replace/>
-                                         }/>
-                    <Route path="/admin/applications" element={
-                                                          appUser?.role === 'ADMIN' ? <ApplicationPage/> :
-                                                              <Navigate to="/" replace/>
-                                                      }/>
+                <Route path="/admin" element={
+                                         appUser?.role === 'ADMIN' ? <AdminPage/> : <Navigate to="/" replace/>
+                                     }/>
+                <Route path="/admin/applications" element={
+                                                      appUser?.role === 'ADMIN' ? <ApplicationPage/> :
+                                                          <Navigate to="/" replace/>
+                                                  }/>
 
-                    <Route path="/admin/users" element={
-                                                   appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
-                                                       <Navigate to="/" replace/>
-                                               }/>
-                    <Route path="/admin/authorities" element={
-                                                         appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
-                                                             <Navigate to="/" replace/>
-                                                     }/>
+                <Route path="/admin/users" element={
+                                               appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
+                                                   <Navigate to="/" replace/>
+                                           }/>
+                <Route path="/admin/authorities" element={
+                                                     appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
+                                                         <Navigate to="/" replace/>
+                                                 }/>
 
-                    <Route path="/manufacturer" element={
-                                                    appUser?.role === 'MANUFACTURER' ?
-                                                        <ManufacturerPage appUser={appUser}/> :
-                                                        <Navigate to="/" replace/>
-                                                }/>
-                    <Route path="/manufacturer/models/new" element={
-                                                               appUser?.role === 'MANUFACTURER' ?
-                                                                   <ModelCreatePage/> :
-                                                                   <Navigate to="/" replace/>
-                                                           }/>
-                    <Route path="/manufacturer/models" element={
-                                                           appUser?.role === 'MANUFACTURER' ?
-                                                               <ModelListPage/> :
-                                                               <Navigate to="/" replace/>
-                                                       }/>
-                    <Route path="/manufacturer/models/:id" element={
-                                                               appUser?.role === 'MANUFACTURER' ?
-                                                                   <ModelEditPage/> :
-                                                                   <Navigate to="/" replace/>
-                                                           }/>
-
-                    <Route path="/manufacturer/models/:id/passports/new" element={
-                                                                             appUser?.role === 'MANUFACTURER' ?
-                                                                                 <PassportCreatePage/> :
-                                                                                 <Navigate to="/" replace/>
-                                                                         }/>
-                    <Route path="/recycler" element={
-                                                appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
+                <Route path="/manufacturer" element={
+                                                appUser?.role === 'MANUFACTURER' ?
+                                                    <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
+                <Route path="/manufacturer/models/new" element={
+                                                           appUser?.role === 'MANUFACTURER' ?
+                                                               <ModelCreatePage/> :
+                                                               <Navigate to="/" replace/>
+                                                       }/>
+                <Route path="/manufacturer/models" element={
+                                                       appUser?.role === 'MANUFACTURER' ?
+                                                           <ModelListPage/> :
+                                                           <Navigate to="/" replace/>
+                                                   }/>
+                <Route path="/manufacturer/models/:id" element={
+                                                           appUser?.role === 'MANUFACTURER' ?
+                                                               <ModelEditPage/> :
+                                                               <Navigate to="/" replace/>
+                                                       }/>
 
-                    <Route path="/authority" element={
-                                                 appUser?.role === 'AUTHORITY' ? <AuthorityPage/> :
-                                                     <Navigate to="/" replace/>
-                                             }/>
+                <Route path="/manufacturer/passports" element={
+                                                          appUser?.role === 'MANUFACTURER' ?
+                                                              <PassportListPage/> :
+                                                              <Navigate to="/" replace/>
+                                                      }/>
+                <Route path="/manufacturer/passports/:id" element={
+                                                              appUser?.role === 'MANUFACTURER' ?
+                                                                  <PassportEditPage/> :
+                                                                  <Navigate to="/" replace/>
+                                                          }/>
 
-                    <Route path="/profil" element={
-                                              appUser ? <ProfilPage appUser={appUser}/> :
-                                                  <Navigate to="/" replace/>
-                                          }/>
-                </Routes>
+                <Route path="/manufacturer/models/:id/passports/new" element={
+                                                                         appUser?.role === 'MANUFACTURER' ?
+                                                                             <PassportCreatePage/> :
+                                                                             <Navigate to="/" replace/>
+                                                                     }/>
+                <Route path="/recycler" element={
+                                            appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
+                                                <Navigate to="/" replace/>
+                                        }/>
+
+                <Route path="/authority" element={
+                                             appUser?.role === 'AUTHORITY' ? <AuthorityPage/> :
+                                                 <Navigate to="/" replace/>
+                                         }/>
+
+                <Route path="/profil" element={
+                                          appUser ? <ProfilPage appUser={appUser}/> :
+                                              <Navigate to="/" replace/>
+                                      }/>
+            </Routes>
         </>
     )
 }

@@ -26,6 +26,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+import java.util.Map;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 class PassportControllerTest {
@@ -140,6 +146,125 @@ class PassportControllerTest {
         mockMvc.perform(post("/api/passports")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PASSPORT))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private static final String VALID_UPDATE = """
+            { "data": { "manufacturingDate": "2026-12-01", "manufacturingPlace": "Hamburg" } }
+            """;
+
+    private Passport ownPassport() {
+        return Passport.builder()
+                .id("p1")
+                .modelId("m1")
+                .manufacturerId("u1")
+                .serialNumber("PCX1-0001")
+                .status(PassportStatus.ORIGINAL)
+                .published(false)
+                .data(Map.of())
+                .build();
+    }
+
+    @Test
+    void getOwnPassports_returns200WithList() throws Exception {
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(ownPassport()));
+
+        mockMvc.perform(get("/api/passports")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].serialNumber").value("PCX1-0001"));
+    }
+
+    @Test
+    void getOwnPassport_returns200_whenOwnPassport() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(get("/api/passports/p1")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serialNumber").value("PCX1-0001"));
+    }
+
+    @Test
+    void getOwnPassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/passports/p2")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+    }
+
+    @Test
+    void updatePassport_returns200_whenOwnPassport() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(put("/api/passports/p1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isOk());
+
+        verify(passportRepository).save(any(Passport.class));
+    }
+
+    @Test
+    void updatePassport_returns400_whenDateIsInvalid() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(put("/api/passports/p1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "data": { "manufacturingDate": "kein Datum" } }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.manufacturingDate[0]").value("Muss ein Datum sein (JJJJ-MM-TT)"));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void updatePassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/passports/p2")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void updatePassport_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(put("/api/passports/p1")
+                        .with(user("testuser").roles("RECYCLER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isForbidden());
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void updatePassport_returns403_whenAuthority() throws Exception {
+        mockMvc.perform(put("/api/passports/p1")
+                        .with(user("testuser").roles("AUTHORITY"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isForbidden());
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void updatePassport_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(put("/api/passports/p1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
                 .andExpect(status().isUnauthorized());
     }
 }
