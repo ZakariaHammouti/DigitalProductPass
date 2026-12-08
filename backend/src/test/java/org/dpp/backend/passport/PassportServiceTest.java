@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -213,5 +214,96 @@ class PassportServiceTest {
 
         assertThatThrownBy(() -> passportService.getOwnProductPassport("p2", "maker"))
                 .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    private ProductModel completeModel(Map<String, Object> data) {
+        return ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .data(data)
+                .build();
+    }
+
+    private Map<String, Object> completeModelData() {
+        return Map.of(
+                "chemistry", "LFP",
+                "capacityKWh", "75",
+                "co2FootprintKgPerKWh", "60",
+                "recycledContent", "20",
+                "disassemblyInstructions", "Schrauben lösen",
+                "safetyInstructions", "Nicht öffnen",
+                "detailedComposition", "Lithium, Eisen, Phosphat");
+    }
+
+    private Passport passportWithData(Map<String, Object> data) {
+        return existingPassport().toBuilder().data(data).build();
+    }
+
+    @Test
+    void validatePassport_returnsNoErrors_whenModelAndPassportAreComplete() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).isEmpty();
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void validatePassport_returnsMissingModelAndPassportFields() {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingPlace", "Berlin"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys(
+                "co2FootprintKgPerKWh", "recycledContent", "disassemblyInstructions",
+                "safetyInstructions", "detailedComposition",
+                "manufacturingDate", "testReports");
+        assertThat(errors.get("safetyInstructions")).containsExactly("Pflichtfeld fehlt");
+        assertThat(errors.get("testReports")).containsExactly("Pflichtfeld fehlt");
+    }
+
+    @Test
+    void validatePassport_returnsTypeError_whenFilledValueHasWrongType() {
+        Map<String, Object> modelData = new HashMap<>(completeModelData());
+        modelData.put("capacityKWh", "abc");
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(modelData)));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys("capacityKWh");
+        assertThat(errors.get("capacityKWh")).containsExactly("Muss eine Zahl sein");
+    }
+
+    @Test
+    void validatePassport_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.validatePassport("p2", "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    @Test
+    void validatePassport_returnsAllRequiredFields_whenModelAndPassportDataAreNull() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(null)));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1"))
+                .thenReturn(Optional.of(passportWithData(null)));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys(
+                "chemistry", "capacityKWh", "co2FootprintKgPerKWh", "recycledContent",
+                "disassemblyInstructions", "safetyInstructions", "detailedComposition",
+                "manufacturingDate", "testReports");
     }
 }

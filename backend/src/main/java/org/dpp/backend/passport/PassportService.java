@@ -13,7 +13,9 @@ import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Field;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -92,7 +94,7 @@ public class PassportService {
     public void updatePassport(String id,
                                UpdatePassportRequestDto requestDto,
                                String username) {
-        
+
         AppUser manufacturer = userService.getUserByUsername(username);
 
         Passport existingPassport = getOwnProductPassport(id, username);
@@ -120,5 +122,23 @@ public class PassportService {
                 .updatedAt(now)
                 .build();
         passportRepository.save(updatedPassport);
+    }
+
+    public Map<String, List<String>> validatePassport(String id, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport passportToValidate = getOwnProductPassport(id, username);
+        ProductModel modelToValidate = productModelService.getOwnProductModel(
+                passportToValidate.modelId(), manufacturer);
+        ProductTemplate template = templateService.getTemplate(modelToValidate.productType());
+
+        Map<String, List<String>> errors = new HashMap<>();
+
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.MODEL, modelToValidate.data()));
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.ITEM, passportToValidate.data()));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.MODEL, modelToValidate.data()));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, passportToValidate.data()));
+
+        return errors;
     }
 }

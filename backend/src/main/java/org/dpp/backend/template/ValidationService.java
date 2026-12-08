@@ -20,6 +20,8 @@ public class ValidationService {
 
         Map<String, List<String>> errors = new HashMap<>();
 
+        if (data == null) return errors;
+
         for (Map.Entry<String, Object> entry : data.entrySet()) {
             String fieldName = entry.getKey();
             Object rawValue = entry.getValue();
@@ -84,5 +86,27 @@ public class ValidationService {
         } catch (DateTimeParseException e) {
             return false;
         }
+    }
+
+    //Prüfung vor dem Veröffentlichen
+    public Map<String, List<String>> missingRequiredFields(ProductTemplate template,
+                                                           FieldLevel level,
+                                                           Map<String, Object> data) {
+        Map<String, List<String>> errors = new HashMap<>();
+        Map<String, Object> dataMap = data == null ? Map.of() : data;
+
+        for (TemplateField field : template.fields()) {
+
+            if (field.level() == level) {
+                if (field.required()) {
+                    Object value = dataMap.get(field.name());
+
+                    if (value == null || String.valueOf(value).isBlank()) {
+                        errors.put((String) field.name(), List.of("Pflichtfeld fehlt"));
+                    }
+                }
+            }
+        }
+        return errors;
     }
 }

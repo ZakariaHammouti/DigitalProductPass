@@ -267,4 +267,67 @@ class PassportControllerTest {
                         .content(VALID_UPDATE))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void validatePassport_returns200WithEmptyErrors_whenComplete() throws Exception {
+        ProductModel completeModel = ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .data(Map.of(
+                        "chemistry", "LFP",
+                        "capacityKWh", "75",
+                        "co2FootprintKgPerKWh", "60",
+                        "recycledContent", "20",
+                        "disassemblyInstructions", "Schrauben lösen",
+                        "safetyInstructions", "Nicht öffnen",
+                        "detailedComposition", "Lithium, Eisen, Phosphat"))
+                .build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(completeModel));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                ownPassport().toBuilder()
+                        .data(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))
+                        .build()));
+
+        mockMvc.perform(get("/api/passports/p1/validation")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void validatePassport_returns200WithMissingFields_whenIncomplete() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(get("/api/passports/p1/validation")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chemistry[0]").value("Pflichtfeld fehlt"))
+                .andExpect(jsonPath("$.testReports[0]").value("Pflichtfeld fehlt"))
+                .andExpect(jsonPath("$.manufacturingPlace").doesNotExist());
+    }
+
+    @Test
+    void validatePassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/passports/p2/validation")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+    }
+
+    @Test
+    void validatePassport_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(get("/api/passports/p1/validation")
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void validatePassport_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/passports/p1/validation"))
+                .andExpect(status().isUnauthorized());
+    }
 }

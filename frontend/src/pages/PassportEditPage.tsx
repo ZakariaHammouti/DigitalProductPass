@@ -97,9 +97,7 @@ export default function PassportEditPage() {
                                         <li key={field.name}>
                                             <p>{field.label}</p>
                                             <p>{modelData[field.name] || "–"}</p>
-
-                                            {fieldErrors[field.name] &&
-                                                <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
+                                            
                                         </li>
                                     ))}
                                     {itemFields.map(field => (

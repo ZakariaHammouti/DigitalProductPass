@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/passports")
@@ -47,5 +48,13 @@ public class PassportController {
                                UpdatePassportRequestDto dto,
                                Authentication authentication) {
         passportService.updatePassport(passportId, dto, authentication.getName());
+    }
+
+    @GetMapping("/{passportId}/validation")
+    public Map<String, List<String>> validatePassport(@PathVariable
+                                                      String passportId,
+                                                      Authentication authentication) {
+        return passportService.validatePassport(passportId,
+                authentication.getName());
     }
 }
