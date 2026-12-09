@@ -8,6 +8,7 @@ import org.dpp.backend.template.ValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.dpp.backend.exceptions.ModelLockedException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -157,6 +158,58 @@ public class ProductModelServiceTest {
 
         assertThatThrownBy(() -> productModelService.updateProductModel("m1", dto, "maker"))
                 .isInstanceOf(InvalidFieldValuesException.class);
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void createModel_savesModelUnlocked() {
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"));
+
+        productModelService.createProductModel(dto, "maker");
+
+        ArgumentCaptor<ProductModel> captor = ArgumentCaptor.forClass(ProductModel.class);
+        verify(productModelRepository).save(captor.capture());
+        assertThat(captor.getValue().locked()).isFalse();
+    }
+
+    @Test
+    void updateModel_throws_whenModelIsLocked() {
+        ProductModel lockedModel = existingModel().toBuilder().locked(true).build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(lockedModel));
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto(
+                "PowerCell X2", Map.of("capacityKWh", "80"));
+
+        assertThatThrownBy(() -> productModelService.updateProductModel("m1", dto, "maker"))
+                .isInstanceOf(ModelLockedException.class);
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void lockModel_savesModelAsLocked_andKeepsData() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(existingModel()));
+        AppUser maker = AppUser.builder().id("u1").username("maker").build();
+
+        productModelService.lockModel("m1", maker);
+
+        ArgumentCaptor<ProductModel> captor = ArgumentCaptor.forClass(ProductModel.class);
+        verify(productModelRepository).save(captor.capture());
+        ProductModel saved = captor.getValue();
+
+        assertThat(saved.locked()).isTrue();
+        assertThat(saved.id()).isEqualTo("m1");
+        assertThat(saved.data()).isEqualTo(Map.of("capacityKWh", "75"));
+    }
+
+    @Test
+    void lockModel_throws_whenModelNotFoundOrForeign() {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+        AppUser maker = AppUser.builder().id("u1").username("maker").build();
+
+        assertThatThrownBy(() -> productModelService.lockModel("m2", maker))
+                .isInstanceOf(ProductModelNotFoundException.class);
 
         verify(productModelRepository, never()).save(any());
     }

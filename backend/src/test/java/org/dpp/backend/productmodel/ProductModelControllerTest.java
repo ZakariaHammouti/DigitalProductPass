@@ -257,4 +257,31 @@ class ProductModelControllerTest {
                         .content(VALID_UPDATE))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void updateModel_returns409_whenModelIsLocked() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(
+                ownModel().toBuilder().locked(true).build()));
+
+        mockMvc.perform(put("/api/models/m1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich. Bitte erstelle ein neues Modell."));
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnModel_returnsLockedFlag() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(
+                ownModel().toBuilder().locked(true).build()));
+
+        mockMvc.perform(get("/api/models/m1")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locked").value(true));
+    }
 }

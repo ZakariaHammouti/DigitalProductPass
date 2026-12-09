@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -329,5 +330,115 @@ class PassportControllerTest {
     void validatePassport_returns401_whenNotLoggedIn() throws Exception {
         mockMvc.perform(get("/api/passports/p1/validation"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private Passport completePassport() {
+        return ownPassport().toBuilder()
+                .data(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))
+                .history(List.of(new HistoryEvent(HistoryEventType.PRODUCED,
+                        Instant.parse("2026-12-01T10:00:00Z"), "PowerCell GmbH")))
+                .build();
+    }
+
+    private void completeModelExists() {
+        ProductModel completeModel = ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .data(Map.of(
+                        "chemistry", "LFP",
+                        "capacityKWh", "75",
+                        "co2FootprintKgPerKWh", "60",
+                        "recycledContent", "20",
+                        "disassemblyInstructions", "Schrauben lösen",
+                        "safetyInstructions", "Nicht öffnen",
+                        "detailedComposition", "Lithium, Eisen, Phosphat"))
+                .build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(completeModel));
+    }
+
+    @Test
+    void publishPassport_returns200WithPublishedPassport_whenComplete() throws Exception {
+        completeModelExists();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(completePassport()));
+
+        mockMvc.perform(post("/api/passports/p1/publish")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(true))
+                .andExpect(jsonPath("$.history[1].type").value("PUBLISHED"))
+                .andExpect(jsonPath("$.history[1].actor").value("PowerCell GmbH"));
+
+        verify(passportRepository).save(any(Passport.class));
+        verify(productModelRepository).save(any(ProductModel.class));
+    }
+
+    @Test
+    void publishPassport_returns400WithErrors_whenIncomplete() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(post("/api/passports/p1/publish")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.chemistry[0]").value("Pflichtfeld fehlt"))
+                .andExpect(jsonPath("$.errors.testReports[0]").value("Pflichtfeld fehlt"));
+
+        verify(passportRepository, never()).save(any());
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void publishPassport_returns409_whenAlreadyPublished() throws Exception {
+        completeModelExists();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                completePassport().toBuilder().published(true).build()));
+
+        mockMvc.perform(post("/api/passports/p1/publish")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Pass wurde bereits veröffentlicht"));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void publishPassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/passports/p2/publish")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+    }
+
+    @Test
+    void publishPassport_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(post("/api/passports/p1/publish")
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void publishPassport_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(post("/api/passports/p1/publish"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updatePassport_returns409_whenPassportIsPublished() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                ownPassport().toBuilder().published(true).build()));
+
+        mockMvc.perform(put("/api/passports/p1")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_UPDATE))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Pass wurde bereits veröffentlicht"));
+
+        verify(passportRepository, never()).save(any());
     }
 }
