@@ -51,7 +51,8 @@ export default function PassportListPage() {
 
                                     <td>{new Date(passport.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
-                                        <Link to={`/manufacturer/passports/${passport.id}`}>Bearbeiten</Link>
+                                        <Link
+                                            to={`/manufacturer/passports/${passport.id}`}>{passport.published ? "Anzeigen" : "Bearbeiten"}</Link>
                                     </td>
                                 </tr>
                             ))}

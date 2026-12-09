@@ -5,5 +5,6 @@ export type ProductModel = {
     name: string,
     data: Record<string, string>,
     createdAt: string,
-    updatedAt: string
+    updatedAt: string,
+    locked: boolean
 }

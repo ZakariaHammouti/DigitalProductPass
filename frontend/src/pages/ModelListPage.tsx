@@ -49,7 +49,8 @@ export default function ModelListPage() {
                                     <td>{model.productType}</td>
                                     <td>{new Date(model.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
-                                        <Link to={`/manufacturer/models/${model.id}`}>Bearbeiten</Link>
+                                        <Link
+                                            to={`/manufacturer/models/${model.id}`}>{model.locked ? "Anzeigen" : "Bearbeiten"}</Link>
                                         <Link to={`/manufacturer/models/${model.id}/passports/new`}>Neuer Pass</Link>
                                     </td>
                                 </tr>

@@ -17,7 +17,10 @@ export default function PassportEditPage() {
     const [saved, setSaved] = useState<boolean>(false)
     const [serialNumber, setSerialNumber] = useState<string>("")
     const [modelId, setModelId] = useState<string>("")
-    const [publishing, setPublishing] = useState<boolean>(false)
+    const [publishingDialog, setPublishingDialog] = useState<boolean>(false)
+
+    const [published, setPublished] = useState<boolean>(false)
+    const [modelLocked, setModelLocked] = useState<boolean>(false)
 
     const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({})
 
@@ -27,10 +30,12 @@ export default function PassportEditPage() {
                 setPassportData(response.data.data)
                 setSerialNumber(response.data.serialNumber)
                 setModelId(response.data.modelId)
+                setPublished(response.data.published)
                 return axios.get(`/api/models/${response.data.modelId}`)
             })
             .then(response => {
                 setModelData(response.data.data)
+                setModelLocked(response.data.locked)
                 return axios.get(`/api/passports/${id}/validation`)
             })
             .then(response => {
@@ -58,7 +63,32 @@ export default function PassportEditPage() {
     }
 
     function publish() {
-        setPublishing(true);
+        setPublishingDialog(true);
+    }
+
+    async function handlePublish() {
+        setErrorMessage("")
+        setSaved(false)
+        try {
+            await axios.post(`/api/passports/${id}/publish`)
+
+            setPublished(true)
+            setModelLocked(true)
+
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const backendErrors = error.response?.data?.errors
+                if (backendErrors) {
+                    setValidationErrors(backendErrors)
+                } else {
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Veröffentlichen")
+                }
+            }
+        } finally {
+            setPublishingDialog(false)
+        }
+
+
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -92,7 +122,7 @@ export default function PassportEditPage() {
 
     return (
         <>
-            <h1>Pass bearbeiten</h1>
+            <h1>{published ? "Pass anzeigen" : "Pass bearbeiten"}</h1>
             {loading
                 ? <p>Lade Pass …</p>
                 : loadError
@@ -105,66 +135,78 @@ export default function PassportEditPage() {
                     : (
                         <>
                             {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
-                                {
-                                    saved && (<p>Pass {serialNumber} wurde gespeichert</p>)
-                                }
-                                <form onSubmit={handleSubmit}>
-                                    <ul>
-                                        <li>
-                                            <strong>Seriennummer:</strong>
-                                            <p>{serialNumber}</p>
-                                        </li>
-                                        {modelFields.map(field => (
-                                            <li key={field.name}>
-                                                <p>{field.label}</p>
-                                                <p>{modelData[field.name] || "–"}</p>
+                            {
+                                saved && (<p>Pass {serialNumber} wurde gespeichert</p>)
+                            }
+                            <form onSubmit={handleSubmit}>
+                                <ul>
+                                    <li>
+                                        <strong>Seriennummer:</strong>
+                                        <p>{serialNumber}</p>
+                                    </li>
+                                    {modelFields.map(field => (
+                                        <li key={field.name}>
+                                            <p>{field.label}</p>
+                                            <p>{modelData[field.name] || "–"}</p>
 
-                                            </li>
-                                        ))}
-                                        {itemFields.map(field => (
-                                            <li key={field.name}>
-                                                <label>{field.label}:
-                                                    <input type={field.type.toLowerCase()}
-                                                           value={passportData[field.name] || ""}
-                                                           onChange={e => setPassportData({
-                                                               ...passportData,
-                                                               [field.name]: e.target.value
-                                                           })}/>
-                                                </label>
-                                                {fieldErrors[field.name] &&
-                                                    <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <button type="submit">Speichern</button>
-                                    <Link to="/manufacturer/passports">Abbrechen</Link>
-                                </form>
-                                <p>Zustand: {complete ? "Vollständig" : "Unvollständig"}</p>
-                                <ul style={{color: 'red'}}>
-                                    {BATTERY_TEMPLATE.fields
-                                        .filter(field => validationErrors[field.name])
-                                        .map(field => (
-                                            <li key={field.name}>
-                                                {field.label}: {validationErrors[field.name].join(" ")}
-                                                {field.level === 'MODEL' && " (im Modell ausfüllen)"}
-                                            </li>
-                                        ))}
+                                        </li>
+                                    ))}
+                                    {itemFields.map(field => (
+                                        <li key={field.name}>
+                                            <label>{field.label}:
+                                                <input disabled={published} type={field.type.toLowerCase()}
+                                                       value={passportData[field.name] || ""}
+                                                       onChange={e => setPassportData({
+                                                           ...passportData,
+                                                           [field.name]: e.target.value
+                                                       })}/>
+                                            </label>
+                                            {fieldErrors[field.name] &&
+                                                <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
+                                        </li>
+                                    ))}
                                 </ul>
-                                <button disabled={!complete}
-                                        onClick={publish}>Veröffentlichen
-                                </button>
+                                <button disabled={published} type="submit">Speichern</button>
+
+                                <Link to="/manufacturer/passports">{published ? "Zurück" : "Abbrechen"}</Link>
+
+                            </form>
+                            <p>Zustand: {published ? "Veröffentlicht" : complete ? "Vollständig" : "Unvollständig"}</p>
+                            {published && <p>Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.</p>}
+                            <ul style={{color: 'red'}}>
+                                {BATTERY_TEMPLATE.fields
+                                    .filter(field => validationErrors[field.name])
+                                    .map(field => (
+                                        <li key={field.name}>
+                                            {field.label}: {validationErrors[field.name].join(" ")}
+                                            {field.level === 'MODEL' && " (im Modell ausfüllen)"}
+                                        </li>
+                                    ))}
+                            </ul>
+
+                            <button disabled={!complete || published}
+                                    onClick={publish}>Veröffentlichen
+                            </button>
+                            {
+                                !modelLocked &&
                                 <Link to={`/manufacturer/models/${modelId}`}>Modell bearbeiten</Link>
+                            }
+                            {
+                                !published &&
                                 <p>Achtung: Ungespeicherte Änderungen am Pass gehen beim Verlassen der Seite
                                     verloren</p>
-                                {
-                                    publishing && (
-                                        <dialog open>
-                                            <p>Pass wirklich veröffentlichen? Danach wird das Modell gesperrt</p>
-                                            <button onClick={() => setPublishing(false)}>Abbrechen</button>
-                                            <button>Veröffentlichen</button>
-                                        </dialog>
-                                    )
-                                }
+                            }
+                            {
+                                publishingDialog && (
+                                    <dialog open>
+                                        <p>Pass wirklich veröffentlichen? Danach können Pass und Modell
+                                            nicht mehr bearbeitet werden.</p>
+                                        <button onClick={() => setPublishingDialog(false)}>Abbrechen</button>
+                                        <button onClick={handlePublish}>Veröffentlichen
+                                        </button>
+                                    </dialog>
+                                )
+                            }
 
                         </>
                     )

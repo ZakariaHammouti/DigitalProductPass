@@ -1,6 +1,7 @@
 package org.dpp.backend.passport;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.PassportAlreadyPublishedException;
 import org.dpp.backend.exceptions.PassportNotFoundException;
 import org.dpp.backend.exceptions.SerialNumberAlreadyExistsException;
 import org.dpp.backend.productmodel.ProductModel;
@@ -13,12 +14,8 @@ import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
 
-import java.lang.reflect.Field;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class PassportService {
@@ -98,6 +95,9 @@ public class PassportService {
         AppUser manufacturer = userService.getUserByUsername(username);
 
         Passport existingPassport = getOwnProductPassport(id, username);
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
 
         Map<String, Object> data = requestDto.data() == null ?
                 existingPassport.data() : requestDto.data();
@@ -140,5 +140,39 @@ public class PassportService {
         errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, passportToValidate.data()));
 
         return errors;
+    }
+
+    public Passport publishPassport(String id, String username) {
+        Passport existingPassport = getOwnProductPassport(id, username);
+
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
+
+        Map<String, List<String>> errors = validatePassport(id, username);
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Pass ist unvollständig", errors);
+        }
+
+        AppUser manufacturer = userService.getUserByUsername(username);
+        List<HistoryEvent> listHistoryEvent =
+                new ArrayList<>(existingPassport.history());
+
+        Instant now = Instant.now();
+
+        listHistoryEvent.add(new HistoryEvent(HistoryEventType.PUBLISHED,
+                now, manufacturer.company()));
+
+        Passport publishPassPort = existingPassport.toBuilder()
+                .published(true)
+                .updatedAt(now)
+                .history(listHistoryEvent)
+                .build();
+
+        passportRepository.save(publishPassPort);
+
+        productModelService.lockModel(existingPassport.modelId(), manufacturer);
+
+        return publishPassPort;
     }
 }

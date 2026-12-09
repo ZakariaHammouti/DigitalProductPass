@@ -57,4 +57,10 @@ public class PassportController {
         return passportService.validatePassport(passportId,
                 authentication.getName());
     }
+
+    @PostMapping("/{passportId}/publish")
+    public Passport publishPassport(@PathVariable String passportId,
+                                    Authentication authentication) {
+        return passportService.publishPassport(passportId, authentication.getName());
+    }
 }

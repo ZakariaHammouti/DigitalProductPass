@@ -6,7 +6,7 @@ import {Link, useParams} from "react-router";
 export default function ModelEditPage() {
 
     const [modelName, setModelName] = useState<string>("")
-
+    const [editingLocked, setEditingLocked] = useState<boolean>(false)
     //Daten setzen, die der Hersteller für das Modell angeben muss
     const [modelData, setModelData] = useState<Record<string, string>>({})
     const [edited, setEdited] = useState<boolean>(false)
@@ -26,6 +26,7 @@ export default function ModelEditPage() {
             .then(response => {
                 setModelName(response.data.name);
                 setModelData(response.data.data);
+                setEditingLocked(response.data.locked)
             })
             .catch(error => {
                 if (axios.isAxiosError(error)) {
@@ -71,7 +72,7 @@ export default function ModelEditPage() {
 
     return (
         <>
-            <h1>Modell bearbeiten</h1>
+            <h1>{editingLocked ? "Modell anzeigen" : "Modell bearbeiten"}</h1>
 
             {loading
                 ? <p>Lade Modell …</p>
@@ -84,12 +85,14 @@ export default function ModelEditPage() {
                     )
                     : (
                         <>
+                            {editingLocked && <p>Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich.
+                                Bitte erstelle ein neues Modell.</p>}
                             {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
                             <form onSubmit={handleSubmit}>
                                 <ul>
                                     <li>
                                         <label>Modellname:
-                                            <input value={modelName}
+                                            <input disabled={editingLocked} value={modelName}
                                                    onChange={e => setModelName(e.target.value)}/>
                                         </label>
                                         {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.join(" ")}</p>}
@@ -97,7 +100,7 @@ export default function ModelEditPage() {
                                     {modelFields.map(field => (
                                         <li key={field.name}>
                                             <label>{field.label}:
-                                                <input type={field.type.toLowerCase()}
+                                                <input disabled={editingLocked} type={field.type.toLowerCase()}
                                                        value={modelData[field.name] || ""}
                                                        onChange={e => setModelData({
                                                            ...modelData,
@@ -109,8 +112,8 @@ export default function ModelEditPage() {
                                         </li>
                                     ))}
                                 </ul>
-                                <button type="submit">Speichern</button>
-                                <Link to="/manufacturer/models">Abbrechen</Link>
+                                <button disabled={editingLocked} type="submit">Speichern</button>
+                                <Link to="/manufacturer/models">{editingLocked ? "Zurück" : "Abbrechen"}</Link>
                             </form>
 
                         </>
