@@ -115,7 +115,6 @@ export default function PassportEditPage() {
                 }
             }
         }
-
     }
 
     const complete = Object.keys(validationErrors).length === 0
