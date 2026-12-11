@@ -8,7 +8,7 @@ export default function PublicPage() {
 
     function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        navigate(`/p/${passportId.trim()}`);
+        void navigate(`/p/${passportId.trim()}`);
     }
 
     return (
