@@ -17,6 +17,7 @@ public record ProductModel(
         String name,
         Map<String, Object> data,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        boolean locked
 ) {
 }

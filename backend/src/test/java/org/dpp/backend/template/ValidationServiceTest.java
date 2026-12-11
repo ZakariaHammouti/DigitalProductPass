@@ -84,4 +84,125 @@ class ValidationServiceTest {
 
         assertThat(validationService.validationTypes(template, FieldLevel.ITEM, data)).isEmpty();
     }
+
+    @Test
+    void missingRequiredFields_returnsNoErrors_whenAllRequiredModelFieldsAreFilled() {
+        Map<String, Object> data = Map.of(
+                "chemistry", "LFP",
+                "capacityKWh", "75",
+                "co2FootprintKgPerKWh", "60",
+                "recycledContent", "20",
+                "disassemblyInstructions", "Schrauben lösen",
+                "safetyInstructions", "Nicht öffnen",
+                "detailedComposition", "Lithium, Eisen, Phosphat");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.MODEL, data);
+
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void missingRequiredFields_returnsNoErrors_whenAllRequiredItemFieldsAreFilled() {
+        Map<String, Object> data = Map.of(
+                "manufacturingDate", "2026-12-01",
+                "manufacturingPlace", "Berlin",
+                "testReports", "Prüfbericht 2026-17");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void missingRequiredFields_returnsErrors_whenRequiredItemFieldsAreMissing() {
+        Map<String, Object> data = Map.of("manufacturingPlace", "Berlin");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).containsOnlyKeys("manufacturingDate", "testReports");
+        assertThat(errors.get("manufacturingDate")).containsExactly("Pflichtfeld fehlt");
+        assertThat(errors.get("testReports")).containsExactly("Pflichtfeld fehlt");
+    }
+
+    @Test
+    void missingRequiredFields_returnsError_whenValueIsNull() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("manufacturingDate", "2026-12-01");
+        data.put("testReports", null);
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).containsOnlyKeys("testReports");
+        assertThat(errors.get("testReports")).containsExactly("Pflichtfeld fehlt");
+    }
+
+    @Test
+    void missingRequiredFields_returnsError_whenValueIsEmpty() {
+        Map<String, Object> data = Map.of(
+                "manufacturingDate", "2026-12-01",
+                "testReports", "");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).containsOnlyKeys("testReports");
+    }
+
+    @Test
+    void missingRequiredFields_returnsError_whenValueIsOnlySpaces() {
+        Map<String, Object> data = Map.of(
+                "manufacturingDate", "2026-12-01",
+                "testReports", "   ");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).containsOnlyKeys("testReports");
+    }
+
+    @Test
+    void missingRequiredFields_returnsNoError_whenOptionalFieldIsEmpty() {
+        Map<String, Object> data = Map.of(
+                "manufacturingDate", "2026-12-01",
+                "testReports", "Prüfbericht 2026-17",
+                "manufacturingPlace", "");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void missingRequiredFields_ignoresFieldsOfOtherLevel() {
+        Map<String, Object> data = Map.of(
+                "manufacturingDate", "2026-12-01",
+                "testReports", "Prüfbericht 2026-17");
+
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, data);
+
+        assertThat(errors).doesNotContainKeys("chemistry", "capacityKWh", "safetyInstructions");
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void missingRequiredFields_returnsAllRequiredFieldsOfLevel_whenDataIsNull() {
+        Map<String, List<String>> errors =
+                validationService.missingRequiredFields(template, FieldLevel.ITEM, null);
+
+        assertThat(errors).containsOnlyKeys("manufacturingDate", "testReports");
+    }
+
+    @Test
+    void validationTypes_returnsNoErrors_whenDataIsNull() {
+        Map<String, List<String>> errors =
+                validationService.validationTypes(template, FieldLevel.MODEL, null);
+
+        assertThat(errors).isEmpty();
+    }
 }

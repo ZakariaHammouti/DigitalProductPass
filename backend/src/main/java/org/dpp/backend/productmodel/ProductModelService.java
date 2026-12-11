@@ -1,6 +1,7 @@
 package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.ModelLockedException;
 import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.ProductTemplate;
@@ -50,7 +51,6 @@ public class ProductModelService {
         if (!errors.isEmpty()) {
             throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
         }
-
         Instant now = Instant.now();
 
         ProductModel productModel = ProductModel.builder()
@@ -61,6 +61,7 @@ public class ProductModelService {
                 .data(data)
                 .createdAt(now)
                 .updatedAt(now)
+                .locked(false)
                 .build();
 
         productModelRepository.save(productModel);
@@ -87,6 +88,10 @@ public class ProductModelService {
 
         ProductModel existingProductModel = getOwnProductModel(id, username);
 
+        if (existingProductModel.locked()) {
+            throw new ModelLockedException();
+        }
+
         Map<String, Object> data = requestDto.data() == null ?
                 existingProductModel.data() : requestDto.data();
 
@@ -107,4 +112,18 @@ public class ProductModelService {
 
         productModelRepository.save(updatedProductModel);
     }
+
+    public void lockModel(String modelId, AppUser manufacturer) {
+        ProductModel existingProductModel = getOwnProductModel(modelId, manufacturer);
+
+        ProductModel updatedProductModel = existingProductModel.toBuilder()
+                .locked(true)
+                .updatedAt(Instant.now())
+                .build();
+
+        productModelRepository.save(updatedProductModel);
+
+    }
+
+
 }

@@ -1,7 +1,6 @@
 package org.dpp.backend.passport;
 
-import org.dpp.backend.exceptions.ProductModelNotFoundException;
-import org.dpp.backend.exceptions.SerialNumberAlreadyExistsException;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.productmodel.ProductModelService;
@@ -16,15 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
-
-import org.dpp.backend.exceptions.InvalidFieldValuesException;
-import org.dpp.backend.exceptions.PassportNotFoundException;
 
 import java.time.Instant;
 import java.util.List;
@@ -213,5 +210,194 @@ class PassportServiceTest {
 
         assertThatThrownBy(() -> passportService.getOwnProductPassport("p2", "maker"))
                 .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    private ProductModel completeModel(Map<String, Object> data) {
+        return ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("PowerCell X1")
+                .productType("BATTERY")
+                .data(data)
+                .build();
+    }
+
+    private Map<String, Object> completeModelData() {
+        return Map.of(
+                "chemistry", "LFP",
+                "capacityKWh", "75",
+                "co2FootprintKgPerKWh", "60",
+                "recycledContent", "20",
+                "disassemblyInstructions", "Schrauben lösen",
+                "safetyInstructions", "Nicht öffnen",
+                "detailedComposition", "Lithium, Eisen, Phosphat");
+    }
+
+    private Passport passportWithData(Map<String, Object> data) {
+        return existingPassport().toBuilder().data(data).build();
+    }
+
+    @Test
+    void validatePassport_returnsNoErrors_whenModelAndPassportAreComplete() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).isEmpty();
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void validatePassport_returnsMissingModelAndPassportFields() {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingPlace", "Berlin"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys(
+                "co2FootprintKgPerKWh", "recycledContent", "disassemblyInstructions",
+                "safetyInstructions", "detailedComposition",
+                "manufacturingDate", "testReports");
+        assertThat(errors.get("safetyInstructions")).containsExactly("Pflichtfeld fehlt");
+        assertThat(errors.get("testReports")).containsExactly("Pflichtfeld fehlt");
+    }
+
+    @Test
+    void validatePassport_returnsTypeError_whenFilledValueHasWrongType() {
+        Map<String, Object> modelData = new HashMap<>(completeModelData());
+        modelData.put("capacityKWh", "abc");
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(modelData)));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                passportWithData(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"))));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys("capacityKWh");
+        assertThat(errors.get("capacityKWh")).containsExactly("Muss eine Zahl sein");
+    }
+
+    @Test
+    void validatePassport_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.validatePassport("p2", "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    @Test
+    void validatePassport_returnsAllRequiredFields_whenModelAndPassportDataAreNull() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(null)));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1"))
+                .thenReturn(Optional.of(passportWithData(null)));
+
+        Map<String, List<String>> errors = passportService.validatePassport("p1", "maker");
+
+        assertThat(errors).containsOnlyKeys(
+                "chemistry", "capacityKWh", "co2FootprintKgPerKWh", "recycledContent",
+                "disassemblyInstructions", "safetyInstructions", "detailedComposition",
+                "manufacturingDate", "testReports");
+    }
+
+    @Test
+    void createPassport_works_whenModelIsLocked() {
+        ProductModel lockedModel = completeModel(completeModelData()).toBuilder().locked(true).build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(lockedModel));
+        CreatePassportRequestDto dto = new CreatePassportRequestDto("m1", "PCX1-0002");
+
+        passportService.createPassport(dto, "maker");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        assertThat(captor.getValue().modelId()).isEqualTo("m1");
+        assertThat(captor.getValue().published()).isFalse();
+    }
+
+    @Test
+    void updatePassport_throws_whenPassportIsPublished() {
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
+        UpdatePassportRequestDto dto = new UpdatePassportRequestDto(Map.of("manufacturingPlace", "Hamburg"));
+
+        assertThatThrownBy(() -> passportService.updatePassport("p1", dto, "maker"))
+                .isInstanceOf(PassportAlreadyPublishedException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    private Passport completePassport() {
+        return passportWithData(Map.of("manufacturingDate", "2026-12-01", "testReports", "Prüfbericht 17"));
+    }
+
+    @Test
+    void publishPassport_setsPublished_addsHistoryEvent_andLocksModel() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(completePassport()));
+
+        Passport result = passportService.publishPassport("p1", "maker");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        Passport saved = captor.getValue();
+
+        assertThat(saved.published()).isTrue();
+        assertThat(saved.updatedAt()).isAfter(CREATED);
+        assertThat(saved.createdAt()).isEqualTo(CREATED);
+        assertThat(saved.data()).isEqualTo(completePassport().data());
+        assertThat(saved.history()).hasSize(2);
+        assertThat(saved.history().get(0).type()).isEqualTo(HistoryEventType.PRODUCED);
+        HistoryEvent publishedEvent = saved.history().get(1);
+        assertThat(publishedEvent.type()).isEqualTo(HistoryEventType.PUBLISHED);
+        assertThat(publishedEvent.actor()).isEqualTo("PowerCell GmbH");
+        assertThat(publishedEvent.timestamp()).isNotNull();
+        assertThat(result.published()).isTrue();
+
+        ArgumentCaptor<ProductModel> modelCaptor = ArgumentCaptor.forClass(ProductModel.class);
+        verify(productModelRepository).save(modelCaptor.capture());
+        assertThat(modelCaptor.getValue().id()).isEqualTo("m1");
+        assertThat(modelCaptor.getValue().locked()).isTrue();
+    }
+
+    @Test
+    void publishPassport_throws_whenPassportIsIncomplete() {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.publishPassport("p1", "maker"))
+                .isInstanceOf(InvalidFieldValuesException.class)
+                .satisfies(e -> assertThat(((InvalidFieldValuesException) e).getErrors())
+                        .containsKeys("testReports", "safetyInstructions"));
+
+        verify(passportRepository, never()).save(any());
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void publishPassport_throws_whenPassportIsAlreadyPublished() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        Passport published = completePassport().toBuilder().published(true).build();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
+
+        assertThatThrownBy(() -> passportService.publishPassport("p1", "maker"))
+                .isInstanceOf(PassportAlreadyPublishedException.class);
+
+        verify(passportRepository, never()).save(any());
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void publishPassport_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.publishPassport("p2", "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+        verify(productModelRepository, never()).save(any());
     }
 }

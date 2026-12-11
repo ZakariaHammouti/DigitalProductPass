@@ -43,6 +43,16 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "level": "MODEL",
             "visibility": ["RECYCLER", "AUTHORITY"]
         },
+
+        {
+            "label": "Sicherheitshinweise",
+            "name": "safetyInstructions",
+            "type": "TEXT",
+            "required": true,
+            "level": "MODEL",
+            "visibility": ["RECYCLER", "AUTHORITY"]
+        },
+
         {
             "label": "Detaillierte Zusammensetzung",
             "name": "detailedComposition",

@@ -1,6 +1,7 @@
 package org.dpp.backend.passport;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.PassportAlreadyPublishedException;
 import org.dpp.backend.exceptions.PassportNotFoundException;
 import org.dpp.backend.exceptions.SerialNumberAlreadyExistsException;
 import org.dpp.backend.productmodel.ProductModel;
@@ -14,9 +15,7 @@ import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class PassportService {
@@ -92,10 +91,13 @@ public class PassportService {
     public void updatePassport(String id,
                                UpdatePassportRequestDto requestDto,
                                String username) {
-        
+
         AppUser manufacturer = userService.getUserByUsername(username);
 
         Passport existingPassport = getOwnProductPassport(id, username);
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
 
         Map<String, Object> data = requestDto.data() == null ?
                 existingPassport.data() : requestDto.data();
@@ -120,5 +122,57 @@ public class PassportService {
                 .updatedAt(now)
                 .build();
         passportRepository.save(updatedPassport);
+    }
+
+    public Map<String, List<String>> validatePassport(String id, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport passportToValidate = getOwnProductPassport(id, username);
+        ProductModel modelToValidate = productModelService.getOwnProductModel(
+                passportToValidate.modelId(), manufacturer);
+        ProductTemplate template = templateService.getTemplate(modelToValidate.productType());
+
+        Map<String, List<String>> errors = new HashMap<>();
+
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.MODEL, modelToValidate.data()));
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.ITEM, passportToValidate.data()));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.MODEL, modelToValidate.data()));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, passportToValidate.data()));
+
+        return errors;
+    }
+
+    public Passport publishPassport(String id, String username) {
+        Passport existingPassport = getOwnProductPassport(id, username);
+
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
+
+        Map<String, List<String>> errors = validatePassport(id, username);
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Pass ist unvollständig", errors);
+        }
+
+        AppUser manufacturer = userService.getUserByUsername(username);
+        List<HistoryEvent> listHistoryEvent =
+                new ArrayList<>(existingPassport.history());
+
+        Instant now = Instant.now();
+
+        listHistoryEvent.add(new HistoryEvent(HistoryEventType.PUBLISHED,
+                now, manufacturer.company()));
+
+        Passport publishPassPort = existingPassport.toBuilder()
+                .published(true)
+                .updatedAt(now)
+                .history(listHistoryEvent)
+                .build();
+
+        passportRepository.save(publishPassPort);
+
+        productModelService.lockModel(existingPassport.modelId(), manufacturer);
+
+        return publishPassPort;
     }
 }
