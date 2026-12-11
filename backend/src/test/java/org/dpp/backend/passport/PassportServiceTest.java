@@ -197,10 +197,11 @@ class PassportServiceTest {
     void getOwnProductPassports_returnsOnlyOwn() {
         Passport own = existingPassport();
         when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(own));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(own));
+        
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
 
-        List<Passport> result = passportService.getOwnProductPassports("maker");
-
-        assertThat(result).containsExactly(own);
+        assertThat(result).extracting(PassportOverviewDto::id).containsExactly("p1");
         verify(passportRepository).findAllByManufacturerId("u1");
     }
 
@@ -399,5 +400,42 @@ class PassportServiceTest {
 
         verify(passportRepository, never()).save(any());
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnProductPassports_returnsPublished_whenPassportIsPublished() {
+        Passport published = completePassport().toBuilder().published(true).build();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(published));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.PUBLISHED);
+    }
+
+    @Test
+    void getOwnProductPassports_returnsDraft_whenModelAndPassportAreComplete() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        Passport complete = completePassport();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(complete));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(complete));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.DRAFT);
+    }
+
+    @Test
+    void getOwnProductPassports_returnsIncomplete_whenRequiredFieldsAreMissing() {
+        Passport incomplete = existingPassport();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(incomplete));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(incomplete));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.INCOMPLETE);
     }
 }

@@ -169,11 +169,14 @@ class PassportControllerTest {
     @Test
     void getOwnPassports_returns200WithList() throws Exception {
         when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(ownPassport()));
-
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).
+                thenReturn(Optional.of(ownPassport()));
+        
         mockMvc.perform(get("/api/passports")
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].serialNumber").value("PCX1-0001"));
+                .andExpect(jsonPath("$[0].serialNumber").value("PCX1-0001"))
+                .andExpect(jsonPath("$[0].state").value("INCOMPLETE"));
     }
 
     @Test

@@ -75,10 +75,29 @@ public class PassportService {
         return passportRepository.save(passport);
     }
 
-    List<Passport> getOwnProductPassports(String username) {
+    List<PassportOverviewDto> getOwnProductPassports(String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
 
-        return passportRepository.findAllByManufacturerId(manufacturer.id());
+        List<Passport> passports =
+                passportRepository.findAllByManufacturerId(manufacturer.id());
+
+        return passports.stream()
+                .map(passport -> new PassportOverviewDto(
+                        passport.id(),
+                        passport.serialNumber(),
+                        stateOf(passport, username),
+                        passport.updatedAt()))
+                .toList();
+    }
+
+    private PassportState stateOf(Passport passport, String username) {
+        if (passport.published()) {
+            return PassportState.PUBLISHED;
+        }
+        if (validatePassport(passport.id(), username).isEmpty()) {
+            return PassportState.DRAFT;
+        }
+        return PassportState.INCOMPLETE;
     }
 
     public Passport getOwnProductPassport(String id, String username) {
