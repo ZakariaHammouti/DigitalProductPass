@@ -1,9 +1,11 @@
 package org.dpp.backend.passport;
 
-import org.dpp.backend.exceptions.InvalidFieldValuesException;
-import org.dpp.backend.exceptions.PassportAlreadyPublishedException;
-import org.dpp.backend.exceptions.PassportNotFoundException;
-import org.dpp.backend.exceptions.SerialNumberAlreadyExistsException;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelService;
 import org.dpp.backend.template.FieldLevel;
@@ -13,7 +15,10 @@ import org.dpp.backend.template.ValidationService;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 
@@ -25,16 +30,20 @@ public class PassportService {
     private final UserService userService;
     private final TemplateService templateService;
     private final ValidationService validationService;
+    private final String publicBaseUrl;
+
 
     public PassportService(PassportRepository passportRepository,
                            ProductModelService productModelService, UserService userService,
                            TemplateService templateService,
-                           ValidationService validationService) {
+                           ValidationService validationService,
+                           @Value("${app.public-base-url}") String publicBaseUrl) {
         this.passportRepository = passportRepository;
         this.productModelService = productModelService;
         this.userService = userService;
         this.templateService = templateService;
         this.validationService = validationService;
+        this.publicBaseUrl = publicBaseUrl;
     }
 
     public Passport createPassport(CreatePassportRequestDto requestDto,
@@ -88,6 +97,24 @@ public class PassportService {
                         stateOf(passport, username),
                         passport.updatedAt()))
                 .toList();
+    }
+
+    public byte[] getQrCode(String passportId, String username) {
+        Passport passport = getOwnProductPassport(passportId, username);
+        if (!passport.published()) {
+            throw new PassportNotPublishedException();
+        }
+
+        String url = publicBaseUrl + "/p/" + passport.id();
+
+        try {
+            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            MatrixToImageWriter.writeToStream(matrix, "PNG", outputStream);
+            return outputStream.toByteArray();
+        } catch (WriterException | IOException e) {
+            throw new IllegalStateException("QR-Code konnte nicht erzeugt werden", e);
+        }
     }
 
     private PassportState stateOf(Passport passport, String username) {

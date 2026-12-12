@@ -172,6 +172,13 @@ export default function PassportEditPage() {
                             </form>
                             <p>Zustand: {published ? "Veröffentlicht" : complete ? "Vollständig" : "Unvollständig"}</p>
                             {published && <p>Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.</p>}
+
+                            {published && <img src={`/api/passports/${id}/qr`}
+                                               alt="QR-Code" width={300}/>
+                            }
+                            {published && <a href={`/api/passports/${id}/qr`} download={`qr-${serialNumber}.png`}>QR-Code
+                                herunterladen</a>}
+
                             <ul style={{color: 'red'}}>
                                 {BATTERY_TEMPLATE.fields
                                     .filter(field => validationErrors[field.name])

@@ -2,6 +2,7 @@ package org.dpp.backend.passport;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -62,5 +63,10 @@ public class PassportController {
     public Passport publishPassport(@PathVariable String passportId,
                                     Authentication authentication) {
         return passportService.publishPassport(passportId, authentication.getName());
+    }
+
+    @GetMapping(value = "/{passportId}/qr", produces = MediaType.IMAGE_PNG_VALUE)
+    public byte[] getQrCode(@PathVariable String passportId, Authentication authentication) {
+        return passportService.getQrCode(passportId, authentication.getName());
     }
 }
