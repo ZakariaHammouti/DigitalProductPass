@@ -30,7 +30,7 @@ public class PassportController {
     }
 
     @GetMapping()
-    public List<Passport> getOwnProductPassports(Authentication authentication) {
+    public List<PassportOverviewDto> getOwnProductPassports(Authentication authentication) {
         return passportService.getOwnProductPassports(authentication.getName());
     }
 

@@ -284,4 +284,17 @@ class ProductModelControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.locked").value(true));
     }
+
+    @Test
+    void createModel_returns409_whenNameExistsForManufacturer() throws Exception {
+        when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(true);
+
+        mockMvc.perform(post("/api/models")
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_MODEL))
+                .andExpect(status().isConflict());
+
+        verify(productModelRepository, never()).save(any());
+    }
 }

@@ -33,6 +33,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/models/**").hasRole("MANUFACTURER")
                         .requestMatchers("/api/passports/**").hasRole("MANUFACTURER")
                         // sonst nur für angemeldete User
+                        .requestMatchers("/api/view/**").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 // Fehler aus dem Filter als ProblemDetail:
