@@ -84,10 +84,13 @@ export default function App() {
         <>
             {appUser
                 ? <>
+                    <Link to={startPageFor(appUser.role)}>Startseite</Link>
                     <Link to="/profil">Mein Profil</Link>
                     <button onClick={handleLogOut}>Abmelden</button>
                 </>
-                : <> <Link to="/login">Anmelden</Link>
+                : <>
+                    <Link to="/">Startseite</Link>
+                    <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
                 </>
             }
@@ -95,6 +98,7 @@ export default function App() {
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
 
             <Routes>
+
                 <Route path="/" element={<PublicPage/>}/>
                 <Route path="/p/:id" element={<PassportViewPage/>}/>
                 <Route path="/register"
