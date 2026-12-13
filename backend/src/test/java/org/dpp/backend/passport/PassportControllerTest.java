@@ -488,4 +488,6 @@ class PassportControllerTest {
         mockMvc.perform(get("/api/passports/p1/qr"))
                 .andExpect(status().isUnauthorized());
     }
+
+
 }

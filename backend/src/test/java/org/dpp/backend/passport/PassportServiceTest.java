@@ -486,4 +486,78 @@ class PassportServiceTest {
         assertThatThrownBy(() -> passportService.getQrCode("p2", "maker"))
                 .isInstanceOf(PassportNotFoundException.class);
     }
+
+    private void recyclerExists() {
+        AppUser recycler = AppUser.builder()
+                .id("r1")
+                .username("recycler")
+                .company("ReCycle AG")
+                .role(Role.RECYCLER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("recycler")).thenReturn(Optional.of(recycler));
+    }
+
+    @Test
+    void reportWaste_setsWaste_andAddsHistoryEventWithRecyclerCompany() {
+        recyclerExists();
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(published));
+
+        Passport result = passportService.reportWaste("p1", "recycler");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        Passport saved = captor.getValue();
+
+        assertThat(saved.status()).isEqualTo(PassportStatus.WASTE);
+        assertThat(saved.published()).isTrue();
+        assertThat(saved.data()).isEqualTo(published.data());
+        assertThat(saved.createdAt()).isEqualTo(CREATED);
+        assertThat(saved.updatedAt()).isAfter(CREATED);
+        assertThat(saved.history()).hasSize(2);
+        assertThat(saved.history().get(0).type()).isEqualTo(HistoryEventType.PRODUCED);
+        HistoryEvent wasteEvent = saved.history().get(1);
+        assertThat(wasteEvent.type()).isEqualTo(HistoryEventType.REPORTED_AS_WASTE);
+        assertThat(wasteEvent.actor()).isEqualTo("ReCycle AG");
+        assertThat(wasteEvent.timestamp()).isNotNull();
+        assertThat(result.status()).isEqualTo(PassportStatus.WASTE);
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportIsAlreadyWaste() {
+        recyclerExists();
+        Passport waste = existingPassport().toBuilder()
+                .published(true)
+                .status(PassportStatus.WASTE)
+                .build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(waste));
+
+        assertThatThrownBy(() -> passportService.reportWaste("p1", "recycler"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportIsNotPublished() {
+        recyclerExists();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.reportWaste("p1", "recycler"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportDoesNotExist() {
+        recyclerExists();
+        when(passportRepository.findById("unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.reportWaste("unknown", "recycler"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
 }

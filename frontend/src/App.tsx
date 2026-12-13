@@ -100,7 +100,8 @@ export default function App() {
             <Routes>
 
                 <Route path="/" element={<PublicPage/>}/>
-                <Route path="/p/:id" element={<PassportViewPage/>}/>
+                <Route path="/p/:id" element={<PassportViewPage appUser={appUser}/>}/>
+
                 <Route path="/register"
                        element={
                            appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :

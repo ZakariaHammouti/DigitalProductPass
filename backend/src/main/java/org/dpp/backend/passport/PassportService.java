@@ -221,4 +221,37 @@ public class PassportService {
 
         return publishPassPort;
     }
+
+    public Passport reportWaste(String passportId, String username) {
+        Passport existingPassport = passportRepository.findById(passportId)
+                .orElseThrow(PassportNotFoundException::new);
+
+        if (!existingPassport.published()) {
+            throw new PassportNotFoundException();
+        }
+
+        if (!existingPassport.status().canChangeTo(PassportStatus.WASTE)) {
+            throw new StatusChangeNotAllowedException();
+        }
+
+        AppUser recycler = userService.getUserByUsername(username);
+
+        List<HistoryEvent> listHistoryEvent =
+                new ArrayList<>(existingPassport.history());
+
+        Instant now = Instant.now();
+
+        listHistoryEvent.add(new HistoryEvent(HistoryEventType.REPORTED_AS_WASTE,
+                now, recycler.company()));
+
+        Passport changedPassport = existingPassport.toBuilder()
+                .status(PassportStatus.WASTE)
+                .updatedAt(now)
+                .history(listHistoryEvent)
+                .build();
+
+        passportRepository.save(changedPassport);
+        
+        return changedPassport;
+    }
 }

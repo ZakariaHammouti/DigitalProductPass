@@ -87,8 +87,6 @@ export default function PassportEditPage() {
         } finally {
             setPublishingDialog(false)
         }
-
-
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

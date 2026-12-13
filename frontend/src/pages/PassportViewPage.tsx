@@ -2,13 +2,19 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {useParams} from "react-router";
 import type {PassportViewDto} from "../types/PassportViewDto.ts";
+import type {AppUser} from "../types/AppUser.ts";
+import {eventLabels, statusLabels} from "../labels/labels.ts";
 
-export default function PassportViewPage() {
+export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 
     const [passport, setPassport] = useState<PassportViewDto | null>(null)
     const [loading, setLoading] = useState<boolean>(true)
     const [loadError, setLoadError] = useState<string>("")
+    const [wasteDialog, setWasteDialog] = useState<boolean>(false)
+    const [errorMessage, setErrorMessage] = useState<string>("")
     const {id} = useParams()
+
+    const isRecycler = appUser?.role === 'RECYCLER'
 
     useEffect(() => {
         axios.get(`/api/view/passports/${id}`)
@@ -23,15 +29,49 @@ export default function PassportViewPage() {
             .finally(() => setLoading(false))
     }, [id]);
 
+    function loadPassport() {
+        axios.get(`/api/view/passports/${id}`)
+            .then(response => {
+                setPassport(response.data)
+            })
+            .catch(error => {
+                if (axios.isAxiosError(error)) {
+                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
+                }
+            })
+            .finally(() => setLoading(false))
+    }
+
     if (loading) return <p>Lade Pass …</p>
     if (loadError || !passport) return <p>{loadError}</p>
+
+    function openWasteDialog() {
+        setWasteDialog(true);
+    }
+
+    async function handleWaste() {
+        setErrorMessage("")
+        try {
+            await axios.post(`/api/recycler/passports/${id}/waste`)
+            loadPassport()
+
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                if (axios.isAxiosError(error)) {
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden")
+                }
+            }
+        } finally {
+            setWasteDialog(false)
+        }
+    }
 
     return (
         <>
             <h1> {passport.modelName} </h1>
             <p>Seriennummer: {passport.serialNumber}</p>
-            <p>Status: {passport.status}</p>
-
+            <p>Status: {statusLabels[passport.status]}</p>
+            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
             <h2>Passdaten</h2>
             {passport.fields.map(field =>
                 <p key={field.name}>{field.label}: {field.value}</p>
@@ -40,10 +80,26 @@ export default function PassportViewPage() {
             <h2>Historie</h2>
             {passport.history.map(event => (
                 <p key={event.timestamp}>
-                    {event.type}: {new Date(event.timestamp).toLocaleString('de-DE')}
+                    {eventLabels[event.type]}: {new Date(event.timestamp).toLocaleString('de-DE')}
                     {event.actor && ` (${event.actor})`}
                 </p>
             ))}
+
+            {isRecycler && passport.status !== 'WASTE' && <button
+                onClick={openWasteDialog}>Abfall melden
+            </button>}
+            {
+                wasteDialog && (
+                    <dialog open>
+                        <p>Pass wirklich als Abfall melden?
+                            Das kann nicht rückgängig gemacht werden</p>
+                        <button onClick={() => setWasteDialog(false)}>Abbrechen</button>
+                        <button onClick={handleWaste}>Abfall melden
+                        </button>
+                    </dialog>
+                )
+            }
+
         </>
     )
 }
