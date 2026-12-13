@@ -1,15 +1,14 @@
 package org.dpp.backend.productmodel;
 
-import org.dpp.backend.exceptions.InvalidFieldValuesException;
-import org.dpp.backend.exceptions.ModelNameAlreadyExistsException;
-import org.dpp.backend.exceptions.ProductModelNotFoundException;
+import org.dpp.backend.aisuggestions.DatasheetUpload;
+import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.*;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.dpp.backend.exceptions.ModelLockedException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -22,9 +21,14 @@ import static org.mockito.Mockito.*;
 public class ProductModelServiceTest {
 
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
+    private final DatasheetUploadRepository datasheetUploadRepository = mock(DatasheetUploadRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final ProductModelService productModelService = new ProductModelService(
-            productModelRepository, new UserService(userRepository), new ValidationService(), new TemplateService());
+            productModelRepository,
+            new UserService(userRepository),
+            new ValidationService(),
+            new TemplateService(),
+            datasheetUploadRepository);
 
     @BeforeEach
     void manufacturerExists() {
@@ -40,7 +44,7 @@ public class ProductModelServiceTest {
     @Test
     void createModel_savesModelWithManufacturerId() {
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"));
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"), null);
 
         productModelService.createProductModel(dto, "maker");
 
@@ -59,7 +63,7 @@ public class ProductModelServiceTest {
     @Test
     void createModel_savesModel_whenDataIsEmpty() {
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of());
+                "PowerCell X1", "BATTERY", Map.of(), null);
 
         productModelService.createProductModel(dto, "maker");
 
@@ -69,7 +73,7 @@ public class ProductModelServiceTest {
     @Test
     void createModel_savesModel_whenDataIsNull() {
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", null);
+                "PowerCell X1", "BATTERY", null, null);
 
         productModelService.createProductModel(dto, "maker");
 
@@ -81,7 +85,7 @@ public class ProductModelServiceTest {
     @Test
     void createModel_throws_whenFieldValueHasWrongType() {
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "abc"));
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "abc"), null);
 
         assertThatThrownBy(() -> productModelService.createProductModel(dto, "maker"))
                 .isInstanceOf(InvalidFieldValuesException.class);
@@ -166,7 +170,7 @@ public class ProductModelServiceTest {
     @Test
     void createModel_savesModelUnlocked() {
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"));
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"), null);
 
         productModelService.createProductModel(dto, "maker");
 
@@ -219,7 +223,7 @@ public class ProductModelServiceTest {
     void createModel_throws_whenNameExistsForManufacturer() {
         when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(true);
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of());
+                "PowerCell X1", "BATTERY", Map.of(), null);
 
         assertThatThrownBy(() -> productModelService.createProductModel(dto, "maker"))
                 .isInstanceOf(ModelNameAlreadyExistsException.class);
@@ -231,7 +235,7 @@ public class ProductModelServiceTest {
     void createModel_savesModel_whenNameOnlyExistsForOtherManufacturer() {
         when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(false);
         CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
-                "PowerCell X1", "BATTERY", Map.of());
+                "PowerCell X1", "BATTERY", Map.of(), null);
 
         productModelService.createProductModel(dto, "maker");
 
@@ -262,5 +266,70 @@ public class ProductModelServiceTest {
 
         verify(productModelRepository, never()).existsByManufacturerIdAndName(any(), any());
         verify(productModelRepository).save(any(ProductModel.class));
+    }
+
+    @Test
+    void createModel_linksUploadToModel_whenUploadIdIsValid() {
+        DatasheetUpload upload = DatasheetUpload.builder()
+                .id("up1")
+                .manufacturerId("u1")
+                .fileName("datenblatt.pdf")
+                .build();
+        when(datasheetUploadRepository.findByIdAndManufacturerIdAndModelIdIsNull("up1", "u1"))
+                .thenReturn(Optional.of(upload));
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"), "up1");
+
+        productModelService.createProductModel(dto, "maker");
+
+        ArgumentCaptor<ProductModel> modelCaptor = ArgumentCaptor.forClass(ProductModel.class);
+        verify(productModelRepository).save(modelCaptor.capture());
+        ArgumentCaptor<DatasheetUpload> uploadCaptor = ArgumentCaptor.forClass(DatasheetUpload.class);
+        verify(datasheetUploadRepository).save(uploadCaptor.capture());
+
+        DatasheetUpload linked = uploadCaptor.getValue();
+        assertThat(linked.modelId()).isEqualTo(modelCaptor.getValue().id());
+        assertThat(linked.id()).isEqualTo("up1");
+        assertThat(linked.fileName()).isEqualTo("datenblatt.pdf");
+    }
+
+    @Test
+    void createModel_doesNotTouchUploads_whenUploadIdIsNull() {
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"), null);
+
+        productModelService.createProductModel(dto, "maker");
+
+        verify(productModelRepository).save(any(ProductModel.class));
+        verifyNoInteractions(datasheetUploadRepository);
+    }
+
+    @Test
+    void createModel_throws_whenUploadIsForeignOrUnknown() {
+        when(datasheetUploadRepository.findByIdAndManufacturerIdAndModelIdIsNull("foreign", "u1"))
+                .thenReturn(Optional.empty());
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of("capacityKWh", "75"), "foreign");
+
+        assertThatThrownBy(() -> productModelService.createProductModel(dto, "maker"))
+                .isInstanceOf(DatasheetUploadNotFoundException.class);
+
+        verify(productModelRepository, never()).save(any());
+        verify(datasheetUploadRepository, never()).save(any());
+    }
+
+    @Test
+    void createModel_throws_whenUploadIsAlreadyLinked() {
+        // schon verknüpfte Uploads findet die Abfrage ...AndModelIdIsNull nicht
+        when(datasheetUploadRepository.findByIdAndManufacturerIdAndModelIdIsNull("linked", "u1"))
+                .thenReturn(Optional.empty());
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X2", "BATTERY", Map.of("capacityKWh", "75"), "linked");
+
+        assertThatThrownBy(() -> productModelService.createProductModel(dto, "maker"))
+                .isInstanceOf(DatasheetUploadNotFoundException.class);
+
+        verify(productModelRepository, never()).save(any());
+        verify(datasheetUploadRepository, never()).save(any());
     }
 }

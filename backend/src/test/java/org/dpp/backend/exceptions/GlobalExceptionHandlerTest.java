@@ -1,7 +1,11 @@
 package org.dpp.backend.exceptions;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,5 +41,22 @@ class GlobalExceptionHandlerTest {
         assertThat(problem.getProperties())
                 .containsKey("timestamp")
                 .doesNotContainKeys("exception", "message");
+    }
+
+    @Test
+    void handleMaxUploadSizeExceeded_returns413WithGermanMessage() {
+        // given
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(false);
+        MaxUploadSizeExceededException exception = new MaxUploadSizeExceededException(5 * 1024 * 1024);
+
+        // when
+        ResponseEntity<Object> response = handler.handleMaxUploadSizeExceededException(
+                exception, new HttpHeaders(), HttpStatus.PAYLOAD_TOO_LARGE, null);
+
+        // then
+        assertThat(response.getStatusCode().value()).isEqualTo(413);
+        ProblemDetail problem = (ProblemDetail) response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.getDetail()).isEqualTo("Datei zu groß (max. 5 MB)");
     }
 }

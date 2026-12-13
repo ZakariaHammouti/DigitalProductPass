@@ -9,6 +9,7 @@ public record CreateProductModelRequestDto(
         String name,
         @NotBlank(message = "Produkttyp darf nicht leer sein")
         String productType,
-        Map<String, Object> data
+        Map<String, Object> data,
+        String uploadId
 ) {
 }

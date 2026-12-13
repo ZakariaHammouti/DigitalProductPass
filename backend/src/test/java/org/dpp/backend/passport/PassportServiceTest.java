@@ -4,6 +4,7 @@ import com.google.zxing.BinaryBitmap;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
+import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
@@ -37,11 +38,13 @@ class PassportServiceTest {
 
     private final PassportRepository passportRepository = mock(PassportRepository.class);
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
+    private final DatasheetUploadRepository datasheetUploadRepository = mock(DatasheetUploadRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
 
     private final UserService userService = new UserService(userRepository);
     private final ProductModelService productModelService = new ProductModelService(
-            productModelRepository, userService, new ValidationService(), new TemplateService());
+            productModelRepository, userService, new ValidationService(), new TemplateService(),
+            datasheetUploadRepository);
     private final PassportService passportService = new PassportService(
             passportRepository, productModelService, userService,
             new TemplateService(), new ValidationService(), "http://localhost:5173");
