@@ -2,6 +2,7 @@ package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
 import org.dpp.backend.exceptions.ModelLockedException;
+import org.dpp.backend.exceptions.ModelNameAlreadyExistsException;
 import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.ProductTemplate;
@@ -51,6 +52,12 @@ public class ProductModelService {
         if (!errors.isEmpty()) {
             throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
         }
+
+        if (productModelRepository.existsByManufacturerIdAndName(manufacturer.id(),
+                requestDto.name())) {
+            throw new ModelNameAlreadyExistsException();
+        }
+
         Instant now = Instant.now();
 
         ProductModel productModel = ProductModel.builder()
@@ -90,6 +97,11 @@ public class ProductModelService {
 
         if (existingProductModel.locked()) {
             throw new ModelLockedException();
+        }
+
+        if (!requestDto.name().equals(existingProductModel.name())
+                && productModelRepository.existsByManufacturerIdAndName(manufacturer.id(), requestDto.name())) {
+            throw new ModelNameAlreadyExistsException();
         }
 
         Map<String, Object> data = requestDto.data() == null ?

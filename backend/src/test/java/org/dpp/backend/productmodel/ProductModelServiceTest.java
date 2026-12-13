@@ -1,6 +1,7 @@
 package org.dpp.backend.productmodel;
 
 import org.dpp.backend.exceptions.InvalidFieldValuesException;
+import org.dpp.backend.exceptions.ModelNameAlreadyExistsException;
 import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.user.*;
 import org.dpp.backend.template.TemplateService;
@@ -212,5 +213,54 @@ public class ProductModelServiceTest {
                 .isInstanceOf(ProductModelNotFoundException.class);
 
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void createModel_throws_whenNameExistsForManufacturer() {
+        when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(true);
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of());
+
+        assertThatThrownBy(() -> productModelService.createProductModel(dto, "maker"))
+                .isInstanceOf(ModelNameAlreadyExistsException.class);
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void createModel_savesModel_whenNameOnlyExistsForOtherManufacturer() {
+        when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(false);
+        CreateProductModelRequestDto dto = new CreateProductModelRequestDto(
+                "PowerCell X1", "BATTERY", Map.of());
+
+        productModelService.createProductModel(dto, "maker");
+
+        verify(productModelRepository).existsByManufacturerIdAndName("u1", "PowerCell X1");
+        verify(productModelRepository).save(any(ProductModel.class));
+    }
+
+    @Test
+    void updateModel_throws_whenNewNameExistsForManufacturer() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(existingModel()));
+        when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X2")).thenReturn(true);
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto(
+                "PowerCell X2", Map.of("capacityKWh", "75"));
+
+        assertThatThrownBy(() -> productModelService.updateProductModel("m1", dto, "maker"))
+                .isInstanceOf(ModelNameAlreadyExistsException.class);
+
+        verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void updateModel_savesModel_whenNameIsUnchanged() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(existingModel()));
+        UpdateProductModelRequestDto dto = new UpdateProductModelRequestDto(
+                "PowerCell X1", Map.of("capacityKWh", "80"));
+
+        productModelService.updateProductModel("m1", dto, "maker");
+
+        verify(productModelRepository, never()).existsByManufacturerIdAndName(any(), any());
+        verify(productModelRepository).save(any(ProductModel.class));
     }
 }

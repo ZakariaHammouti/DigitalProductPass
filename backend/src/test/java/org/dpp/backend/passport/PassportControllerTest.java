@@ -23,6 +23,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -169,11 +170,14 @@ class PassportControllerTest {
     @Test
     void getOwnPassports_returns200WithList() throws Exception {
         when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(ownPassport()));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).
+                thenReturn(Optional.of(ownPassport()));
 
         mockMvc.perform(get("/api/passports")
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].serialNumber").value("PCX1-0001"));
+                .andExpect(jsonPath("$[0].serialNumber").value("PCX1-0001"))
+                .andExpect(jsonPath("$[0].state").value("INCOMPLETE"));
     }
 
     @Test
@@ -441,4 +445,49 @@ class PassportControllerTest {
 
         verify(passportRepository, never()).save(any());
     }
+
+    @Test
+    void getQrCode_returns200WithPng_whenPublished() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                ownPassport().toBuilder().published(true).build()));
+
+        mockMvc.perform(get("/api/passports/p1/qr")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+    }
+
+    @Test
+    void getQrCode_returns409_whenNotPublished() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
+
+        mockMvc.perform(get("/api/passports/p1/qr")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Pass ist noch nicht veröffentlicht"));
+    }
+
+    @Test
+    void getQrCode_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/passports/p2/qr")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getQrCode_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(get("/api/passports/p1/qr")
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getQrCode_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/passports/p1/qr"))
+                .andExpect(status().isUnauthorized());
+    }
+
+
 }

@@ -1,5 +1,9 @@
 package org.dpp.backend.passport;
 
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
@@ -15,6 +19,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -37,7 +44,7 @@ class PassportServiceTest {
             productModelRepository, userService, new ValidationService(), new TemplateService());
     private final PassportService passportService = new PassportService(
             passportRepository, productModelService, userService,
-            new TemplateService(), new ValidationService());
+            new TemplateService(), new ValidationService(), "http://localhost:5173");
 
     @BeforeEach
     void manufacturerAndModelExist() {
@@ -197,10 +204,11 @@ class PassportServiceTest {
     void getOwnProductPassports_returnsOnlyOwn() {
         Passport own = existingPassport();
         when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(own));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(own));
 
-        List<Passport> result = passportService.getOwnProductPassports("maker");
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
 
-        assertThat(result).containsExactly(own);
+        assertThat(result).extracting(PassportOverviewDto::id).containsExactly("p1");
         verify(passportRepository).findAllByManufacturerId("u1");
     }
 
@@ -399,5 +407,157 @@ class PassportServiceTest {
 
         verify(passportRepository, never()).save(any());
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnProductPassports_returnsPublished_whenPassportIsPublished() {
+        Passport published = completePassport().toBuilder().published(true).build();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(published));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.PUBLISHED);
+    }
+
+    @Test
+    void getOwnProductPassports_returnsDraft_whenModelAndPassportAreComplete() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(completeModel(completeModelData())));
+        Passport complete = completePassport();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(complete));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(complete));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.DRAFT);
+    }
+
+    @Test
+    void getOwnProductPassports_returnsIncomplete_whenRequiredFieldsAreMissing() {
+        Passport incomplete = existingPassport();
+        when(passportRepository.findAllByManufacturerId("u1")).thenReturn(List.of(incomplete));
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(incomplete));
+
+        List<PassportOverviewDto> result = passportService.getOwnProductPassports("maker");
+
+        assertThat(result).extracting(PassportOverviewDto::state)
+                .containsExactly(PassportState.INCOMPLETE);
+    }
+
+    @Test
+    void getQrCode_returnsPng_whenPassportIsPublished() {
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
+
+        byte[] png = passportService.getQrCode("p1", "maker");
+
+        // Jede PNG-Datei beginnt mit diesen 4 Bytes: 0x89 'P' 'N' 'G'
+        assertThat(png).startsWith((byte) 0x89, (byte) 'P', (byte) 'N', (byte) 'G');
+    }
+
+    @Test
+    void getQrCode_containsPublicUrlOfPassport() throws Exception {
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
+
+        byte[] png = passportService.getQrCode("p1", "maker");
+
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+        String content = new QRCodeReader().decode(bitmap).getText();
+
+        assertThat(content).isEqualTo("http://localhost:5173/p/p1");
+    }
+
+    @Test
+    void getQrCode_throws_whenPassportIsNotPublished() {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.getQrCode("p1", "maker"))
+                .isInstanceOf(PassportNotPublishedException.class);
+    }
+
+    @Test
+    void getQrCode_throws_whenPassportBelongsToOtherManufacturer() {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.getQrCode("p2", "maker"))
+                .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    private void recyclerExists() {
+        AppUser recycler = AppUser.builder()
+                .id("r1")
+                .username("recycler")
+                .company("ReCycle AG")
+                .role(Role.RECYCLER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("recycler")).thenReturn(Optional.of(recycler));
+    }
+
+    @Test
+    void reportWaste_setsWaste_andAddsHistoryEventWithRecyclerCompany() {
+        recyclerExists();
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(published));
+
+        Passport result = passportService.reportWaste("p1", "recycler");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        Passport saved = captor.getValue();
+
+        assertThat(saved.status()).isEqualTo(PassportStatus.WASTE);
+        assertThat(saved.published()).isTrue();
+        assertThat(saved.data()).isEqualTo(published.data());
+        assertThat(saved.createdAt()).isEqualTo(CREATED);
+        assertThat(saved.updatedAt()).isAfter(CREATED);
+        assertThat(saved.history()).hasSize(2);
+        assertThat(saved.history().get(0).type()).isEqualTo(HistoryEventType.PRODUCED);
+        HistoryEvent wasteEvent = saved.history().get(1);
+        assertThat(wasteEvent.type()).isEqualTo(HistoryEventType.REPORTED_AS_WASTE);
+        assertThat(wasteEvent.actor()).isEqualTo("ReCycle AG");
+        assertThat(wasteEvent.timestamp()).isNotNull();
+        assertThat(result.status()).isEqualTo(PassportStatus.WASTE);
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportIsAlreadyWaste() {
+        recyclerExists();
+        Passport waste = existingPassport().toBuilder()
+                .published(true)
+                .status(PassportStatus.WASTE)
+                .build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(waste));
+
+        assertThatThrownBy(() -> passportService.reportWaste("p1", "recycler"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportIsNotPublished() {
+        recyclerExists();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.reportWaste("p1", "recycler"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportWaste_throws_whenPassportDoesNotExist() {
+        recyclerExists();
+        when(passportRepository.findById("unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportService.reportWaste("unknown", "recycler"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
     }
 }

@@ -1,10 +1,10 @@
-function AuthorityPage() {
+import PassSearch from "../components/PassSearch.tsx";
+
+export default function AuthorityPage() {
     return (
         <>
-            <h1>Authority Page</h1>
-
+            <h1>Behörde</h1>
+            <PassSearch/>
         </>
     )
 }
-
-export default AuthorityPage
