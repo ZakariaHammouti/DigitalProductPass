@@ -99,7 +99,6 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
                     </dialog>
                 )
             }
-
         </>
     )
 }
