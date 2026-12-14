@@ -58,7 +58,7 @@ public class AiClient {
 
 
         List<OpenAiMessages> messages = List.of(
-                new OpenAiMessages("developer",
+                new OpenAiMessages("system",
                         prompt),
                 new OpenAiMessages("user", text)
         );
