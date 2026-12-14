@@ -6,6 +6,7 @@
 /backend/target/
 /backend/.mvn/wrapper/maven-wrapper.jar
 .run/
+/backend/src/main/resources/static/
 
 #frontend
 /frontend/node_modules
