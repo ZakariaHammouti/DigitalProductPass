@@ -1,5 +1,6 @@
 package org.dpp.backend.aisuggestions;
 
+import org.dpp.backend.ai.AiClient;
 import org.dpp.backend.template.*;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
@@ -13,8 +14,6 @@ import java.util.UUID;
 
 @Service
 public class AiExtractionService {
-
-
     private final PdfTextService pdfTextService;
     private final AiClient aiClient;
     private final TemplateService templateService;

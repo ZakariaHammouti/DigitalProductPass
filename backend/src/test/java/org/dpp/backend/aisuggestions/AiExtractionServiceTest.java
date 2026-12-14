@@ -1,5 +1,6 @@
 package org.dpp.backend.aisuggestions;
 
+import org.dpp.backend.ai.AiClient;
 import org.dpp.backend.exceptions.InvalidPdfException;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.TemplateService;

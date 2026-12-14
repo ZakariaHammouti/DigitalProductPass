@@ -55,7 +55,6 @@ export default function ModelCreatePage() {
         }
     }
 
-
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setErrorMessage("")
