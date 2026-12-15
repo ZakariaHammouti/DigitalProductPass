@@ -1,6 +1,7 @@
 package org.dpp.backend.aisuggestions;
 
 import lombok.Builder;
+import org.bson.types.Binary;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -15,7 +16,7 @@ public record DatasheetUpload(
         String manufacturerId,
         String modelId,
         String fileName,
-        byte[] content,
+        Binary content,
         Map<String, Object> suggestions,
         Instant createdAt
 ) {

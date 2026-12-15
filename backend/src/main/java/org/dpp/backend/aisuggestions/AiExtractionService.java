@@ -1,5 +1,6 @@
 package org.dpp.backend.aisuggestions;
 
+import org.bson.types.Binary;
 import org.dpp.backend.ai.AiClient;
 import org.dpp.backend.template.*;
 import org.dpp.backend.user.AppUser;
@@ -78,7 +79,7 @@ public class AiExtractionService {
                 .manufacturerId(manufacturer.id())
                 .modelId(null)
                 .fileName(fileName)
-                .content(bytes)
+                .content(new Binary(bytes))
                 .suggestions(filteredSuggestions)
                 .createdAt(Instant.now())
                 .build();

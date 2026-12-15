@@ -171,7 +171,7 @@ class AiExtractionServiceTest {
         assertThat(saved.manufacturerId()).isEqualTo("u1");
         assertThat(saved.modelId()).isNull();
         assertThat(saved.fileName()).isEqualTo("datenblatt.pdf");
-        assertThat(saved.content()).isEqualTo(PDF);
+        assertThat(saved.content().getData()).isEqualTo(PDF);
         assertThat(saved.suggestions()).isEqualTo(Map.of("chemistry", "LFP"));
         assertThat(saved.createdAt()).isNotNull();
     }
