@@ -108,7 +108,7 @@ public class ProductModelService {
                                    String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
 
-        ProductModel existingProductModel = getOwnProductModel(id, username);
+        ProductModel existingProductModel = getOwnProductModel(id, manufacturer);
 
         if (existingProductModel.locked()) {
             throw new ModelLockedException();
@@ -147,10 +147,7 @@ public class ProductModelService {
                 .locked(true)
                 .updatedAt(Instant.now())
                 .build();
-
+        
         productModelRepository.save(updatedProductModel);
-
     }
-
-
 }

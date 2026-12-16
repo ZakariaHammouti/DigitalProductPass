@@ -94,7 +94,7 @@ public class PassportService {
                 .map(passport -> new PassportOverviewDto(
                         passport.id(),
                         passport.serialNumber(),
-                        stateOf(passport, username),
+                        stateOf(passport, manufacturer),
                         passport.updatedAt()))
                 .toList();
     }
@@ -117,11 +117,11 @@ public class PassportService {
         }
     }
 
-    private PassportState stateOf(Passport passport, String username) {
+    private PassportState stateOf(Passport passport, AppUser manufacturer) {
         if (passport.published()) {
             return PassportState.PUBLISHED;
         }
-        if (validatePassport(passport.id(), username).isEmpty()) {
+        if (validatePassport(passport, manufacturer).isEmpty()) {
             return PassportState.DRAFT;
         }
         return PassportState.INCOMPLETE;
@@ -129,7 +129,10 @@ public class PassportService {
 
     public Passport getOwnProductPassport(String id, String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
+        return getOwnProductPassport(id, manufacturer);
+    }
 
+    public Passport getOwnProductPassport(String id, AppUser manufacturer) {
         return passportRepository.findByIdAndManufacturerId(id, manufacturer.id())
                 .orElseThrow(PassportNotFoundException::new);
     }
@@ -140,17 +143,17 @@ public class PassportService {
 
         AppUser manufacturer = userService.getUserByUsername(username);
 
-        Passport existingPassport = getOwnProductPassport(id, username);
+        Passport existingPassport = getOwnProductPassport(id, manufacturer);
         if (existingPassport.published()) {
             throw new PassportAlreadyPublishedException();
         }
 
-        Map<String, Object> data = requestDto.data() == null ?
-                existingPassport.data() : requestDto.data();
+        if (requestDto.data() == null) return;
+
+        Map<String, Object> data = requestDto.data();
 
         ProductModel model = productModelService.getOwnProductModel(
                 existingPassport.modelId(), manufacturer);
-
 
         ProductTemplate template = templateService.getTemplate(model.productType());
 
@@ -172,38 +175,42 @@ public class PassportService {
 
     public Map<String, List<String>> validatePassport(String id, String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
+        Passport passportToValidate = getOwnProductPassport(id, manufacturer);
+        return validatePassport(passportToValidate, manufacturer);
+    }
 
-        Passport passportToValidate = getOwnProductPassport(id, username);
+    public Map<String, List<String>> validatePassport(Passport passport, AppUser manufacturer) {
+
         ProductModel modelToValidate = productModelService.getOwnProductModel(
-                passportToValidate.modelId(), manufacturer);
+                passport.modelId(), manufacturer);
         ProductTemplate template = templateService.getTemplate(modelToValidate.productType());
 
         Map<String, List<String>> errors = new HashMap<>();
 
         errors.putAll(validationService.missingRequiredFields(template, FieldLevel.MODEL, modelToValidate.data()));
-        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.ITEM, passportToValidate.data()));
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.ITEM, passport.data()));
         errors.putAll(validationService.validationTypes(template, FieldLevel.MODEL, modelToValidate.data()));
-        errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, passportToValidate.data()));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, passport.data()));
 
         return errors;
     }
 
     public Passport publishPassport(String id, String username) {
-        Passport existingPassport = getOwnProductPassport(id, username);
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport existingPassport = getOwnProductPassport(id, manufacturer);
 
         if (existingPassport.published()) {
             throw new PassportAlreadyPublishedException();
         }
 
-        Map<String, List<String>> errors = validatePassport(id, username);
+        Map<String, List<String>> errors = validatePassport(existingPassport, manufacturer);
         if (!errors.isEmpty()) {
             throw new InvalidFieldValuesException("Pass ist unvollständig", errors);
         }
 
-        AppUser manufacturer = userService.getUserByUsername(username);
         List<HistoryEvent> listHistoryEvent =
                 new ArrayList<>(existingPassport.history());
-
         Instant now = Instant.now();
 
         listHistoryEvent.add(new HistoryEvent(HistoryEventType.PUBLISHED,
@@ -251,7 +258,7 @@ public class PassportService {
                 .build();
 
         passportRepository.save(changedPassport);
-        
+
         return changedPassport;
     }
 }

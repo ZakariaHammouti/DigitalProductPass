@@ -1,5 +1,6 @@
 package org.dpp.backend.template;
 
+import org.dpp.backend.exceptions.ProductTypeNotFoundException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +29,7 @@ class TemplateServiceTest {
     @Test
     void getTemplate_throws_whenProductTypeUnknown() {
         assertThatThrownBy(() -> templateService.getTemplate("UNKNOWN"))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ProductTypeNotFoundException.class)
+                .hasMessage("Produkttyp nicht gefunden");
     }
 }

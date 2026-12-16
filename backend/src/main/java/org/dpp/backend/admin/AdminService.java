@@ -79,7 +79,6 @@ public class AdminService {
         AppUser user = userRepository.findById(id).
                 orElseThrow(() -> new UserNotFoundException());
 
-        //Verhindern dass ein Admin gesperrt wird
         if (toStatus == AccountStatus.LOCKED && user.role() == Role.ADMIN) {
             throw new AdminNotLockableException();
         }

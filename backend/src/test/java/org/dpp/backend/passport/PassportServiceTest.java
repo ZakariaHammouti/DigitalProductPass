@@ -168,15 +168,13 @@ class PassportServiceTest {
     }
 
     @Test
-    void updatePassport_keepsOldData_whenDataIsNull() {
+    void updatePassport_doesNotSave_whenDataIsNull() {
         Passport existing = existingPassport();
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(existing));
 
         passportService.updatePassport("p1", new UpdatePassportRequestDto(null), "maker");
 
-        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
-        verify(passportRepository).save(captor.capture());
-        assertThat(captor.getValue().data()).isEqualTo(existing.data());
+        verify(passportRepository, never()).save(any());
     }
 
     @Test
