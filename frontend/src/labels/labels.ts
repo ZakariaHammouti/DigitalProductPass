@@ -1,5 +1,6 @@
 import type {PassportStatus, HistoryEventType} from "../types/PassportViewDto.ts";
 import type {AppUser} from "../types/AppUser.ts";
+import type {PassportOverview} from "../types/PassportOverview.ts";
 
 
 export const statusLabels: Record<PassportStatus, string> = {
@@ -20,4 +21,10 @@ export const roleLabels: Record<AppUser['role'], string> = {
     MANUFACTURER: "Hersteller",
     RECYCLER: "Recycler",
     AUTHORITY: "Behörde"
+}
+
+export const passportStateLabels: Record<PassportOverview['state'], string> = {
+    INCOMPLETE: "Unvollständig",
+    DRAFT: "Entwurf",
+    PUBLISHED: "Veröffentlicht"
 }

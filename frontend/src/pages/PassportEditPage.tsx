@@ -3,6 +3,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts"
 import type {UpdatePassport} from "../types/UpdatePassport.ts";
+import {passportStateLabels} from "../labels/labels.ts";
 
 export default function PassportEditPage() {
     const [loadError, setLoadError] = useState<string>("")
@@ -10,10 +11,12 @@ export default function PassportEditPage() {
     const [loading, setLoading] = useState<boolean>(true)
     const [errorMessage, setErrorMessage] = useState<string>("")
     const [passportData, setPassportData] = useState<Record<string, string>>({})
+    const [lastSavedPassportData, setLastSavedPassportData] = useState<Record<string, string>>({})
     const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL')
     const itemFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'ITEM')
     const [modelData, setModelData] = useState<Record<string, string>>({})
     const {id} = useParams()
+    const [saving, setSaving] = useState<boolean>(false)
     const [saved, setSaved] = useState<boolean>(false)
     const [serialNumber, setSerialNumber] = useState<string>("")
     const [modelId, setModelId] = useState<string>("")
@@ -28,6 +31,7 @@ export default function PassportEditPage() {
         axios.get(`/api/passports/${id}`)
             .then(response => {
                 setPassportData(response.data.data)
+                setLastSavedPassportData(response.data.data)
                 setSerialNumber(response.data.serialNumber)
                 setModelId(response.data.modelId)
                 setPublished(response.data.published)
@@ -94,7 +98,7 @@ export default function PassportEditPage() {
         setErrorMessage("")
         setFieldErrors({})
         setSaved(false)
-
+        setSaving(true)
         const updatePassport: UpdatePassport = {
             data: passportData
         }
@@ -102,6 +106,7 @@ export default function PassportEditPage() {
         try {
             await axios.put(`/api/passports/${id}`, updatePassport)
             setSaved(true)
+            setLastSavedPassportData(passportData)
             loadValidation();
         } catch (error) {
             if (axios.isAxiosError(error)) {
@@ -112,10 +117,14 @@ export default function PassportEditPage() {
                     setErrorMessage(error.response?.data?.detail ?? "Fehler beim Bearbeiten des Passes")
                 }
             }
+        } finally {
+            setSaving(false)
         }
     }
 
     const complete = Object.keys(validationErrors).length === 0
+    const passportDataChanged = itemFields.some(field =>
+        (passportData[field.name] ?? "") !== (lastSavedPassportData[field.name] ?? ""))
 
     return (
         <>
@@ -163,12 +172,14 @@ export default function PassportEditPage() {
                                         </li>
                                     ))}
                                 </ul>
-                                <button disabled={published} type="submit">Speichern</button>
+                                <button disabled={published || !passportDataChanged || saving} type="submit">Speichern
+                                </button>
 
                                 <Link to="/manufacturer/passports">{published ? "Zurück" : "Abbrechen"}</Link>
 
                             </form>
-                            <p>Zustand: {published ? "Veröffentlicht" : complete ? "Vollständig" : "Unvollständig"}</p>
+                            <p>Zustand: {passportStateLabels[published ? 'PUBLISHED' : complete ? 'DRAFT' :
+                                'INCOMPLETE']}</p>
                             {published && <p>Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.</p>}
 
                             {published && <img src={`/api/passports/${id}/qr`}

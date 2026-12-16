@@ -5,6 +5,7 @@ import axios from "axios";
 import {useEffect, useState} from "react";
 import type {ProductModel} from "../types/ProductModel.ts";
 import type {PassportOverview} from "../types/PassportOverview.ts";
+import {passportStateLabels} from "../labels/labels.ts";
 
 export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
 
@@ -77,15 +78,15 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
                                     <td>{passports.length}</td>
                                 </tr>
                                 <tr>
-                                    <td>Unvollständig</td>
+                                    <td>{passportStateLabels.INCOMPLETE}</td>
                                     <td>{passports.filter(passport => passport.state === "INCOMPLETE").length}</td>
                                 </tr>
                                 <tr>
-                                    <td>Entwurf</td>
+                                    <td>{passportStateLabels.DRAFT}</td>
                                     <td>{passports.filter(passport => passport.state === "DRAFT").length}</td>
                                 </tr>
                                 <tr>
-                                    <td>Veröffentlicht</td>
+                                    <td>{passportStateLabels.PUBLISHED}</td>
                                     <td>{passports.filter(passport => passport.state === "PUBLISHED").length}</td>
                                 </tr>
                                 </tbody>
