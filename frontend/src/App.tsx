@@ -21,6 +21,7 @@ import PassportListPage from "./pages/PassportListPage.tsx";
 import PassportEditPage from "./pages/PassportEditPage.tsx";
 import PassportViewPage from "./pages/PassportViewPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
+import {roleLabels} from "./labels/labels.ts";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -89,11 +90,14 @@ export default function App() {
                     <Link to="/profil">Mein Profil</Link>
                     <Link to="/about">Über den Batteriepass</Link>
                     <button onClick={handleLogOut}>Abmelden</button>
+                    <p>Angemeldet als {appUser.username} ({roleLabels[appUser.role]})</p>
+                    {appUser.company && <p>{appUser.company}</p>}
                 </>
                 : <>
                     <Link to="/">Startseite</Link>
                     <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
+                    <p>Gast</p>
                 </>
             }
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
