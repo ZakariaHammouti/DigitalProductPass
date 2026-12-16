@@ -1,9 +1,8 @@
 package org.dpp.backend.productmodel;
 
-import org.dpp.backend.exceptions.InvalidFieldValuesException;
-import org.dpp.backend.exceptions.ModelLockedException;
-import org.dpp.backend.exceptions.ModelNameAlreadyExistsException;
-import org.dpp.backend.exceptions.ProductModelNotFoundException;
+import org.dpp.backend.aisuggestions.DatasheetUpload;
+import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.ProductTemplate;
 import org.dpp.backend.template.TemplateService;
@@ -24,15 +23,19 @@ public class ProductModelService {
     private final TemplateService templateService;
     private final ProductModelRepository productModelRepository;
     private final UserService userService;
+    private final DatasheetUploadRepository datasheetUploadRepository;
+
 
     public ProductModelService(ProductModelRepository productModelRepository,
                                UserService userService,
                                ValidationService validationService,
-                               TemplateService templateService) {
+                               TemplateService templateService,
+                               DatasheetUploadRepository datasheetUploadRepository) {
         this.productModelRepository = productModelRepository;
         this.userService = userService;
         this.validationService = validationService;
         this.templateService = templateService;
+        this.datasheetUploadRepository = datasheetUploadRepository;
     }
 
     public void createProductModel(CreateProductModelRequestDto requestDto, String username) {
@@ -58,6 +61,14 @@ public class ProductModelService {
             throw new ModelNameAlreadyExistsException();
         }
 
+        DatasheetUpload upload = null;
+
+        if (requestDto.uploadId() != null) {
+            upload = datasheetUploadRepository
+                    .findByIdAndManufacturerIdAndModelIdIsNull(requestDto.uploadId(), manufacturer.id())
+                    .orElseThrow(DatasheetUploadNotFoundException::new);
+        }
+
         Instant now = Instant.now();
 
         ProductModel productModel = ProductModel.builder()
@@ -72,6 +83,10 @@ public class ProductModelService {
                 .build();
 
         productModelRepository.save(productModel);
+
+        if (upload != null) {
+            datasheetUploadRepository.save(upload.toBuilder().modelId(productModel.id()).build());
+        }
     }
 
     public List<ProductModel> getOwnProductModels(String username) {

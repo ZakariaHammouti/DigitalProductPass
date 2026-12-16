@@ -20,6 +20,7 @@ import PassportCreatePage from "./pages/PassportCreatePage.tsx";
 import PassportListPage from "./pages/PassportListPage.tsx";
 import PassportEditPage from "./pages/PassportEditPage.tsx";
 import PassportViewPage from "./pages/PassportViewPage.tsx";
+import AboutPage from "./pages/AboutPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -86,6 +87,7 @@ export default function App() {
                 ? <>
                     <Link to={startPageFor(appUser.role)}>Startseite</Link>
                     <Link to="/profil">Mein Profil</Link>
+                    <Link to="/about">Über den Batteriepass</Link>
                     <button onClick={handleLogOut}>Abmelden</button>
                 </>
                 : <>
@@ -94,12 +96,17 @@ export default function App() {
                     <Link to="/register">Registrieren</Link>
                 </>
             }
-
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
 
             <Routes>
 
-                <Route path="/" element={<PublicPage/>}/>
+                <Route path="/" element={
+                                    appUser ? <Navigate to={startPageFor(appUser.role)} replace/> : <PublicPage/>
+                                }/>
+                <Route path="/about" element={
+                                         appUser ? <><h1>Über den Batteriepass</h1><AboutPage/></> :
+                                             <Navigate to="/" replace/>
+                                     }/>
                 <Route path="/p/:id" element={<PassportViewPage appUser={appUser}/>}/>
 
                 <Route path="/register"
