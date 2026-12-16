@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -582,5 +583,24 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.errors.email").exists());
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_returns409_whenDatabaseReportsDuplicate() throws Exception {
+        when(userRepository.save(any())).thenThrow(new DuplicateKeyException("dup key"));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testrecycler",
+                                  "email": "test@recycling.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test Recycling GmbH",
+                                  "role": "RECYCLER"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Eintrag existiert bereits"));
     }
 }
