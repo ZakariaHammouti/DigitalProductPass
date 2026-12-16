@@ -70,6 +70,19 @@ export default function App() {
             })
     }, [])
 
+    useEffect(() => {
+        const interceptorId = axios.interceptors.response.use(
+            response => response,
+            error => {
+                if (axios.isAxiosError(error) && error.response?.status === 401) {
+                    setAppUser(null)
+                }
+                return Promise.reject(error)
+            }
+        )
+        return () => axios.interceptors.response.eject(interceptorId)
+    }, [])
+
     function handleLogOut() {
         setLogoutError("")
         axios.post('/api/auth/logout')
