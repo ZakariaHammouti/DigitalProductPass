@@ -6,6 +6,6 @@ public class ActivationLockedException extends ApiException {
 
     public ActivationLockedException() {
         super(HttpStatus.CONFLICT,
-                "Zu viele Fehlversuche – nur Ablehnen möglich");
+                "Zu viele Fehlversuche – bitte beim Admin melden");
     }
 }

@@ -145,17 +145,21 @@ public class AdminServiceTest {
     }
 
     @Test
-    void createActivationCode_throwsActivationLockedException_afterFiveFailedAttempts() {
+    void createActivationCode_resetsAttempts_afterFiveFailedAttempts() {
         AppUser user = AppUser.builder().id("1")
                 .accountStatus(AccountStatus.PENDING)
                 .activationAttempts(5)
                 .build();
         when(userRepository.findById("1")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(anyString())).thenReturn("HASH");
 
-        assertThatThrownBy(() -> adminService.createActivationCode("1"))
-                .isInstanceOf(ActivationLockedException.class);
+        String code = adminService.createActivationCode("1");
 
-        verify(userRepository, never()).save(any());
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(code).hasSize(8);
+        assertThat(captor.getValue().activationAttempts()).isZero();
+        assertThat(captor.getValue().activationCode()).isEqualTo("HASH");
     }
 
     @Test

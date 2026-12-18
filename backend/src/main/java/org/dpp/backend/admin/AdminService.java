@@ -139,10 +139,6 @@ public class AdminService {
             throw new ApplicationNotPendingException();
         }
 
-        if (Objects.requireNonNullElse(user.activationAttempts(), 0) >= AppUser.MAX_ACTIVATION_ATTEMPTS) {
-            throw new ActivationLockedException();
-        }
-
         String activationCode = generateCode();
 
         userRepository.save(user.toBuilder()
