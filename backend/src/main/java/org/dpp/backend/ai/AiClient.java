@@ -16,25 +16,25 @@ public class AiClient {
 
     private final RestClient restClient;
     private final String model;
-    private final String openaiApiKey;
+    private final String aiApiKey;
 
     public AiClient(RestClient.Builder restClientBuilder,
-                    @Value("${app.openai.base-url}") String baseUrl,
-                    @Value("${app.openai.model}") String model,
-                    @Value("${app.openai-api-key}") String openaiApiKey) {
+                    @Value("${app.ai.base-url}") String baseUrl,
+                    @Value("${app.ai.model}") String model,
+                    @Value("${app.ai-api-key}") String aiApiKey) {
 
         this.restClient = restClientBuilder
                 .baseUrl(baseUrl)
-                .defaultHeader("Authorization", "Bearer " + openaiApiKey)
+                .defaultHeader("Authorization", "Bearer " + aiApiKey)
                 .build();
         this.model = model;
-        this.openaiApiKey = openaiApiKey;
+        this.aiApiKey = aiApiKey;
     }
 
     public Map<String, Object> suggest(String text, String modelName, List<TemplateField> fields) {
         // Vorläufig feste Antwort statt echter KI; wird später durch den echten Aufruf ersetzt
 
-        if (openaiApiKey.isBlank()) {
+        if (aiApiKey.isBlank()) {
             throw new IllegalStateException("KI nicht konfiguriert");
         }
 
