@@ -48,7 +48,7 @@ public class AdminService {
 
     private void changePendingStatus(String id, AccountStatus status) {
         AppUser user = userRepository.findById(id).
-                orElseThrow(() -> new UserNotFoundException());
+                orElseThrow(UserNotFoundException::new);
 
         if (user.accountStatus() != AccountStatus.PENDING) {
             throw new ApplicationNotPendingException();
@@ -78,7 +78,7 @@ public class AdminService {
     private void changeStatus(String id, AccountStatus fromStatus,
                               AccountStatus toStatus) {
         AppUser user = userRepository.findById(id).
-                orElseThrow(() -> new UserNotFoundException());
+                orElseThrow(UserNotFoundException::new);
 
         if (toStatus == AccountStatus.LOCKED && user.role() == Role.ADMIN) {
             throw new AdminNotLockableException();

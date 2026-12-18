@@ -3,7 +3,6 @@ package org.dpp.backend.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.RegisterRequestDto;
 import org.dpp.backend.user.UserService;
@@ -58,7 +57,7 @@ public class AuthController {
         Authentication authentication = authenticationManager.authenticate(authToken); //--> Spring prüft hier Benutzername + Passwort + AccountStatus in userRepository.findByUsername(username)
 
         authService.recordLogin(authentication.getName());
-        
+
         // Leere Hülle für die Anmeldedaten anlegen
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         // Geprüften Benutzer (Name + Rolle) hineinlegen
