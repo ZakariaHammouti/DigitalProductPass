@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -81,6 +82,7 @@ class ProductModelControllerDatasheetTest {
 
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(pdfFile())
+                        .with(csrf())
                         .param("modelName", "HVS 10.2")
                         .param("productType", "BATTERY")
                         .with(user("maker").roles("MANUFACTURER")))
@@ -99,6 +101,7 @@ class ProductModelControllerDatasheetTest {
 
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(noPdf)
+                        .with(csrf())
                         .param("modelName", "HVS 10.2")
                         .param("productType", "BATTERY")
                         .with(user("maker").roles("MANUFACTURER")))
@@ -112,6 +115,7 @@ class ProductModelControllerDatasheetTest {
     void uploadDatasheet_returns400_whenModelNameIsMissing() throws Exception {
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(pdfFile())
+                        .with(csrf())
                         .param("productType", "BATTERY")
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isBadRequest());
@@ -126,6 +130,7 @@ class ProductModelControllerDatasheetTest {
 
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(pdfFile())
+                        .with(csrf())
                         .param("modelName", "HVS 10.2")
                         .param("productType", "BATTERY")
                         .with(user("maker").roles("MANUFACTURER")))
@@ -139,6 +144,7 @@ class ProductModelControllerDatasheetTest {
     void uploadDatasheet_returns403_whenRecycler() throws Exception {
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(pdfFile())
+                        .with(csrf())
                         .param("modelName", "HVS 10.2")
                         .param("productType", "BATTERY")
                         .with(user("recycler").roles("RECYCLER")))
@@ -151,6 +157,7 @@ class ProductModelControllerDatasheetTest {
     void uploadDatasheet_returns401_whenNotLoggedIn() throws Exception {
         mockMvc.perform(multipart("/api/models/datasheet")
                         .file(pdfFile())
+                        .with(csrf())
                         .param("modelName", "HVS 10.2")
                         .param("productType", "BATTERY"))
                 .andExpect(status().isUnauthorized());

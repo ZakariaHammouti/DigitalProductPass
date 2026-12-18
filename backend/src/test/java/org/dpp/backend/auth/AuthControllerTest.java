@@ -15,13 +15,18 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
 import static org.mockito.ArgumentMatchers.any;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.notNullValue;
@@ -62,7 +67,7 @@ class AuthControllerTest {
     void login_returns400_whenUsernameIsTooLong() throws Exception {
         String tooLong = "a".repeat(51);
 
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "%s", "password": "geheim123"}
@@ -77,7 +82,7 @@ class AuthControllerTest {
     void login_returns400_whenPasswordIsTooLong() throws Exception {
         String tooLong = "a".repeat(73);
 
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "%s"}
@@ -110,7 +115,7 @@ class AuthControllerTest {
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
 
         // when + then
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "geheim123"}
@@ -134,7 +139,7 @@ class AuthControllerTest {
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
 
         // when + then
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "falsch"}
@@ -150,7 +155,7 @@ class AuthControllerTest {
         when(userRepository.findByUsername("unbekannt")).thenReturn(Optional.empty());
 
         // when + then
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "unbekannt", "password": "egal123"}
@@ -163,7 +168,7 @@ class AuthControllerTest {
     @Test
     void login_returns400WithFieldErrors_whenFieldsAreBlank() throws Exception {
         // when + then
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "", "password": ""}
@@ -183,7 +188,7 @@ class AuthControllerTest {
                 .thenThrow(new RuntimeException("Datenbank nicht erreichbar"));
 
         // when + then
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "geheim123"}
@@ -206,7 +211,7 @@ class AuthControllerTest {
                 .build();
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
 
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "geheim123"}
@@ -216,7 +221,7 @@ class AuthControllerTest {
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession();
 
         // when: abmelden mit derselben Session
-        mockMvc.perform(post("/api/auth/logout").session(session))
+        mockMvc.perform(post("/api/auth/logout").with(csrf()).session(session))
                 // then
                 .andExpect(status().isOk());
 
@@ -234,7 +239,7 @@ class AuthControllerTest {
                 .build();
         when(userRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
 
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "bob", "password": "geheim123"}
@@ -262,7 +267,7 @@ class AuthControllerTest {
                 .build();
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
 
-        MvcResult result = mockMvc.perform(post("/api/auth/login")
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "admin", "password": "geheim123"}
@@ -311,7 +316,7 @@ class AuthControllerTest {
     void me_returns401_afterLogout() throws Exception {
         MockHttpSession session = loginAsAdmin();
 
-        mockMvc.perform(post("/api/auth/logout").session(session))
+        mockMvc.perform(post("/api/auth/logout").with(csrf()).session(session))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/auth/me").session(session))
@@ -328,7 +333,7 @@ class AuthControllerTest {
     }
 
     private ResultActions login(String password) throws Exception {
-        return mockMvc.perform(post("/api/auth/login")
+        return mockMvc.perform(post("/api/auth/login").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"username": "hersteller", "password": "%s"}
@@ -373,7 +378,7 @@ class AuthControllerTest {
 
         //############ Unit Tests Post /api/auth/register
     void register_returns400_whenPasswordIsWeak(String weakPassword) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -381,7 +386,11 @@ class AuthControllerTest {
                                   "email": "test@recycling.de",
                                   "password": "%s",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(weakPassword)))
                 .andExpect(status().isBadRequest())
@@ -392,7 +401,7 @@ class AuthControllerTest {
 
     @Test
     void register_returns201_andSavesPendingUserWithHashedPassword() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -400,7 +409,11 @@ class AuthControllerTest {
                                   "email": "test@recycling.de",
                                   "password": "Geheim1!",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """))
                 .andExpect(status().isCreated());
@@ -420,7 +433,7 @@ class AuthControllerTest {
     void register_returns400_whenPasswordIsLongerThan72Bytes() throws Exception {
         String tooLong = "Geheim1!".repeat(9) + "x";   // 73 Bytes, erfüllt sonst alle Regeln
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson(tooLong)))
                 .andExpect(status().isBadRequest())
@@ -433,7 +446,7 @@ class AuthControllerTest {
     void register_returns201_whenPasswordIsExactly72Bytes() throws Exception {
         String exactly72 = "Geheim1!".repeat(9);   // 72 Bytes, genau an der Grenze
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson(exactly72)))
                 .andExpect(status().isCreated());
@@ -446,7 +459,11 @@ class AuthControllerTest {
                   "email": "test@recycling.de",
                   "password": "%s",
                   "company": "Test Recycling GmbH",
-                  "role": "RECYCLER"
+                  "role": "RECYCLER",
+                  "vatId": "DE123456789",
+                  "commercialRegisterNumber": "HRB 12345",
+                  "registerCourt": "Amtsgericht Stuttgart",
+                  "earNumber": "DE 12345678"
                 }
                 """.formatted(password);
     }
@@ -461,7 +478,7 @@ class AuthControllerTest {
     })
     void register_returns400_whenFieldIsBlank(String username, String email, String password,
                                               String company, String blankField) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -469,7 +486,11 @@ class AuthControllerTest {
                                   "email": "%s",
                                   "password": "%s",
                                   "company": "%s",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(username, email, password, company)))
                 .andExpect(status().isBadRequest())
@@ -480,14 +501,18 @@ class AuthControllerTest {
 
     @Test
     void register_returns400_whenRoleIsMissing() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "username": "testrecycler",
                                   "email": "test@recycling.de",
                                   "password": "Geheim1!",
-                                  "company": "Test Recycling GmbH"
+                                  "company": "Test Recycling GmbH",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -499,7 +524,7 @@ class AuthControllerTest {
     @ParameterizedTest
     @EnumSource(value = Role.class, names = {"ADMIN", "AUTHORITY"})
     void register_returns400_whenRoleIsNotAllowed(Role role) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -507,7 +532,11 @@ class AuthControllerTest {
                                   "email": "test@test.de",
                                   "password": "Geheim1!",
                                   "company": "Test GmbH",
-                                  "role": "%s"
+                                  "role": "%s",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(role)))
                 .andExpect(status().isBadRequest())
@@ -519,7 +548,7 @@ class AuthControllerTest {
     @ParameterizedTest
     @EnumSource(value = Role.class, names = {"MANUFACTURER", "RECYCLER"})
     void register_returns201_whenRoleIsAllowed(Role role) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -527,7 +556,11 @@ class AuthControllerTest {
                                   "email": "test@test.de",
                                   "password": "Geheim1!",
                                   "company": "Test GmbH",
-                                  "role": "%s"
+                                  "role": "%s",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(role)))
                 .andExpect(status().isCreated());
@@ -537,7 +570,7 @@ class AuthControllerTest {
     void register_returns409_whenUsernameIsTaken() throws Exception {
         when(userRepository.existsByUsername("testrecycler")).thenReturn(true);
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson("Geheim1!")))
                 .andExpect(status().isConflict())
@@ -550,7 +583,7 @@ class AuthControllerTest {
     void register_returns409_whenEmailIsTaken() throws Exception {
         when(userRepository.existsByEmail("test@recycling.de")).thenReturn(true);
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson("Geheim1!")))
                 .andExpect(status().isConflict())
@@ -567,7 +600,7 @@ class AuthControllerTest {
             "abc test@test.de"  // Leerzeichen
     })
     void register_returns400_whenEmailIsInvalid(String invalidEmail) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -575,12 +608,199 @@ class AuthControllerTest {
                                   "email": "%s",
                                   "password": "Geheim1!",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(invalidEmail)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.email").exists());
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_returns409_whenDatabaseReportsDuplicate() throws Exception {
+        when(userRepository.save(any())).thenThrow(new DuplicateKeyException("dup key"));
+
+        mockMvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testrecycler",
+                                  "email": "test@recycling.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test Recycling GmbH",
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Eintrag existiert bereits"));
+    }
+
+    @Test
+    void login_savesLastLoginAt_whenCredentialsAreCorrect() throws Exception {
+        AppUser admin = AppUser.builder()
+                .id("1")
+                .username("admin")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "admin", "password": "geheim123"}
+                                """))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().lastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void login_doesNotSaveLastLoginAt_whenPasswordIsWrong() throws Exception {
+        AppUser admin = AppUser.builder()
+                .id("1")
+                .username("admin")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "admin", "password": "falsch"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void logout_returns403_withoutCsrfToken() throws Exception {
+        // Anfrage ohne CSRF-Token, wie von einer fremden Seite → muss abgelehnt werden
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void register_returns400_whenVatIdIsNotFromEu() throws Exception {
+        mockMvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testrecycler",
+                                  "email": "test@recycling.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test Recycling GmbH",
+                                  "role": "RECYCLER",
+                                  "vatId": "US123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.vatId[0]")
+                        .value("USt-IdNr. muss mit einem EU-Ländercode beginnen (z. B. DE123456789)"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_returns400_whenManufacturerHasNoEarNumber() throws Exception {
+        mockMvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "hersteller",
+                                  "email": "info@batterie.de",
+                                  "password": "Geheim1!",
+                                  "company": "Batterie GmbH",
+                                  "role": "MANUFACTURER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("EAR-Nummer ist für Hersteller Pflicht"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    private AppUser pendingWithCode() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.PENDING)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .activationCode(passwordEncoder.encode("K7MP3XRT"))
+                .activationAttempts(0)
+                .activationCodeExpiresAt(Instant.now().plus(5, ChronoUnit.DAYS))
+                .build();
+    }
+
+    private ResultActions activate(String code) throws Exception {
+        return mockMvc.perform(post("/api/auth/activate").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"username": "firma", "password": "geheim123", "activationCode": "%s"}
+                        """.formatted(code)));
+    }
+
+    @Test
+    void activate_returns200AndActivates_whenCodeCorrect() throws Exception {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(pendingWithCode()));
+
+        activate("K7MP3XRT").andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE
+                && u.verificationStatus() == VerificationStatus.VERIFIED));
+    }
+
+    @Test
+    void activate_returns400_whenCodeWrong() throws Exception {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(pendingWithCode()));
+
+        activate("FALSCH12")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Aktivierungscode falsch"));
+    }
+
+    @Test
+    void activate_returns400_whenFieldsBlank() throws Exception {
+        activate("").andExpect(status().isBadRequest());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_returns403_withoutCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/auth/activate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void login_returnsPendingFlag_whenAccountPending() throws Exception {
+        givenUser(AccountStatus.PENDING);
+        login("geheim123")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.pending").value(true));
     }
 }

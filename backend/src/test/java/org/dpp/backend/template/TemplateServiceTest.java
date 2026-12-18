@@ -1,6 +1,9 @@
 package org.dpp.backend.template;
 
+import org.dpp.backend.exceptions.ProductTypeNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +31,25 @@ class TemplateServiceTest {
     @Test
     void getTemplate_throws_whenProductTypeUnknown() {
         assertThatThrownBy(() -> templateService.getTemplate("UNKNOWN"))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ProductTypeNotFoundException.class)
+                .hasMessage("Produkttyp nicht gefunden");
+    }
+    
+    @Test
+    void getTemplate_loadsTemplate_ignoringCase() {
+        assertThat(templateService.getTemplate("battery").productType()).isEqualTo("BATTERY");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"../battery", "../../application", "battery/../battery", "..\\battery", ""})
+    void getTemplate_throws_whenProductTypeIsPathOrEmpty(String productType) {
+        assertThatThrownBy(() -> templateService.getTemplate(productType))
+                .isInstanceOf(ProductTypeNotFoundException.class);
+    }
+
+    @Test
+    void getTemplate_throws_whenProductTypeNull() {
+        assertThatThrownBy(() -> templateService.getTemplate(null))
+                .isInstanceOf(ProductTypeNotFoundException.class);
     }
 }

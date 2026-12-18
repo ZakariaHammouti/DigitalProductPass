@@ -2,6 +2,7 @@ package org.dpp.backend.user;
 
 import lombok.Builder;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -11,13 +12,24 @@ import java.time.Instant;
 public record AppUser(
         @Id
         String id,
+        @Indexed(unique = true)
         String username,
         String password,
         Role role,
         AccountStatus accountStatus,
+        @Indexed(unique = true, sparse = true)
         String email,
         String company,
         VerificationStatus verificationStatus,
-        Instant createdAt
+        Instant createdAt,
+        Instant lastLoginAt,
+        String vatId,
+        String commercialRegisterNumber,
+        String registerCourt,
+        String earNumber,
+        String activationCode,
+        Integer activationAttempts,
+        Instant activationCodeExpiresAt
 ) {
+    public static final int MAX_ACTIVATION_ATTEMPTS = 5;
 }

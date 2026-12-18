@@ -4,5 +4,5 @@ export type AppUser = {
     email: string | null; //null für admin
     company: string | null; // null für admin, hat keine Firma
     accountStatus: 'ACTIVE' | 'PENDING' | 'REJECTED' | 'LOCKED';
-    verificationStatus: 'VERIFIED' | 'UNVERIFIED'
+    verificationStatus: 'VERIFIED' | 'UNVERIFIED';
 }

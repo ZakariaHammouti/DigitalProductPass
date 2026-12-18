@@ -1,16 +1,18 @@
 package org.dpp.backend.auth;
 
-import org.dpp.backend.exceptions.EmailAlreadyExistsException;
-import org.dpp.backend.exceptions.RoleNotAllowedException;
-import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+
+import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -27,8 +29,8 @@ class AuthServiceTest {
         when(passwordEncoder.encode("Geheim1!")).thenReturn("HASH");
 
         authService.register(new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER));
-
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(captor.capture());
         AppUser saved = captor.getValue();
@@ -46,7 +48,8 @@ class AuthServiceTest {
     @Test
     void register_createsNewIdForEveryUser() {
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER);
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         authService.register(dto);
         authService.register(dto);
@@ -61,7 +64,8 @@ class AuthServiceTest {
     @Test
     void register_throwsRoleNotAllowedException_whenRoleIsAdmin() {
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.ADMIN);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.ADMIN,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(RoleNotAllowedException.class);
@@ -73,7 +77,8 @@ class AuthServiceTest {
     void register_throwsUsernameAlreadyExistsException_whenUsernameIsTaken() {
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(UsernameAlreadyExistsException.class);
@@ -85,7 +90,8 @@ class AuthServiceTest {
     void register_throwsEmailAlreadyExistsException_whenEmailIsTaken() {
         when(userRepository.existsByEmail("test@test.de")).thenReturn(true);
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(EmailAlreadyExistsException.class);
@@ -98,12 +104,204 @@ class AuthServiceTest {
         Instant before = Instant.now();
 
         authService.register(new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER));
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
 
         Instant after = Instant.now();
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(captor.capture());
 
         assertThat(captor.getValue().createdAt()).isBetween(before, after);
+    }
+
+    @Test
+    void recordLogin_savesUserWithLastLoginAtNow() {
+        AppUser user = AppUser.builder().id("1").username("hersteller").build();
+        when(userRepository.findByUsername("hersteller")).thenReturn(Optional.of(user));
+
+        Instant before = Instant.now();
+        authService.recordLogin("hersteller");
+        Instant after = Instant.now();
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+
+        assertThat(saved.id()).isEqualTo("1");
+        assertThat(saved.lastLoginAt()).isBetween(before, after);
+    }
+
+    @Test
+    void recordLogin_throwsUserNotFoundException_whenUserDoesNotExist() {
+        when(userRepository.findByUsername("unbekannt")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.recordLogin("unbekannt"))
+                .isInstanceOf(UserNotFoundException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_savesCompanyProof_whenManufacturer() {
+        when(passwordEncoder.encode("Geheim1!")).thenReturn("HASH");
+
+        authService.register(new RegisterRequestDto(
+                "hersteller", "info@batterie.de", "Geheim1!", "Batterie GmbH", Role.MANUFACTURER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", "DE 12345678"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+
+        assertThat(saved.vatId()).isEqualTo("DE123456789");
+        assertThat(saved.commercialRegisterNumber()).isEqualTo("HRB 12345");
+        assertThat(saved.registerCourt()).isEqualTo("Amtsgericht Stuttgart");
+        assertThat(saved.earNumber()).isEqualTo("DE 12345678");
+    }
+
+    @Test
+    void register_throwsEarNumberRequiredException_whenManufacturerHasNoEarNumber() {
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "hersteller", "info@batterie.de", "Geheim1!", "Batterie GmbH", Role.MANUFACTURER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(EarNumberRequiredException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_savesNoEarNumber_whenRecycler() {
+        authService.register(new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", "DE 12345678"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+
+        assertThat(captor.getValue().earNumber()).isNull();
+    }
+
+    private AppUser pendingUserWithCode(int attempts, Instant expiresAt) {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .password("PW_HASH")
+                .accountStatus(AccountStatus.PENDING)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .activationCode("CODE_HASH")
+                .activationAttempts(attempts)
+                .activationCodeExpiresAt(expiresAt)
+                .build();
+    }
+
+    private void givenUserAndPassword(AppUser user) {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("geheim123", "PW_HASH")).thenReturn(true);
+    }
+
+    @Test
+    void activate_setsActiveAndVerifiedAndClearsCode_whenCodeCorrect() {
+        givenUserAndPassword(pendingUserWithCode(0, Instant.now().plus(5, ChronoUnit.DAYS)));
+        when(passwordEncoder.matches("K7MP3XRT", "CODE_HASH")).thenReturn(true);
+
+        authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "K7MP3XRT"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+        assertThat(saved.accountStatus()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
+        assertThat(saved.activationCode()).isNull();
+        assertThat(saved.activationCodeExpiresAt()).isNull();
+    }
+
+    @Test
+    void activate_increasesAttempts_whenCodeWrong() {
+        givenUserAndPassword(pendingUserWithCode(1, Instant.now().plus(5, ChronoUnit.DAYS)));
+        when(passwordEncoder.matches("FALSCH12", "CODE_HASH")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "FALSCH12")))
+                .isInstanceOf(InvalidActivationCodeException.class);
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().activationAttempts()).isEqualTo(2);
+        assertThat(captor.getValue().activationCode()).isEqualTo("CODE_HASH");
+        assertThat(captor.getValue().accountStatus()).isEqualTo(AccountStatus.PENDING);
+    }
+
+    @Test
+    void activate_deletesCode_onFifthWrongAttempt() {
+        givenUserAndPassword(pendingUserWithCode(4, Instant.now().plus(5, ChronoUnit.DAYS)));
+        when(passwordEncoder.matches("FALSCH12", "CODE_HASH")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "FALSCH12")))
+                .isInstanceOf(InvalidActivationCodeException.class);
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().activationAttempts()).isEqualTo(5);
+        assertThat(captor.getValue().activationCode()).isNull();
+    }
+
+    @Test
+    void activate_throwsActivationLockedException_whenFiveAttemptsReached() {
+        givenUserAndPassword(pendingUserWithCode(5, Instant.now().plus(5, ChronoUnit.DAYS)));
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "K7MP3XRT")))
+                .isInstanceOf(ActivationLockedException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_throwsNoValidActivationCodeException_whenCodeExpired() {
+        givenUserAndPassword(pendingUserWithCode(0, Instant.now().minus(1, ChronoUnit.DAYS)));
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "K7MP3XRT")))
+                .isInstanceOf(NoValidActivationCodeException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_throwsNoValidActivationCodeException_whenNoCode() {
+        givenUserAndPassword(pendingUserWithCode(0, null).toBuilder().activationCode(null).build());
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "K7MP3XRT")))
+                .isInstanceOf(NoValidActivationCodeException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_throwsBadCredentials_whenPasswordWrong() {
+        when(userRepository.findByUsername("firma"))
+                .thenReturn(Optional.of(pendingUserWithCode(0, Instant.now().plus(5, ChronoUnit.DAYS))));
+        when(passwordEncoder.matches("falsch", "PW_HASH")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "falsch", "K7MP3XRT")))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_throwsBadCredentials_whenUserUnknown() {
+        when(userRepository.findByUsername("niemand")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("niemand", "geheim123", "K7MP3XRT")))
+                .isInstanceOf(BadCredentialsException.class);
+    }
+
+    @Test
+    void activate_throwsApplicationNotPendingException_whenAlreadyActive() {
+        givenUserAndPassword(pendingUserWithCode(0, Instant.now().plus(5, ChronoUnit.DAYS))
+                .toBuilder().accountStatus(AccountStatus.ACTIVE).build());
+
+        assertThatThrownBy(() -> authService.activate(new ActivateCodeRequestDto("firma", "geheim123", "K7MP3XRT")))
+                .isInstanceOf(ApplicationNotPendingException.class);
+
+        verify(userRepository, never()).save(any());
     }
 }

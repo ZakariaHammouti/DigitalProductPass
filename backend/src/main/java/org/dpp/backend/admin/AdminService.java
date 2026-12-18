@@ -6,23 +6,34 @@ import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
 import org.dpp.backend.user.VerificationStatus;
+import org.dpp.backend.vies.VatCheckStatus;
+import org.dpp.backend.vies.ViesClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class AdminService {
 
     private final UserRepository userRepository;
+    private final ViesClient viesClient;
     private final PasswordEncoder passwordEncoder;
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final int CODE_LENGTH = 8;
 
     public AdminService(UserRepository userRepository,
-                        PasswordEncoder passwordEncoder) {
+                        PasswordEncoder passwordEncoder,
+                        ViesClient viesClient) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.viesClient = viesClient;
     }
 
     public List<ApplicationResponseDto> getPendingApplications() {
@@ -34,29 +45,24 @@ public class AdminService {
                         user.company(),
                         user.role(),
                         user.verificationStatus(),
-                        user.createdAt()
+                        user.createdAt(),
+                        user.vatId(),
+                        user.commercialRegisterNumber(),
+                        user.registerCourt(),
+                        user.earNumber(),
+                        user.activationCodeExpiresAt(),
+                        Objects.requireNonNullElse(user.activationAttempts(), 0)
                 )).toList();
     }
 
-    public void approve(String id) {
-        changePendingStatus(id, AccountStatus.ACTIVE);
-    }
-
     public void reject(String id) {
-        changePendingStatus(id, AccountStatus.REJECTED);
-    }
-
-    private void changePendingStatus(String id, AccountStatus status) {
         AppUser user = userRepository.findById(id).
-                orElseThrow(() -> new UserNotFoundException());
+                orElseThrow(UserNotFoundException::new);
 
         if (user.accountStatus() != AccountStatus.PENDING) {
             throw new ApplicationNotPendingException();
         }
-
-        userRepository.save(user.toBuilder()
-                .accountStatus(status)
-                .build());
+        userRepository.delete(user);
     }
 
     public List<UserResponseDto> getAllUsers() {
@@ -70,16 +76,16 @@ public class AdminService {
                         user.accountStatus(),
                         user.email(),
                         user.company(),
-                        user.verificationStatus()
+                        user.verificationStatus(),
+                        user.lastLoginAt()
                 )).toList();
     }
 
     private void changeStatus(String id, AccountStatus fromStatus,
                               AccountStatus toStatus) {
         AppUser user = userRepository.findById(id).
-                orElseThrow(() -> new UserNotFoundException());
+                orElseThrow(UserNotFoundException::new);
 
-        //Verhindern dass ein Admin gesperrt wird
         if (toStatus == AccountStatus.LOCKED && user.role() == Role.ADMIN) {
             throw new AdminNotLockableException();
         }
@@ -118,10 +124,47 @@ public class AdminService {
                 .role(Role.AUTHORITY)
                 .accountStatus(AccountStatus.ACTIVE)
                 .company(authorityRequestDto.company())
-                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .verificationStatus(VerificationStatus.VERIFIED)
                 .createdAt(Instant.now())
                 .build();
 
         userRepository.save(user);
+    }
+
+    public String createActivationCode(String id) {
+        AppUser user = userRepository.findById(id).
+                orElseThrow(UserNotFoundException::new);
+
+        if (user.accountStatus() != AccountStatus.PENDING) {
+            throw new ApplicationNotPendingException();
+        }
+
+        if (Objects.requireNonNullElse(user.activationAttempts(), 0) >= AppUser.MAX_ACTIVATION_ATTEMPTS) {
+            throw new ActivationLockedException();
+        }
+
+        String activationCode = generateCode();
+
+        userRepository.save(user.toBuilder()
+                .activationCode(passwordEncoder.encode(activationCode)).
+                activationAttempts(0)
+                .activationCodeExpiresAt(Instant.now().plus(10, ChronoUnit.DAYS))
+                .build());
+
+        return activationCode;
+    }
+
+    private String generateCode() {
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            code.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
+        }
+        return code.toString();
+    }
+
+    public VatCheckStatus checkVatId(String id) {
+        AppUser user = userRepository.findById(id).
+                orElseThrow(UserNotFoundException::new);
+        return viesClient.check(user.vatId());
     }
 }

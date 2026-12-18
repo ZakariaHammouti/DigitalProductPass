@@ -3,6 +3,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {UserResponse} from "../types/UserResponse.ts";
 import {Link} from "react-router";
+import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
 
@@ -77,6 +78,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                         <th>Firma</th>
                         <th>E-Mail</th>
                         <th>Kontostatus</th>
+                        <th>Zuletzt angemeldet</th>
                         <th>Aktion</th>
                     </tr>
                     </thead>
@@ -84,11 +86,12 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                     {userResponseList.map(userResponse => (
                         <tr key={userResponse.id}>
                             <td>{userResponse.username}</td>
-                            <td>{userResponse.role}</td>
-                            <td>{userResponse.verificationStatus}</td>
+                            <td>{roleLabels[userResponse.role]}</td>
+                            <td>{verificationLabels[userResponse.verificationStatus]}</td>
                             <td>{userResponse.company ?? "-"}</td>
                             <td>{userResponse.email ?? "-"}</td>
-                            <td>{userResponse.accountStatus}</td>
+                            <td>{accountStatusLabels[userResponse.accountStatus]}</td>
+                            {userResponse.lastLoginAt ? new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
                             <td>
                                 {userResponse.accountStatus === 'ACTIVE' && userResponse.username !== appUser.username && (
                                     <button onClick={() => {

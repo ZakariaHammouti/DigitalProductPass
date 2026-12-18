@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -81,7 +82,7 @@ class PassportControllerTest {
 
     @Test
     void createPassport_returns201_whenManufacturerOwnsModel() throws Exception {
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PASSPORT))
@@ -92,7 +93,7 @@ class PassportControllerTest {
 
     @Test
     void createPassport_returns400_whenSerialNumberIsEmpty() throws Exception {
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -108,7 +109,7 @@ class PassportControllerTest {
     void createPassport_returns404_whenModelBelongsToOtherManufacturer() throws Exception {
         when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -124,7 +125,7 @@ class PassportControllerTest {
     void createPassport_returns409_whenSerialNumberExistsForModel() throws Exception {
         when(passportRepository.existsByModelIdAndSerialNumber("m1", "PCX1-0001")).thenReturn(true);
 
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PASSPORT))
@@ -136,7 +137,7 @@ class PassportControllerTest {
 
     @Test
     void createPassport_returns403_whenRecycler() throws Exception {
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .with(user("testuser").roles("RECYCLER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PASSPORT))
@@ -145,7 +146,7 @@ class PassportControllerTest {
 
     @Test
     void createPassport_returns401_whenNotLoggedIn() throws Exception {
-        mockMvc.perform(post("/api/passports")
+        mockMvc.perform(post("/api/passports").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PASSPORT))
                 .andExpect(status().isUnauthorized());
@@ -204,7 +205,7 @@ class PassportControllerTest {
     void updatePassport_returns200_whenOwnPassport() throws Exception {
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
 
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -217,7 +218,7 @@ class PassportControllerTest {
     void updatePassport_returns400_whenDateIsInvalid() throws Exception {
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
 
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -233,7 +234,7 @@ class PassportControllerTest {
     void updatePassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
         when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
 
-        mockMvc.perform(put("/api/passports/p2")
+        mockMvc.perform(put("/api/passports/p2").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -245,7 +246,7 @@ class PassportControllerTest {
 
     @Test
     void updatePassport_returns403_whenRecycler() throws Exception {
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .with(user("testuser").roles("RECYCLER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -256,7 +257,7 @@ class PassportControllerTest {
 
     @Test
     void updatePassport_returns403_whenAuthority() throws Exception {
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .with(user("testuser").roles("AUTHORITY"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -267,7 +268,7 @@ class PassportControllerTest {
 
     @Test
     void updatePassport_returns401_whenNotLoggedIn() throws Exception {
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
                 .andExpect(status().isUnauthorized());
@@ -367,7 +368,7 @@ class PassportControllerTest {
         completeModelExists();
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(completePassport()));
 
-        mockMvc.perform(post("/api/passports/p1/publish")
+        mockMvc.perform(post("/api/passports/p1/publish").with(csrf())
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.published").value(true))
@@ -382,7 +383,7 @@ class PassportControllerTest {
     void publishPassport_returns400WithErrors_whenIncomplete() throws Exception {
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(ownPassport()));
 
-        mockMvc.perform(post("/api/passports/p1/publish")
+        mockMvc.perform(post("/api/passports/p1/publish").with(csrf())
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.chemistry[0]").value("Pflichtfeld fehlt"))
@@ -398,7 +399,7 @@ class PassportControllerTest {
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
                 completePassport().toBuilder().published(true).build()));
 
-        mockMvc.perform(post("/api/passports/p1/publish")
+        mockMvc.perform(post("/api/passports/p1/publish").with(csrf())
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Pass wurde bereits veröffentlicht"));
@@ -410,7 +411,7 @@ class PassportControllerTest {
     void publishPassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
         when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/api/passports/p2/publish")
+        mockMvc.perform(post("/api/passports/p2/publish").with(csrf())
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
@@ -418,7 +419,7 @@ class PassportControllerTest {
 
     @Test
     void publishPassport_returns403_whenRecycler() throws Exception {
-        mockMvc.perform(post("/api/passports/p1/publish")
+        mockMvc.perform(post("/api/passports/p1/publish").with(csrf())
                         .with(user("testuser").roles("RECYCLER")))
                 .andExpect(status().isForbidden());
 
@@ -427,7 +428,7 @@ class PassportControllerTest {
 
     @Test
     void publishPassport_returns401_whenNotLoggedIn() throws Exception {
-        mockMvc.perform(post("/api/passports/p1/publish"))
+        mockMvc.perform(post("/api/passports/p1/publish").with(csrf()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -436,7 +437,7 @@ class PassportControllerTest {
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
                 ownPassport().toBuilder().published(true).build()));
 
-        mockMvc.perform(put("/api/passports/p1")
+        mockMvc.perform(put("/api/passports/p1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))

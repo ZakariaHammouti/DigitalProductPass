@@ -3,6 +3,8 @@ package org.dpp.backend.admin;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
+import org.dpp.backend.vies.VatCheckStatus;
+import org.dpp.backend.vies.ViesClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -10,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,11 +25,14 @@ public class AdminServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final AdminService adminService = new AdminService(userRepository, passwordEncoder);
+    private final ViesClient viesClient = mock(ViesClient.class);
+    private final AdminService adminService = new AdminService(userRepository, passwordEncoder,
+            viesClient);
 
     @Test
     void getPendingApplications_returnsPendingUsersAsDto() {
         Instant created = Instant.parse("2026-11-30T10:00:00Z");
+        Instant expires = Instant.parse("2026-12-10T10:00:00Z");
         AppUser pending = AppUser.builder()
                 .id("1")
                 .username("testrecycler")
@@ -37,6 +43,12 @@ public class AdminServiceTest {
                 .accountStatus(AccountStatus.PENDING)
                 .verificationStatus(VerificationStatus.UNVERIFIED)
                 .createdAt(created)
+                .vatId("DE123456789")
+                .commercialRegisterNumber("HRB 12345")
+                .registerCourt("Amtsgericht Stuttgart")
+                .activationCode("CODE_HASH")
+                .activationAttempts(2)
+                .activationCodeExpiresAt(expires)
                 .build();
         when(userRepository.findByAccountStatus(AccountStatus.PENDING)).thenReturn(List.of(pending));
 
@@ -44,51 +56,13 @@ public class AdminServiceTest {
 
         assertThat(result).containsExactly(new ApplicationResponseDto(
                 "1", "testrecycler", "test@recycling.de", "Test Recycling GmbH", Role.RECYCLER,
-                VerificationStatus.UNVERIFIED, created));
+                VerificationStatus.UNVERIFIED, created,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null,
+                expires, 2));
     }
 
     @Test
-    void approve_setsStatusToActive() {
-        AppUser pending = AppUser.builder()
-                .id("1")
-                .username("testrecycler")
-                .role(Role.RECYCLER)
-                .accountStatus(AccountStatus.PENDING)
-                .build();
-        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
-
-        adminService.approve("1");
-
-        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
-        verify(userRepository).save(captor.capture());
-        assertThat(captor.getValue().accountStatus()).isEqualTo(AccountStatus.ACTIVE);
-        assertThat(captor.getValue().username()).isEqualTo("testrecycler");
-    }
-
-    @Test
-    void approve_throwsUserNotFoundException_whenIdUnknown() {
-        when(userRepository.findById("x")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> adminService.approve("x"))
-                .isInstanceOf(UserNotFoundException.class);
-
-        verify(userRepository, never()).save(any());
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = AccountStatus.class, names = {"ACTIVE", "REJECTED", "LOCKED"})
-    void approve_throwsApplicationNotPendingException_whenNotPending(AccountStatus status) {
-        AppUser user = AppUser.builder().id("1").accountStatus(status).build();
-        when(userRepository.findById("1")).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> adminService.approve("1"))
-                .isInstanceOf(ApplicationNotPendingException.class);
-
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void reject_setsStatusToRejected() {
+    void reject_deletesUser() {
         AppUser pending = AppUser.builder()
                 .id("1")
                 .username("testrecycler")
@@ -99,10 +73,8 @@ public class AdminServiceTest {
 
         adminService.reject("1");
 
-        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
-        verify(userRepository).save(captor.capture());
-        assertThat(captor.getValue().accountStatus()).isEqualTo(AccountStatus.REJECTED);
-        assertThat(captor.getValue().username()).isEqualTo("testrecycler");
+        verify(userRepository).delete(pending);
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -113,6 +85,7 @@ public class AdminServiceTest {
                 .isInstanceOf(UserNotFoundException.class);
 
         verify(userRepository, never()).save(any());
+        verify(userRepository, never()).delete(any());
     }
 
     @ParameterizedTest
@@ -125,15 +98,75 @@ public class AdminServiceTest {
                 .isInstanceOf(ApplicationNotPendingException.class);
 
         verify(userRepository, never()).save(any());
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    void createActivationCode_savesHashAndReturnsPlainCode() {
+        AppUser pending = AppUser.builder().id("1").accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+        when(passwordEncoder.encode(anyString())).thenReturn("HASH");
+
+        String code = adminService.createActivationCode("1");
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+
+        assertThat(code).hasSize(8).isNotEqualTo("HASH");
+        verify(passwordEncoder).encode(code);
+        assertThat(saved.activationCode()).isEqualTo("HASH");
+        assertThat(saved.activationAttempts()).isZero();
+        assertThat(saved.activationCodeExpiresAt())
+                .isAfter(Instant.now().plus(9, ChronoUnit.DAYS))
+                .isBefore(Instant.now().plus(11, ChronoUnit.DAYS));
+    }
+
+    @Test
+    void createActivationCode_throwsUserNotFoundException_whenIdUnknown() {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adminService.createActivationCode("x"))
+                .isInstanceOf(UserNotFoundException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AccountStatus.class, names = {"ACTIVE", "LOCKED"})
+    void createActivationCode_throwsApplicationNotPendingException_whenNotPending(AccountStatus status) {
+        AppUser user = AppUser.builder().id("1").accountStatus(status).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> adminService.createActivationCode("1"))
+                .isInstanceOf(ApplicationNotPendingException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createActivationCode_throwsActivationLockedException_afterFiveFailedAttempts() {
+        AppUser user = AppUser.builder().id("1")
+                .accountStatus(AccountStatus.PENDING)
+                .activationAttempts(5)
+                .build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> adminService.createActivationCode("1"))
+                .isInstanceOf(ActivationLockedException.class);
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test
     void getAllUsers_returnsAllUsersAsDto() {
+        Instant lastLogin = Instant.parse("2026-12-18T09:00:00Z");
         AppUser active = AppUser.builder()
                 .id("1").username("aktiv").password("HASH")
                 .email("aktiv@test.de").company("Aktiv GmbH")
                 .role(Role.MANUFACTURER).accountStatus(AccountStatus.ACTIVE)
                 .verificationStatus(VerificationStatus.UNVERIFIED)
+                .lastLoginAt(lastLogin)
                 .build();
         AppUser locked = AppUser.builder()
                 .id("2").username("gesperrt").password("HASH")
@@ -147,10 +180,10 @@ public class AdminServiceTest {
 
         assertThat(result).containsExactly(
                 new UserResponseDto("1", "aktiv", Role.MANUFACTURER, AccountStatus.ACTIVE,
-                        "aktiv@test.de", "Aktiv GmbH", VerificationStatus.UNVERIFIED),
+                        "aktiv@test.de", "Aktiv GmbH", VerificationStatus.UNVERIFIED, lastLogin),
                 new UserResponseDto("2", "gesperrt", Role.RECYCLER, AccountStatus.LOCKED,
                         "gesperrt@test.de", "Gesperrt GmbH"
-                        , VerificationStatus.VERIFIED));
+                        , VerificationStatus.VERIFIED, null));
     }
 
     @Test
@@ -254,7 +287,7 @@ public class AdminServiceTest {
         assertThat(saved.password()).isEqualTo("HASH");
         assertThat(saved.role()).isEqualTo(Role.AUTHORITY);
         assertThat(saved.accountStatus()).isEqualTo(AccountStatus.ACTIVE);
-        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.UNVERIFIED);
+        assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
         assertThat(saved.id()).isNotNull();
         assertThat(saved.createdAt()).isNotNull();
     }
@@ -281,5 +314,25 @@ public class AdminServiceTest {
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void checkVatId_returnsStatusFromVies() {
+        AppUser user = AppUser.builder().id("1").vatId("DE123456789")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(user));
+        when(viesClient.check("DE123456789")).thenReturn(VatCheckStatus.VALID);
+
+        assertThat(adminService.checkVatId("1")).isEqualTo(VatCheckStatus.VALID);
+    }
+
+    @Test
+    void checkVatId_throwsUserNotFoundException_whenIdUnknown() {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adminService.checkVatId("x"))
+                .isInstanceOf(UserNotFoundException.class);
+
+        verify(viesClient, never()).check(any());
     }
 }

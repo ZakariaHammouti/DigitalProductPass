@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {Link} from "react-router";
 import type {PassportOverview} from "../types/PassportOverview.ts";
+import {passportStateLabels} from "../labels/labels.ts";
 
 export default function PassportListPage() {
     const [passports, setPassports] = useState<PassportOverview[]>([]);
@@ -46,10 +47,7 @@ export default function PassportListPage() {
                             {passports.map(passport => (
                                 <tr key={passport.id}>
                                     <td>{passport.serialNumber}</td>
-                                    <td>{passport.state === "PUBLISHED" ?
-                                        "Veröffentlicht" : passport.state === "DRAFT" ? "Entwurf"
-                                            : "Unvollständig"}</td>
-
+                                    <td>{passportStateLabels[passport.state]}</td>
                                     <td>{new Date(passport.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
                                         <Link

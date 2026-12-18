@@ -1,6 +1,7 @@
 package org.dpp.backend.exceptions;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -58,5 +59,18 @@ class GlobalExceptionHandlerTest {
         ProblemDetail problem = (ProblemDetail) response.getBody();
         assertThat(problem).isNotNull();
         assertThat(problem.getDetail()).isEqualTo("Datei zu groß (max. 5 MB)");
+    }
+
+    @Test
+    void handleDuplicateKeyException_returns409WithGermanMessage() {
+        // given
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(false);
+
+        // when
+        ProblemDetail problem = handler.handleDuplicateKeyException(new DuplicateKeyException("dup key"));
+
+        // then
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getDetail()).isEqualTo("Eintrag existiert bereits");
     }
 }

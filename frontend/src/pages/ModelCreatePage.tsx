@@ -117,7 +117,7 @@ export default function ModelCreatePage() {
                     </li>
 
                     <li>
-                        <label>
+                        <label>Datenblatt (PDF)
                             <input type="file" accept="application/pdf"
                                    onChange={e => setFile(e.target.files?.[0] ?? null)}/>
                         </label>

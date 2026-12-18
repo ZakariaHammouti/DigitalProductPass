@@ -1,4 +1,5 @@
 import type {AppUser} from '../types/AppUser.ts'
+import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
 
 
 export default function ProfilPage({appUser}: { appUser: AppUser }) {
@@ -9,18 +10,9 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
             <p>Benutzername: {appUser.username}</p>
             <p>E-Mail: {appUser.email ?? "–"}</p>
             <p>Firma: {appUser.company ?? "–"}</p>
-            <p>Rolle: {appUser.role}</p>
-            <p>Kontostatus: {appUser.accountStatus}</p>
-            <p>Verifizierung: {appUser.verificationStatus === 'UNVERIFIED' ?
-                "Nicht verifiziert" : "Verifiziert"}</p>
-
-            {appUser.verificationStatus === 'UNVERIFIED' && (
-                <p>
-                    <button disabled>Verifizieren</button>
-                    bald verfügbar
-                </p>
-            )}
-
+            <p>Rolle: {roleLabels[appUser.role]}</p>
+            <p>Kontostatus: {accountStatusLabels[appUser.accountStatus]}</p>
+            <p>Verifizierung: {verificationLabels[appUser.verificationStatus]}</p>
             <p></p>
         </>
     )

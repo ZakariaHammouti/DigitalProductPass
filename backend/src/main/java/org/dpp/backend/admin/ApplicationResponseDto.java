@@ -12,6 +12,12 @@ public record ApplicationResponseDto(
         String company,
         Role role,
         VerificationStatus verificationStatus,
-        Instant createdAt
+        Instant createdAt,
+        String vatId,
+        String commercialRegisterNumber,
+        String registerCourt,
+        String earNumber,
+        Instant activationCodeExpiresAt,
+        int activationAttempts
 ) {
 }

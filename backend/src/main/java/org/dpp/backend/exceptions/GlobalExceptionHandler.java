@@ -1,5 +1,6 @@
 package org.dpp.backend.exceptions;
 
+import org.springframework.dao.DuplicateKeyException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -108,7 +109,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ProblemDetail handleDisabled(DisabledException e) {
         //beim anlegen eines neuen Benutzers ist der AccountStatus auf PENDING gesetzt,
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
+        // Frontend zeigt damit das Feld „Aktivierungscode“
+        problem.setProperty("pending", true);
+        return problem;
     }
 
     @ExceptionHandler(LockedException.class)
@@ -138,5 +142,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ex.getBody();
         problem.setDetail("Datei zu groß (max. 5 MB)");
         return ResponseEntity.status(status).body(problem);
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ProblemDetail handleDuplicateKeyException(DuplicateKeyException e) {
+        // Eindeutiger Index verletzt (z. B. gleichzeitige Anfragen)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Eintrag existiert bereits");
     }
 }

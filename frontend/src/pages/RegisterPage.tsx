@@ -12,6 +12,10 @@ export default function RegisterPage() {
     const [email, setEmail] = useState<string>("")
     const [company, setCompany] = useState<string>("")
     const [role, setRole] = useState<RegisterUser['role'] | "">("")
+    const [vatId, setVatId] = useState<string>("")
+    const [commercialRegisterNumber, setCommercialRegisterNumber] = useState<string>("")
+    const [registerCourt, setRegisterCourt] = useState<string>("")
+    const [earNumber, setEarNumber] = useState<string>("")
     const [registered, setRegistered] = useState<boolean>(false)
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
 
@@ -35,6 +39,10 @@ export default function RegisterPage() {
             email,
             company,
             role,
+            vatId,
+            commercialRegisterNumber,
+            registerCourt,
+            earNumber: role === 'MANUFACTURER' ? earNumber : undefined
         }
 
         try {
@@ -94,6 +102,24 @@ export default function RegisterPage() {
                     <input required value={company} onChange={event => setCompany(event.target.value)}/>
                 </label>
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
+                <label>
+                    USt-IdNr.
+                    <input required value={vatId}
+                           onChange={event => setVatId(event.target.value.toUpperCase().replace(/\s/g, ""))}/>
+                </label>
+                {fieldErrors.vatId && <p style={{color: 'red'}}>{fieldErrors.vatId.join(" ")}</p>}
+                <label>
+                    Handelsregisternummer
+                    <input required value={commercialRegisterNumber}
+                           onChange={event => setCommercialRegisterNumber(event.target.value)}/>
+                </label>
+                {fieldErrors.commercialRegisterNumber &&
+                    <p style={{color: 'red'}}>{fieldErrors.commercialRegisterNumber.join(" ")}</p>}
+                <label>
+                    Registergericht
+                    <input required value={registerCourt} onChange={event => setRegisterCourt(event.target.value)}/>
+                </label>
+                {fieldErrors.registerCourt && <p style={{color: 'red'}}>{fieldErrors.registerCourt.join(" ")}</p>}
 
                 <label>
                     Rolle
@@ -105,6 +131,13 @@ export default function RegisterPage() {
                     </select>
                 </label>
                 {fieldErrors.role && <p style={{color: 'red'}}>{fieldErrors.role.join(" ")}</p>}
+
+                {role === 'MANUFACTURER' && (
+                    <label>
+                        EAR-Nummer
+                        <input required value={earNumber} onChange={event => setEarNumber(event.target.value)}/>
+                    </label>
+                )}
 
                 <button type="submit">Registrieren</button>
             </form>
