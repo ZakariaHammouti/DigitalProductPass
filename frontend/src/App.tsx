@@ -88,6 +88,8 @@ export default function App() {
         axios.post('/api/auth/logout')
             .then(() => {
                 setAppUser(null)
+                axios.get('/api/auth/me').catch(() => {
+                })
             })
             .catch(() =>
                 setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen."))
