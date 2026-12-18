@@ -34,7 +34,11 @@ public class AdminService {
                         user.company(),
                         user.role(),
                         user.verificationStatus(),
-                        user.createdAt()
+                        user.createdAt(),
+                        user.vatId(),
+                        user.commercialRegisterNumber(),
+                        user.registerCourt(),
+                        user.earNumber()
                 )).toList();
     }
 

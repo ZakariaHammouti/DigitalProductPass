@@ -34,7 +34,7 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
     return (
         <>
             <>
-                <h1>Manufacturer Page</h1>
+                <h1>Hersteller-Bereich</h1>
                 {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
                 <p>Willkommen, {appUser.username}</p>
                 <ProfilPage appUser={appUser}/>

@@ -28,3 +28,15 @@ export const passportStateLabels: Record<PassportOverview['state'], string> = {
     DRAFT: "Entwurf",
     PUBLISHED: "Veröffentlicht"
 }
+
+export const verificationLabels: Record<AppUser['verificationStatus'], string> = {
+    VERIFIED: "Verifiziert",
+    UNVERIFIED: "Nicht verifiziert"
+}
+
+export const accountStatusLabels: Record<AppUser['accountStatus'], string> = {
+    ACTIVE: "Aktiv",
+    PENDING: "Ausstehend",
+    REJECTED: "Abgelehnt",
+    LOCKED: "Gesperrt"
+}

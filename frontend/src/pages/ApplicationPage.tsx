@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import type {Application} from "../types/Application.ts";
 import axios from "axios";
 import {Link} from "react-router";
+import {roleLabels, verificationLabels} from "../labels/labels.ts";
 
 export default function ApplicationPage() {
 
@@ -71,6 +72,9 @@ export default function ApplicationPage() {
                         <th>Rolle</th>
                         <th>Verifizierung</th>
                         <th>Datum</th>
+                        <th>USt-IdNr.</th>
+                        <th>Handelsregister</th>
+                        <th>EAR-Nummer</th>
                         <th>Aktion</th>
                     </tr>
                     </thead>
@@ -80,9 +84,12 @@ export default function ApplicationPage() {
                             <td>{application.username}</td>
                             <td>{application.email}</td>
                             <td>{application.company}</td>
-                            <td>{application.role}</td>
-                            <td>{application.verificationStatus}</td>
+                            <td>{roleLabels[application.role]}</td>
+                            <td>{verificationLabels[application.verificationStatus]}</td>
                             <td>{new Date(application.createdAt).toLocaleString('de-DE')}</td>
+                            <td>{application.vatId}</td>
+                            <td>{application.commercialRegisterNumber}, {application.registerCourt}</td>
+                            <td>{application.earNumber ?? "–"}</td>
                             <td>
                                 <button onClick={() => handleApprove(application.id)}>Freigeben</button>
                                 <button onClick={() => {

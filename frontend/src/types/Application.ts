@@ -8,4 +8,8 @@ export type Application = {
     role: AppUser['role'];
     createdAt: string;
     verificationStatus: 'VERIFIED' | 'UNVERIFIED';
+    vatId: string,
+    commercialRegisterNumber: string,
+    registerCourt: string;
+    earNumber?: string
 }

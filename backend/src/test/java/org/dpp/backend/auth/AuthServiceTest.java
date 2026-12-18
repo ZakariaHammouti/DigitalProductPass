@@ -1,9 +1,6 @@
 package org.dpp.backend.auth;
 
-import org.dpp.backend.exceptions.EmailAlreadyExistsException;
-import org.dpp.backend.exceptions.RoleNotAllowedException;
-import org.dpp.backend.exceptions.UserNotFoundException;
-import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
+import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
@@ -29,8 +26,8 @@ class AuthServiceTest {
         when(passwordEncoder.encode("Geheim1!")).thenReturn("HASH");
 
         authService.register(new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER));
-
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(captor.capture());
         AppUser saved = captor.getValue();
@@ -48,7 +45,8 @@ class AuthServiceTest {
     @Test
     void register_createsNewIdForEveryUser() {
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER);
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         authService.register(dto);
         authService.register(dto);
@@ -63,7 +61,8 @@ class AuthServiceTest {
     @Test
     void register_throwsRoleNotAllowedException_whenRoleIsAdmin() {
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.ADMIN);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.ADMIN,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(RoleNotAllowedException.class);
@@ -75,7 +74,8 @@ class AuthServiceTest {
     void register_throwsUsernameAlreadyExistsException_whenUsernameIsTaken() {
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(UsernameAlreadyExistsException.class);
@@ -87,7 +87,8 @@ class AuthServiceTest {
     void register_throwsEmailAlreadyExistsException_whenEmailIsTaken() {
         when(userRepository.existsByEmail("test@test.de")).thenReturn(true);
         RegisterRequestDto dto = new RegisterRequestDto(
-                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER);
+                "testuser", "test@test.de", "Geheim1!", "Test GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
 
         assertThatThrownBy(() -> authService.register(dto))
                 .isInstanceOf(EmailAlreadyExistsException.class);
@@ -100,7 +101,8 @@ class AuthServiceTest {
         Instant before = Instant.now();
 
         authService.register(new RegisterRequestDto(
-                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER));
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
 
         Instant after = Instant.now();
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
@@ -133,5 +135,46 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.recordLogin("unbekannt"))
                 .isInstanceOf(UserNotFoundException.class);
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_savesCompanyProof_whenManufacturer() {
+        when(passwordEncoder.encode("Geheim1!")).thenReturn("HASH");
+
+        authService.register(new RegisterRequestDto(
+                "hersteller", "info@batterie.de", "Geheim1!", "Batterie GmbH", Role.MANUFACTURER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", "DE 12345678"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+
+        assertThat(saved.vatId()).isEqualTo("DE123456789");
+        assertThat(saved.commercialRegisterNumber()).isEqualTo("HRB 12345");
+        assertThat(saved.registerCourt()).isEqualTo("Amtsgericht Stuttgart");
+        assertThat(saved.earNumber()).isEqualTo("DE 12345678");
+    }
+
+    @Test
+    void register_throwsEarNumberRequiredException_whenManufacturerHasNoEarNumber() {
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "hersteller", "info@batterie.de", "Geheim1!", "Batterie GmbH", Role.MANUFACTURER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(EarNumberRequiredException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_savesNoEarNumber_whenRecycler() {
+        authService.register(new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", "DE 12345678"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+
+        assertThat(captor.getValue().earNumber()).isNull();
     }
 }

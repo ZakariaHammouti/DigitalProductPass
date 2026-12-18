@@ -22,6 +22,10 @@ public record AppUser(
         String company,
         VerificationStatus verificationStatus,
         Instant createdAt,
-        Instant lastLoginAt
+        Instant lastLoginAt,
+        String vatId,
+        String commercialRegisterNumber,
+        String registerCourt,
+        String earNumber
 ) {
 }

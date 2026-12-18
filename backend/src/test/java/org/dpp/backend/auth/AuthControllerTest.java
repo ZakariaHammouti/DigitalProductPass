@@ -384,7 +384,11 @@ class AuthControllerTest {
                                   "email": "test@recycling.de",
                                   "password": "%s",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(weakPassword)))
                 .andExpect(status().isBadRequest())
@@ -403,7 +407,11 @@ class AuthControllerTest {
                                   "email": "test@recycling.de",
                                   "password": "Geheim1!",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """))
                 .andExpect(status().isCreated());
@@ -449,7 +457,11 @@ class AuthControllerTest {
                   "email": "test@recycling.de",
                   "password": "%s",
                   "company": "Test Recycling GmbH",
-                  "role": "RECYCLER"
+                  "role": "RECYCLER",
+                  "vatId": "DE123456789",
+                  "commercialRegisterNumber": "HRB 12345",
+                  "registerCourt": "Amtsgericht Stuttgart",
+                  "earNumber": "DE 12345678"
                 }
                 """.formatted(password);
     }
@@ -472,7 +484,11 @@ class AuthControllerTest {
                                   "email": "%s",
                                   "password": "%s",
                                   "company": "%s",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(username, email, password, company)))
                 .andExpect(status().isBadRequest())
@@ -490,7 +506,11 @@ class AuthControllerTest {
                                   "username": "testrecycler",
                                   "email": "test@recycling.de",
                                   "password": "Geheim1!",
-                                  "company": "Test Recycling GmbH"
+                                  "company": "Test Recycling GmbH",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -510,7 +530,11 @@ class AuthControllerTest {
                                   "email": "test@test.de",
                                   "password": "Geheim1!",
                                   "company": "Test GmbH",
-                                  "role": "%s"
+                                  "role": "%s",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(role)))
                 .andExpect(status().isBadRequest())
@@ -530,7 +554,11 @@ class AuthControllerTest {
                                   "email": "test@test.de",
                                   "password": "Geheim1!",
                                   "company": "Test GmbH",
-                                  "role": "%s"
+                                  "role": "%s",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(role)))
                 .andExpect(status().isCreated());
@@ -578,7 +606,11 @@ class AuthControllerTest {
                                   "email": "%s",
                                   "password": "Geheim1!",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """.formatted(invalidEmail)))
                 .andExpect(status().isBadRequest())
@@ -599,7 +631,11 @@ class AuthControllerTest {
                                   "email": "test@recycling.de",
                                   "password": "Geheim1!",
                                   "company": "Test Recycling GmbH",
-                                  "role": "RECYCLER"
+                                  "role": "RECYCLER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart",
+                                  "earNumber": "DE 12345678"
                                 }
                                 """))
                 .andExpect(status().isConflict())
@@ -655,5 +691,50 @@ class AuthControllerTest {
         // Anfrage ohne CSRF-Token, wie von einer fremden Seite → muss abgelehnt werden
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void register_returns400_whenVatIdIsNotFromEu() throws Exception {
+        mockMvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "testrecycler",
+                                  "email": "test@recycling.de",
+                                  "password": "Geheim1!",
+                                  "company": "Test Recycling GmbH",
+                                  "role": "RECYCLER",
+                                  "vatId": "US123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.vatId[0]")
+                        .value("USt-IdNr. muss mit einem EU-Ländercode beginnen (z. B. DE123456789)"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_returns400_whenManufacturerHasNoEarNumber() throws Exception {
+        mockMvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "hersteller",
+                                  "email": "info@batterie.de",
+                                  "password": "Geheim1!",
+                                  "company": "Batterie GmbH",
+                                  "role": "MANUFACTURER",
+                                  "vatId": "DE123456789",
+                                  "commercialRegisterNumber": "HRB 12345",
+                                  "registerCourt": "Amtsgericht Stuttgart"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("EAR-Nummer ist für Hersteller Pflicht"));
+
+        verify(userRepository, never()).save(any());
     }
 }

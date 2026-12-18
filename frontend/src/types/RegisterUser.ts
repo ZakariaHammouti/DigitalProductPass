@@ -3,5 +3,9 @@ export type RegisterUser = {
     password: string;
     email: string;
     company: string;
-    role: 'MANUFACTURER' | 'RECYCLER'
+    role: 'MANUFACTURER' | 'RECYCLER',
+    vatId: string,
+    commercialRegisterNumber: string,
+    registerCourt: string;
+    earNumber?: string
 }

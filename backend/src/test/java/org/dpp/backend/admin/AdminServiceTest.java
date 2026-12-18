@@ -37,6 +37,9 @@ public class AdminServiceTest {
                 .accountStatus(AccountStatus.PENDING)
                 .verificationStatus(VerificationStatus.UNVERIFIED)
                 .createdAt(created)
+                .vatId("DE123456789")
+                .commercialRegisterNumber("HRB 12345")
+                .registerCourt("Amtsgericht Stuttgart")
                 .build();
         when(userRepository.findByAccountStatus(AccountStatus.PENDING)).thenReturn(List.of(pending));
 
@@ -44,7 +47,8 @@ public class AdminServiceTest {
 
         assertThat(result).containsExactly(new ApplicationResponseDto(
                 "1", "testrecycler", "test@recycling.de", "Test Recycling GmbH", Role.RECYCLER,
-                VerificationStatus.UNVERIFIED, created));
+                VerificationStatus.UNVERIFIED, created,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
     }
 
     @Test

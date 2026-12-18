@@ -26,7 +26,17 @@ public record RegisterRequestDto(
         @NotBlank(message = "Firma darf nicht leer sein")
         String company,
         @NotNull(message = "Rolle darf nicht leer sein")
-        Role role
+        Role role,
+        @NotBlank(message = "USt-IdNr. darf nicht leer sein")
+        @Pattern(
+                regexp = "^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[0-9A-Z]{2,12}$",
+                message = "USt-IdNr. muss mit einem EU-Ländercode beginnen (z. B. DE123456789)")
+        String vatId,
+        @NotBlank(message = "Handelsregisternummer darf nicht leer sein")
+        String commercialRegisterNumber,
+        @NotBlank(message = "Registergericht darf nicht leer sein")
+        String registerCourt,
+        String earNumber
 ) {
 }
 
