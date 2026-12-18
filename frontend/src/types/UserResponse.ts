@@ -8,4 +8,5 @@ export type UserResponse = {
     company: string | null; // null für admin, hat keine Firma
     accountStatus: AppUser['accountStatus'];
     verificationStatus: AppUser['verificationStatus'];
+    lastLoginAt: string | null;
 }

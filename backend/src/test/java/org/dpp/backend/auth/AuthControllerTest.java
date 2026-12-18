@@ -603,4 +603,48 @@ class AuthControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Eintrag existiert bereits"));
     }
+
+    @Test
+    void login_savesLastLoginAt_whenCredentialsAreCorrect() throws Exception {
+        AppUser admin = AppUser.builder()
+                .id("1")
+                .username("admin")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "admin", "password": "geheim123"}
+                                """))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().lastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void login_doesNotSaveLastLoginAt_whenPasswordIsWrong() throws Exception {
+        AppUser admin = AppUser.builder()
+                .id("1")
+                .username("admin")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "admin", "password": "falsch"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verify(userRepository, never()).save(any());
+    }
 }

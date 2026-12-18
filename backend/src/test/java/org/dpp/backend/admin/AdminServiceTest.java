@@ -129,11 +129,13 @@ public class AdminServiceTest {
 
     @Test
     void getAllUsers_returnsAllUsersAsDto() {
+        Instant lastLogin = Instant.parse("2026-12-18T09:00:00Z");
         AppUser active = AppUser.builder()
                 .id("1").username("aktiv").password("HASH")
                 .email("aktiv@test.de").company("Aktiv GmbH")
                 .role(Role.MANUFACTURER).accountStatus(AccountStatus.ACTIVE)
                 .verificationStatus(VerificationStatus.UNVERIFIED)
+                .lastLoginAt(lastLogin)
                 .build();
         AppUser locked = AppUser.builder()
                 .id("2").username("gesperrt").password("HASH")
@@ -147,10 +149,10 @@ public class AdminServiceTest {
 
         assertThat(result).containsExactly(
                 new UserResponseDto("1", "aktiv", Role.MANUFACTURER, AccountStatus.ACTIVE,
-                        "aktiv@test.de", "Aktiv GmbH", VerificationStatus.UNVERIFIED),
+                        "aktiv@test.de", "Aktiv GmbH", VerificationStatus.UNVERIFIED, lastLogin),
                 new UserResponseDto("2", "gesperrt", Role.RECYCLER, AccountStatus.LOCKED,
                         "gesperrt@test.de", "Gesperrt GmbH"
-                        , VerificationStatus.VERIFIED));
+                        , VerificationStatus.VERIFIED, null));
     }
 
     @Test

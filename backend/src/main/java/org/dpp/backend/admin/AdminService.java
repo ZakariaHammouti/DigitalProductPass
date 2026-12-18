@@ -70,7 +70,8 @@ public class AdminService {
                         user.accountStatus(),
                         user.email(),
                         user.company(),
-                        user.verificationStatus()
+                        user.verificationStatus(),
+                        user.lastLoginAt()
                 )).toList();
     }
 

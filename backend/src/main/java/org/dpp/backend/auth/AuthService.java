@@ -2,6 +2,7 @@ package org.dpp.backend.auth;
 
 import org.dpp.backend.exceptions.EmailAlreadyExistsException;
 import org.dpp.backend.exceptions.RoleNotAllowedException;
+import org.dpp.backend.exceptions.UserNotFoundException;
 import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
@@ -49,5 +50,13 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
+    }
+
+    public void recordLogin(String username) {
+        AppUser user = userRepository.findByUsername(username).
+                orElseThrow(UserNotFoundException::new);
+
+        userRepository.save(user.toBuilder().
+                lastLoginAt(Instant.now()).build());
     }
 }

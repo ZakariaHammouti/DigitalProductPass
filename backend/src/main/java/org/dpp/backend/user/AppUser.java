@@ -21,6 +21,7 @@ public record AppUser(
         String email,
         String company,
         VerificationStatus verificationStatus,
-        Instant createdAt
+        Instant createdAt,
+        Instant lastLoginAt
 ) {
 }

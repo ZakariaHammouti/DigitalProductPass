@@ -57,6 +57,8 @@ public class AuthController {
         // Geht ein Schritt schief, ist sofort Schluss mit einer Exception.
         Authentication authentication = authenticationManager.authenticate(authToken); //--> Spring prüft hier Benutzername + Passwort + AccountStatus in userRepository.findByUsername(username)
 
+        authService.recordLogin(authentication.getName());
+        
         // Leere Hülle für die Anmeldedaten anlegen
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         // Geprüften Benutzer (Name + Rolle) hineinlegen

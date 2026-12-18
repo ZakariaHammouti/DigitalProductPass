@@ -2,6 +2,7 @@ package org.dpp.backend.auth;
 
 import org.dpp.backend.exceptions.EmailAlreadyExistsException;
 import org.dpp.backend.exceptions.RoleNotAllowedException;
+import org.dpp.backend.exceptions.UserNotFoundException;
 import org.dpp.backend.exceptions.UsernameAlreadyExistsException;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -105,5 +107,31 @@ class AuthServiceTest {
         verify(userRepository).save(captor.capture());
 
         assertThat(captor.getValue().createdAt()).isBetween(before, after);
+    }
+
+    @Test
+    void recordLogin_savesUserWithLastLoginAtNow() {
+        AppUser user = AppUser.builder().id("1").username("hersteller").build();
+        when(userRepository.findByUsername("hersteller")).thenReturn(Optional.of(user));
+
+        Instant before = Instant.now();
+        authService.recordLogin("hersteller");
+        Instant after = Instant.now();
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        AppUser saved = captor.getValue();
+
+        assertThat(saved.id()).isEqualTo("1");
+        assertThat(saved.lastLoginAt()).isBetween(before, after);
+    }
+
+    @Test
+    void recordLogin_throwsUserNotFoundException_whenUserDoesNotExist() {
+        when(userRepository.findByUsername("unbekannt")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.recordLogin("unbekannt"))
+                .isInstanceOf(UserNotFoundException.class);
+        verify(userRepository, never()).save(any());
     }
 }
