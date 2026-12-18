@@ -181,8 +181,12 @@ export default function ApplicationPage() {
                         </>
                     )}
 
-                    <button disabled={toCheck.activationAttempts >= 5}
-                            onClick={() => handleCreateCode(toCheck)}>
+                    {toCheck.activationAttempts >= 5 && (
+                        <p>Achtung: 5 Fehlversuche. Erst nach Rücksprache mit dem Bewerber einen neuen Code
+                            erzeugen.</p>
+                    )}
+                    <button
+                        onClick={() => handleCreateCode(toCheck)}>
                         Code erzeugen
                     </button>
                     <button onClick={() => {
