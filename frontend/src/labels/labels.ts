@@ -1,6 +1,7 @@
 import type {PassportStatus, HistoryEventType} from "../types/PassportViewDto.ts";
 import type {AppUser} from "../types/AppUser.ts";
 import type {PassportOverview} from "../types/PassportOverview.ts";
+import type {VatCheckStatus} from "../types/VatCheckStatus.ts";
 
 
 export const statusLabels: Record<PassportStatus, string> = {
@@ -39,4 +40,10 @@ export const accountStatusLabels: Record<AppUser['accountStatus'], string> = {
     PENDING: "Ausstehend",
     REJECTED: "Abgelehnt",
     LOCKED: "Gesperrt"
+}
+
+export const vatCheckLabels: Record<VatCheckStatus, string> = {
+    VALID: " gültig",
+    INVALID: "ungültig",
+    UNAVAILABLE: "VIES nicht erreichbar"
 }

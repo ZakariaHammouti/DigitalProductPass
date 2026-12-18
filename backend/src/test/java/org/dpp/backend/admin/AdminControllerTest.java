@@ -5,6 +5,8 @@ import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
 import org.dpp.backend.user.VerificationStatus;
+import org.dpp.backend.vies.VatCheckStatus;
+import org.dpp.backend.vies.ViesClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,16 +18,16 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.text.MatchesPattern.matchesPattern;
+import static org.mockito.ArgumentMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.mockito.Mockito.never;
-import static org.mockito.ArgumentMatchers.any;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -40,6 +42,9 @@ class AdminControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private ViesClient viesClient;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -112,20 +117,7 @@ class AdminControllerTest {
     }
 
     @Test
-    void approve_returns200AndSetsActive_whenAdmin() throws Exception {
-        AppUser pending = AppUser.builder().id("1").username("testrecycler")
-                .accountStatus(AccountStatus.PENDING).build();
-        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
-
-        mockMvc.perform(put("/api/admin/applications/1/approve").with(csrf())
-                        .with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk());
-
-        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE));
-    }
-
-    @Test
-    void reject_returns200AndSetsReject_whenAdmin() throws Exception {
+    void reject_returns200AndDeletesUser_whenAdmin() throws Exception {
         AppUser pending = AppUser.builder().id("1").username("testrecycler")
                 .accountStatus(AccountStatus.PENDING).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(pending));
@@ -134,17 +126,7 @@ class AdminControllerTest {
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
-        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.REJECTED));
-    }
-
-    @Test
-    void approve_returns404_whenIdUnknown() throws Exception {
-        when(userRepository.findById("x")).thenReturn(Optional.empty());
-
-        mockMvc.perform(put("/api/admin/applications/x/approve").with(csrf())
-                        .with(user("admin").roles("ADMIN")))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
+        verify(userRepository).delete(pending);
     }
 
     @Test
@@ -290,5 +272,70 @@ class AdminControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createActivationCode_returns200AndCode_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").username("testrecycler")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        mockMvc.perform(post("/api/admin/applications/1/activation-code").with(csrf())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activationCode").value(matchesPattern("[A-Z2-9]{8}")));
+
+        // gespeichert wird der Hash, nicht der Klartext
+        verify(userRepository).save(argThat(u -> u.activationCode() != null
+                && !u.activationCode().matches("[A-Z2-9]{8}")));
+    }
+
+    @Test
+    void createActivationCode_returns403_whenNotAdmin() throws Exception {
+        mockMvc.perform(post("/api/admin/applications/1/activation-code").with(csrf())
+                        .with(user("testuser").roles("MANUFACTURER")))
+                .andExpect(status().isForbidden());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void createActivationCode_returns404_whenIdUnknown() throws Exception {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/admin/applications/x/activation-code").with(csrf())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void vatCheck_returns200AndStatus_whenAdmin() throws Exception {
+        AppUser pending = AppUser.builder().id("1").vatId("DE123456789")
+                .accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+        when(viesClient.check("DE123456789")).thenReturn(VatCheckStatus.VALID);
+
+        mockMvc.perform(get("/api/admin/applications/1/vat-check")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VALID"));
+    }
+
+    @Test
+    void vatCheck_returns403_whenNotAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/applications/1/vat-check")
+                        .with(user("testuser").roles("MANUFACTURER")))
+                .andExpect(status().isForbidden());
+
+        verify(viesClient, never()).check(any());
+    }
+
+    @Test
+    void vatCheck_returns404_whenIdUnknown() throws Exception {
+        when(userRepository.findById("x")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/admin/applications/x/vat-check")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound());
     }
 }

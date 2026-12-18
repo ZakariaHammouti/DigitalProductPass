@@ -1,6 +1,7 @@
 package org.dpp.backend.admin;
 
 import jakarta.validation.Valid;
+import org.dpp.backend.user.AppUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,11 +20,6 @@ public class AdminController {
     @GetMapping("/applications")
     public List<ApplicationResponseDto> getApplications() {
         return adminService.getPendingApplications();
-    }
-
-    @PutMapping("/applications/{id}/approve")
-    public void approve(@PathVariable String id) {
-        adminService.approve(id);
     }
 
     @PutMapping("/applications/{id}/reject")
@@ -54,5 +50,15 @@ public class AdminController {
                                 @RequestBody
                                 CreateAuthorityRequestDto authorityRequestDto) {
         adminService.createAuthority(authorityRequestDto);
+    }
+
+    @PostMapping("/applications/{id}/activation-code")
+    public ActivationCodeResponseDto createActivationCode(@PathVariable String id) {
+        return new ActivationCodeResponseDto(adminService.createActivationCode(id));
+    }
+
+    @GetMapping("/applications/{id}/vat-check")
+    public VatCheckResponseDto checkVatId(@PathVariable String id) {
+        return new VatCheckResponseDto(adminService.checkVatId(id));
     }
 }

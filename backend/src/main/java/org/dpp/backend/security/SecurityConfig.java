@@ -27,7 +27,7 @@ public class SecurityConfig {
                 .addFilterBefore(new AccountStatusFilter(userRepository), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         //login sind für jede Anfrage offen
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/activate").permitAll()
                         // Admin-Endpunkte nur für ADMIN, andere Rollen → 403
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/models/**").hasRole("MANUFACTURER")

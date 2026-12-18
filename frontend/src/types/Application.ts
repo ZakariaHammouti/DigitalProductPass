@@ -11,5 +11,7 @@ export type Application = {
     vatId: string,
     commercialRegisterNumber: string,
     registerCourt: string;
-    earNumber?: string
+    earNumber?: string;
+    activationCodeExpiresAt: string | null;
+    activationAttempts: number;
 }

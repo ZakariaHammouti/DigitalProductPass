@@ -109,7 +109,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ProblemDetail handleDisabled(DisabledException e) {
         //beim anlegen eines neuen Benutzers ist der AccountStatus auf PENDING gesetzt,
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
+        // Frontend zeigt damit das Feld „Aktivierungscode“
+        problem.setProperty("pending", true);
+        return problem;
     }
 
     @ExceptionHandler(LockedException.class)

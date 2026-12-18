@@ -3,10 +3,12 @@ package org.dpp.backend.auth;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -54,6 +56,7 @@ public class AuthService {
                 .registerCourt(registerRequestDto.registerCourt())
                 .earNumber(registerRequestDto.role() == Role.MANUFACTURER ?
                         registerRequestDto.earNumber() : null)
+                .activationAttempts(0)
                 .build();
 
         userRepository.save(user);
@@ -65,5 +68,49 @@ public class AuthService {
 
         userRepository.save(user.toBuilder().
                 lastLoginAt(Instant.now()).build());
+    }
+
+    public void activate(ActivateCodeRequestDto activateCodeRequestDto) {
+        AppUser user = userRepository.findByUsername(activateCodeRequestDto.username()).
+                orElseThrow(() -> new BadCredentialsException("Benutzername oder Passwort falsch"));
+
+        int attempts = Objects.requireNonNullElse(user.activationAttempts(), 0);
+
+        if (!passwordEncoder.matches(activateCodeRequestDto.password(), user.password())) {
+            throw new BadCredentialsException("Benutzername oder Passwort falsch");
+        }
+
+        if (user.accountStatus() != AccountStatus.PENDING) {
+            throw new ApplicationNotPendingException();
+        }
+
+        if (attempts >= AppUser.MAX_ACTIVATION_ATTEMPTS) {
+            throw new ActivationLockedException();
+        }
+
+        if (user.activationCode() == null ||
+                user.activationCodeExpiresAt().isBefore(Instant.now())) {
+            throw new NoValidActivationCodeException();
+        }
+
+        if (!passwordEncoder.matches(activateCodeRequestDto.activationCode(),
+                user.activationCode())) {
+            int failedAttempts = attempts + 1;
+
+            userRepository.save(user.toBuilder()
+                    .activationAttempts(failedAttempts)
+                    .activationCode(failedAttempts >= AppUser.MAX_ACTIVATION_ATTEMPTS ?
+                            null : user.activationCode())
+                    .build());
+
+            throw new InvalidActivationCodeException();
+        }
+
+        userRepository.save(user.toBuilder()
+                .accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.VERIFIED)
+                .activationCode(null)
+                .activationCodeExpiresAt(null)
+                .build());
     }
 }

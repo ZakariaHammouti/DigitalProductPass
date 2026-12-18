@@ -13,14 +13,6 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
             <p>Rolle: {roleLabels[appUser.role]}</p>
             <p>Kontostatus: {accountStatusLabels[appUser.accountStatus]}</p>
             <p>Verifizierung: {verificationLabels[appUser.verificationStatus]}</p>
-
-            {appUser.verificationStatus === 'UNVERIFIED' && (
-                <p>
-                    <button disabled>Verifizieren</button>
-                    bald verfügbar
-                </p>
-            )}
-
             <p></p>
         </>
     )

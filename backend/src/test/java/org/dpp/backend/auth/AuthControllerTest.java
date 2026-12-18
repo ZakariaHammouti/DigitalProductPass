@@ -25,6 +25,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import static org.mockito.ArgumentMatchers.any;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.notNullValue;
@@ -736,5 +738,69 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.detail").value("EAR-Nummer ist für Hersteller Pflicht"));
 
         verify(userRepository, never()).save(any());
+    }
+
+    private AppUser pendingWithCode() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.PENDING)
+                .verificationStatus(VerificationStatus.UNVERIFIED)
+                .activationCode(passwordEncoder.encode("K7MP3XRT"))
+                .activationAttempts(0)
+                .activationCodeExpiresAt(Instant.now().plus(5, ChronoUnit.DAYS))
+                .build();
+    }
+
+    private ResultActions activate(String code) throws Exception {
+        return mockMvc.perform(post("/api/auth/activate").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"username": "firma", "password": "geheim123", "activationCode": "%s"}
+                        """.formatted(code)));
+    }
+
+    @Test
+    void activate_returns200AndActivates_whenCodeCorrect() throws Exception {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(pendingWithCode()));
+
+        activate("K7MP3XRT").andExpect(status().isOk());
+
+        verify(userRepository).save(argThat(u -> u.accountStatus() == AccountStatus.ACTIVE
+                && u.verificationStatus() == VerificationStatus.VERIFIED));
+    }
+
+    @Test
+    void activate_returns400_whenCodeWrong() throws Exception {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(pendingWithCode()));
+
+        activate("FALSCH12")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Aktivierungscode falsch"));
+    }
+
+    @Test
+    void activate_returns400_whenFieldsBlank() throws Exception {
+        activate("").andExpect(status().isBadRequest());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_returns403_withoutCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/auth/activate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void login_returnsPendingFlag_whenAccountPending() throws Exception {
+        givenUser(AccountStatus.PENDING);
+        login("geheim123")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.pending").value(true));
     }
 }

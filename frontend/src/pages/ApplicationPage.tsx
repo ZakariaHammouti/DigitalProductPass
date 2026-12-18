@@ -2,7 +2,9 @@ import {useEffect, useState} from "react";
 import type {Application} from "../types/Application.ts";
 import axios from "axios";
 import {Link} from "react-router";
-import {roleLabels, verificationLabels} from "../labels/labels.ts";
+import {roleLabels, vatCheckLabels, verificationLabels} from "../labels/labels.ts";
+import type {VatCheckStatus} from "../types/VatCheckStatus.ts";
+import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../labels/RegisterLinks.ts";
 
 export default function ApplicationPage() {
 
@@ -10,8 +12,16 @@ export default function ApplicationPage() {
     const [errorMessage, setErrorMessage] = useState("")
     const [toReject, setToReject] = useState<Application | null>(null);
 
+    const [toCheck, setToCheck] = useState<Application | null>(null);
+    const [vatStatus, setVatStatus] = useState<VatCheckStatus | null>(null);
+    const [newCode, setNewCode] = useState<string | null>(null);
+
     useEffect(() => {
 
+        loadApplications();
+    }, []);
+
+    function loadApplications() {
         axios.get('/api/admin/applications')
             .then(response => {
                 setApplications(response.data);
@@ -21,19 +31,6 @@ export default function ApplicationPage() {
                     setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden");
                 }
             })
-    }, []);
-
-    function handleApprove(id: string) {
-        setErrorMessage("");
-        axios.put(`/api/admin/applications/${id}/approve`)
-            .then(() => {
-                setApplications(applications.filter(application => application.id !== id));
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Freigeben");
-                }
-            });
     }
 
     function handleReject(application: Application) {
@@ -51,12 +48,48 @@ export default function ApplicationPage() {
                 }
                 setToReject(null);
             });
+    }
 
+    function handleVatCheck(application: Application) {
+        setVatStatus(null);
+        axios.get(`/api/admin/applications/${application.id}/vat-check`)
+            .then(response => setVatStatus(response.data.status))
+            .catch(() => setVatStatus("UNAVAILABLE"));
+    }
+
+    function handleCreateCode(application: Application) {
+        setErrorMessage("");
+        axios.post(`/api/admin/applications/${application.id}/activation-code`)
+            .then(response => {
+                setNewCode(response.data.activationCode);
+                setToCheck(null);
+                setVatStatus(null);
+                loadApplications();
+            })
+            .catch(error => {
+                if (axios.isAxiosError(error)) {
+                    setErrorMessage(error.response?.data?.detail ?? "Code konnte nicht erzeugt werden");
+                }
+                setToCheck(null);
+            });
+    }
+
+    function codeState(application: Application): string {
+        if (application.activationAttempts >= 5) {
+            return "5 Fehlversuche";
+        }
+        if (!application.activationCodeExpiresAt) {
+            return "Kein Code";
+        }
+        const expiresAt = new Date(application.activationCodeExpiresAt);
+        if (expiresAt < new Date()) {
+            return "Code abgelaufen";
+        }
+        return `Gültig bis ${expiresAt.toLocaleDateString('de-DE')}`;
     }
 
     return (
         <>
-
             <h1> Offene Anträge</h1>
             {errorMessage && <p>{errorMessage}</p>}
 
@@ -75,6 +108,7 @@ export default function ApplicationPage() {
                         <th>USt-IdNr.</th>
                         <th>Handelsregister</th>
                         <th>EAR-Nummer</th>
+                        <th>Aktivierungscode</th>
                         <th>Aktion</th>
                     </tr>
                     </thead>
@@ -90,13 +124,16 @@ export default function ApplicationPage() {
                             <td>{application.vatId}</td>
                             <td>{application.commercialRegisterNumber}, {application.registerCourt}</td>
                             <td>{application.earNumber ?? "–"}</td>
+                            <td>{codeState(application)}</td>
                             <td>
-                                <button onClick={() => handleApprove(application.id)}>Freigeben</button>
+                                <button onClick={() => setToCheck(application)}>Prüfen</button>
                                 <button onClick={() => {
                                     setErrorMessage("");
                                     setToReject(application);
                                 }}>Ablehnen
                                 </button>
+
+
                             </td>
                         </tr>
                     ))}
@@ -108,11 +145,62 @@ export default function ApplicationPage() {
             {
                 toReject && (
                     <dialog open>
-                        <p>Antrag von {toReject.username} wirklich ablehnen?</p>
+                        <p>Antrag von {toReject.username} ablehnen? Das Konto wird dabei gelöscht,
+                            Benutzername und E-Mail werden wieder frei.</p>
                         <button onClick={() => setToReject(null)}>Abbrechen</button>
                         <button onClick={() => handleReject(toReject)}>Ablehnen</button>
                     </dialog>
                 )}
+
+            {toCheck && (
+                <dialog open>
+                    <h2>Antrag prüfen: {toCheck.company}</h2>
+
+                    <p>
+                        USt-IdNr.: {toCheck.vatId}{" "}
+                        <button onClick={() => handleVatCheck(toCheck)}>Bei VIES prüfen</button>
+                        {" "}
+                        {vatStatus && vatCheckLabels[vatStatus]}{" "}
+                        <a href={VIES_URL} target="_blank" rel="noopener noreferrer">VIES öffnen</a>
+                    </p>
+
+                    <p>
+                        Handelsregister: {toCheck.commercialRegisterNumber}, {toCheck.registerCourt}{" "}
+                        <a href={HANDELSREGISTER_URL} target="_blank" rel="noopener noreferrer">Handelsregister
+                            öffnen</a>
+                    </p>
+                    <p>Unter „Normale Suche“ suchen und die Geschäftsanschrift für den Brief übernehmen.</p>
+
+                    {toCheck.role === 'MANUFACTURER' && (
+                        <>
+                            <p>
+                                EAR-Nummer: {toCheck.earNumber}{" "}
+                                <a href={EAR_URL} target="_blank" rel="noopener noreferrer">EAR-Verzeichnis öffnen</a>
+                            </p>
+                            <p>Im Verzeichnis der Batteriehersteller nach der Nummer oder dem Firmennamen suchen.</p>
+                        </>
+                    )}
+
+                    <button disabled={toCheck.activationAttempts >= 5}
+                            onClick={() => handleCreateCode(toCheck)}>
+                        Code erzeugen
+                    </button>
+                    <button onClick={() => {
+                        setToCheck(null);
+                        setVatStatus(null);
+                    }}>
+                        Schließen
+                    </button>
+                </dialog>
+            )}
+
+            {newCode && (
+                <dialog open>
+                    <p>Aktivierungscode: <strong>{newCode}</strong></p>
+                    <p>Nur jetzt sichtbar – bitte in den Brief übernehmen.</p>
+                    <button onClick={() => setNewCode(null)}>Schließen</button>
+                </dialog>
+            )}
 
             <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>

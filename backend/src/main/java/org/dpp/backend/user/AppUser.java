@@ -26,6 +26,10 @@ public record AppUser(
         String vatId,
         String commercialRegisterNumber,
         String registerCourt,
-        String earNumber
+        String earNumber,
+        String activationCode,
+        Integer activationAttempts,
+        Instant activationCodeExpiresAt
 ) {
+    public static final int MAX_ACTIVATION_ATTEMPTS = 5;
 }

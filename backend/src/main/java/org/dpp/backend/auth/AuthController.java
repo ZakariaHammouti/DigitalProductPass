@@ -90,5 +90,10 @@ public class AuthController {
     public void register(@RequestBody @Valid RegisterRequestDto registerRequestDto) {
         authService.register(registerRequestDto);
     }
+
+    @PostMapping("/activate")
+    public void activate(@RequestBody @Valid ActivateCodeRequestDto activateCodeRequestDto) {
+        authService.activate(activateCodeRequestDto);
+    }
 }
 

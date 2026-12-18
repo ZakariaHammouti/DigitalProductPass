@@ -16,6 +16,8 @@ public record ApplicationResponseDto(
         String vatId,
         String commercialRegisterNumber,
         String registerCourt,
-        String earNumber
+        String earNumber,
+        Instant activationCodeExpiresAt,
+        int activationAttempts
 ) {
 }
