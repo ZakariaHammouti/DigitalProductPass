@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -73,7 +74,7 @@ class RecyclerPassportControllerTest {
     void reportWaste_returns200_andSetsWaste_whenRecycler() throws Exception {
         when(passportRepository.findById("p1")).thenReturn(Optional.of(publishedPassport(PassportStatus.ORIGINAL)));
 
-        mockMvc.perform(post("/api/recycler/passports/p1/waste")
+        mockMvc.perform(post("/api/recycler/passports/p1/waste").with(csrf())
                         .with(user("recycler").roles("RECYCLER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WASTE"))
@@ -87,7 +88,7 @@ class RecyclerPassportControllerTest {
     void reportWaste_returns409_whenAlreadyWaste() throws Exception {
         when(passportRepository.findById("p1")).thenReturn(Optional.of(publishedPassport(PassportStatus.WASTE)));
 
-        mockMvc.perform(post("/api/recycler/passports/p1/waste")
+        mockMvc.perform(post("/api/recycler/passports/p1/waste").with(csrf())
                         .with(user("recycler").roles("RECYCLER")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Statuswechsel nicht möglich"));
@@ -99,14 +100,14 @@ class RecyclerPassportControllerTest {
     void reportWaste_returns404_whenPassportDoesNotExist() throws Exception {
         when(passportRepository.findById("unknown")).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/api/recycler/passports/unknown/waste")
+        mockMvc.perform(post("/api/recycler/passports/unknown/waste").with(csrf())
                         .with(user("recycler").roles("RECYCLER")))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void reportWaste_returns403_whenManufacturer() throws Exception {
-        mockMvc.perform(post("/api/recycler/passports/p1/waste")
+        mockMvc.perform(post("/api/recycler/passports/p1/waste").with(csrf())
                         .with(user("maker").roles("MANUFACTURER")))
                 .andExpect(status().isForbidden());
 
@@ -115,7 +116,7 @@ class RecyclerPassportControllerTest {
 
     @Test
     void reportWaste_returns403_whenAuthority() throws Exception {
-        mockMvc.perform(post("/api/recycler/passports/p1/waste")
+        mockMvc.perform(post("/api/recycler/passports/p1/waste").with(csrf())
                         .with(user("authority").roles("AUTHORITY")))
                 .andExpect(status().isForbidden());
 
@@ -124,7 +125,7 @@ class RecyclerPassportControllerTest {
 
     @Test
     void reportWaste_returns401_whenNotLoggedIn() throws Exception {
-        mockMvc.perform(post("/api/recycler/passports/p1/waste"))
+        mockMvc.perform(post("/api/recycler/passports/p1/waste").with(csrf()))
                 .andExpect(status().isUnauthorized());
     }
 }

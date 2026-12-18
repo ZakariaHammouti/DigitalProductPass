@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import java.util.List;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.mockito.ArgumentMatchers.any;
@@ -70,7 +71,7 @@ class ProductModelControllerTest {
 
     @Test
     void createModel_returns201_whenManufacturer() throws Exception {
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_MODEL))
@@ -81,7 +82,7 @@ class ProductModelControllerTest {
 
     @Test
     void createModel_returns400_whenNameIsEmpty() throws Exception {
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -100,7 +101,7 @@ class ProductModelControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"RECYCLER", "AUTHORITY", "ADMIN"})
     void createModel_returns403_whenNotManufacturer(String role) throws Exception {
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .with(user("testuser").roles(role))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_MODEL))
@@ -112,7 +113,7 @@ class ProductModelControllerTest {
 
     @Test
     void createModel_returns401_whenNotLoggedIn() throws Exception {
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_MODEL))
                 .andExpect(status().isUnauthorized())
@@ -121,7 +122,7 @@ class ProductModelControllerTest {
 
     @Test
     void createModel_returns400_whenFieldValueHasWrongType() throws Exception {
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -215,7 +216,7 @@ class ProductModelControllerTest {
     void updateModel_returns200_whenModelBelongsToManufacturer() throws Exception {
         when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
 
-        mockMvc.perform(put("/api/models/m1")
+        mockMvc.perform(put("/api/models/m1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -228,7 +229,7 @@ class ProductModelControllerTest {
     void updateModel_returns404_whenModelBelongsToOtherManufacturer() throws Exception {
         when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
 
-        mockMvc.perform(put("/api/models/m2")
+        mockMvc.perform(put("/api/models/m2").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -239,7 +240,7 @@ class ProductModelControllerTest {
 
     @Test
     void updateModel_returns400_whenNameIsEmpty() throws Exception {
-        mockMvc.perform(put("/api/models/m1")
+        mockMvc.perform(put("/api/models/m1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -251,7 +252,7 @@ class ProductModelControllerTest {
 
     @Test
     void updateModel_returns403_whenRecycler() throws Exception {
-        mockMvc.perform(put("/api/models/m1")
+        mockMvc.perform(put("/api/models/m1").with(csrf())
                         .with(user("testuser").roles("RECYCLER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -263,7 +264,7 @@ class ProductModelControllerTest {
         when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(
                 ownModel().toBuilder().locked(true).build()));
 
-        mockMvc.perform(put("/api/models/m1")
+        mockMvc.perform(put("/api/models/m1").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE))
@@ -289,7 +290,7 @@ class ProductModelControllerTest {
     void createModel_returns409_whenNameExistsForManufacturer() throws Exception {
         when(productModelRepository.existsByManufacturerIdAndName("u1", "PowerCell X1")).thenReturn(true);
 
-        mockMvc.perform(post("/api/models")
+        mockMvc.perform(post("/api/models").with(csrf())
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_MODEL))

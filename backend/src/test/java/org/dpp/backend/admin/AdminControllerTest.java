@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
@@ -116,7 +117,7 @@ class AdminControllerTest {
                 .accountStatus(AccountStatus.PENDING).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(pending));
 
-        mockMvc.perform(put("/api/admin/applications/1/approve")
+        mockMvc.perform(put("/api/admin/applications/1/approve").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
@@ -129,7 +130,7 @@ class AdminControllerTest {
                 .accountStatus(AccountStatus.PENDING).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(pending));
 
-        mockMvc.perform(put("/api/admin/applications/1/reject")
+        mockMvc.perform(put("/api/admin/applications/1/reject").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
@@ -140,7 +141,7 @@ class AdminControllerTest {
     void approve_returns404_whenIdUnknown() throws Exception {
         when(userRepository.findById("x")).thenReturn(Optional.empty());
 
-        mockMvc.perform(put("/api/admin/applications/x/approve")
+        mockMvc.perform(put("/api/admin/applications/x/approve").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Benutzer nicht gefunden"));
@@ -185,7 +186,7 @@ class AdminControllerTest {
                 .accountStatus(AccountStatus.ACTIVE).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(active));
 
-        mockMvc.perform(put("/api/admin/users/1/lock")
+        mockMvc.perform(put("/api/admin/users/1/lock").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
@@ -198,7 +199,7 @@ class AdminControllerTest {
                 .accountStatus(AccountStatus.LOCKED).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(locked));
 
-        mockMvc.perform(put("/api/admin/users/1/unlock")
+        mockMvc.perform(put("/api/admin/users/1/unlock").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
@@ -210,7 +211,7 @@ class AdminControllerTest {
         AppUser pending = AppUser.builder().id("1").accountStatus(AccountStatus.PENDING).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(pending));
 
-        mockMvc.perform(put("/api/admin/users/1/lock")
+        mockMvc.perform(put("/api/admin/users/1/lock").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Statuswechsel nicht möglich"));
@@ -222,7 +223,7 @@ class AdminControllerTest {
                 .role(Role.ADMIN).accountStatus(AccountStatus.ACTIVE).build();
         when(userRepository.findById("1")).thenReturn(Optional.of(admin));
 
-        mockMvc.perform(put("/api/admin/users/1/lock")
+        mockMvc.perform(put("/api/admin/users/1/lock").with(csrf())
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Ein Admin kann nicht gesperrt werden"));
@@ -230,7 +231,7 @@ class AdminControllerTest {
 
     @Test
     void createAuthority_returns201AndSavesAuthority_whenAdmin() throws Exception {
-        mockMvc.perform(post("/api/admin/authorities")
+        mockMvc.perform(post("/api/admin/authorities").with(csrf())
                         .with(user("admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -247,7 +248,7 @@ class AdminControllerTest {
 
     @Test
     void createAuthority_returns400_whenPasswordTooWeak() throws Exception {
-        mockMvc.perform(post("/api/admin/authorities")
+        mockMvc.perform(post("/api/admin/authorities").with(csrf())
                         .with(user("admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -264,7 +265,7 @@ class AdminControllerTest {
     void createAuthority_returns409_whenUsernameTaken() throws Exception {
         when(userRepository.existsByUsername("kba")).thenReturn(true);
 
-        mockMvc.perform(post("/api/admin/authorities")
+        mockMvc.perform(post("/api/admin/authorities").with(csrf())
                         .with(user("admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -279,7 +280,7 @@ class AdminControllerTest {
 
     @Test
     void createAuthority_returns403_whenNotAdmin() throws Exception {
-        mockMvc.perform(post("/api/admin/authorities")
+        mockMvc.perform(post("/api/admin/authorities").with(csrf())
                         .with(user("testuser").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
