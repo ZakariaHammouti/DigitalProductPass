@@ -1,5 +1,6 @@
 package org.dpp.backend.auth;
 
+import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
@@ -111,6 +112,22 @@ public class AuthService {
                 .verificationStatus(VerificationStatus.VERIFIED)
                 .activationCode(null)
                 .activationCodeExpiresAt(null)
+                .build());
+    }
+
+    public void changePassword(String username, ChangePasswordRequestDto dto) {
+        AppUser user = userRepository.findByUsername(username).
+                orElseThrow(UserNotFoundException::new);
+
+        if (!passwordEncoder.matches(dto.currentPassword(), user.password())) {
+            throw new WrongPasswordException();
+        }
+
+        if (passwordEncoder.matches(dto.newPassword(), user.password())) {
+            throw new SamePasswordException();
+        }
+        userRepository.save(user.toBuilder()
+                .password(passwordEncoder.encode(dto.newPassword()))
                 .build());
     }
 }

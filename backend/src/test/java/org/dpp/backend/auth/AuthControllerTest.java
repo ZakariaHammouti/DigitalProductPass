@@ -31,8 +31,7 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -802,5 +801,84 @@ class AuthControllerTest {
         login("geheim123")
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.pending").value(true));
+    }
+
+    private ResultActions changePassword(MockHttpSession session, String currentPassword, String newPassword) throws Exception {
+        return mockMvc.perform(put("/api/auth/password").with(csrf()).session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"currentPassword": "%s", "newPassword": "%s"}
+                        """.formatted(currentPassword, newPassword)));
+    }
+
+    @Test
+    void changePassword_returns200AndSavesNewHash_whenLoggedIn() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "NeuesPw1!")
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(passwordEncoder.matches("NeuesPw1!", captor.getValue().password())).isTrue();
+    }
+
+    @Test
+    void changePassword_returns400_whenCurrentPasswordWrong() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "falsch", "NeuesPw1!")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Aktuelles Passwort ist falsch"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_returns400_whenFieldsBlank() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "", "")
+                .andExpect(status().isBadRequest());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(put("/api/auth/password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "geheim123", "newPassword": "neu456"}
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void changePassword_returns403_withoutCsrfToken() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+
+        mockMvc.perform(put("/api/auth/password").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "geheim123", "newPassword": "neu456"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void changePassword_returns400_whenNewPasswordTooWeak() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "einfach")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword[0]").value(
+                        "Passwort braucht mindestens 8 Zeichen, einen Groß- und einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen"));
+
+        verify(userRepository, never()).save(any());
     }
 }

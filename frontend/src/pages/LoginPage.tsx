@@ -63,7 +63,7 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
                 <p style={{color: 'red'}}>{errorMessage}</p>
             }
 
-            <form className={"add-restaurant-form"} onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit}>
                 <label>Benutzername:
                     <input value={userName} onChange={event => setUserName(event.target.value)}/>
                 </label>

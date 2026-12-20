@@ -304,4 +304,58 @@ class AuthServiceTest {
 
         verify(userRepository, never()).save(any());
     }
+
+    private AppUser activeUser() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .password("PW_HASH")
+                .accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.VERIFIED)
+                .build();
+    }
+
+    @Test
+    void changePassword_savesNewHashedPassword_whenCurrentPasswordCorrect() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("neu456", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("neu456")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "neu456"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().password()).isEqualTo("NEW_HASH");
+    }
+
+    @Test
+    void changePassword_throwsWrongPasswordException_whenCurrentPasswordWrong() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("falsch", "PW_HASH")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("falsch", "neu456")))
+                .isInstanceOf(WrongPasswordException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_throwsSamePasswordException_whenNewEqualsOld() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "alt123")))
+                .isInstanceOf(SamePasswordException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_throwsUserNotFoundException_whenUserUnknown() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "neu456")))
+                .isInstanceOf(UserNotFoundException.class);
+    }
 }

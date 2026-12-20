@@ -95,5 +95,11 @@ public class AuthController {
     public void activate(@RequestBody @Valid ActivateCodeRequestDto activateCodeRequestDto) {
         authService.activate(activateCodeRequestDto);
     }
+
+    @PutMapping("/password")
+    public void changePassword(Authentication authentication,
+                               @RequestBody @Valid ChangePasswordRequestDto dto) {
+        authService.changePassword(authentication.getName(), dto);
+    }
 }
 
