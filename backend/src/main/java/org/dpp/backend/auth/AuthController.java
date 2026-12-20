@@ -82,7 +82,8 @@ public class AuthController {
 
         return new CurrentUserResponseDto(appUser.username(), appUser.role(),
                 appUser.email(), appUser.company(),
-                appUser.accountStatus(), appUser.verificationStatus());
+                appUser.accountStatus(), appUser.verificationStatus(),
+                Boolean.TRUE.equals(appUser.mustChangePassword()));
     }
 
     @PostMapping("/register")

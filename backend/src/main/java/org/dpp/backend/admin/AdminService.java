@@ -126,6 +126,7 @@ public class AdminService {
                 .company(authorityRequestDto.company())
                 .verificationStatus(VerificationStatus.VERIFIED)
                 .createdAt(Instant.now())
+                .mustChangePassword(true)
                 .build();
 
         userRepository.save(user);

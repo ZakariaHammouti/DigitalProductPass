@@ -3,7 +3,7 @@ import AdminPage from './pages/AdminPage.tsx'
 import ManufacturerPage from './pages/ManufacturerPage.tsx'
 import RecyclerPage from './pages/RecyclerPage.tsx'
 import AuthorityPage from './pages/AuthorityPage.tsx'
-import {Routes, Route, Navigate, Link} from "react-router";
+import {Routes, Route, Navigate, Link, useLocation} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AppUser} from "./types/AppUser.ts";
@@ -22,6 +22,7 @@ import PassportEditPage from "./pages/PassportEditPage.tsx";
 import PassportViewPage from "./pages/PassportViewPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import {roleLabels} from "./labels/labels.ts";
+import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -40,6 +41,7 @@ function startPageFor(role: string) {
 
 export default function App() {
 
+    const location = useLocation()
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
     const [logoutError, setLogoutError] = useState("")
 
@@ -95,15 +97,26 @@ export default function App() {
                 setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen."))
     }
 
-    if (appUser === undefined) return <p>Lade...</p>
+    if (appUser === undefined) {
+        return <p>Lade...</p>
+    }
+
+    if (appUser?.mustChangePassword &&
+        location.pathname !== "/change-password") {
+        return <Navigate to="/change-password" replace/>
+    }
 
     return (
         <>
             {appUser
                 ? <>
-                    <Link to={startPageFor(appUser.role)}>Startseite</Link>
-                    <Link to="/profil">Mein Profil</Link>
-                    <Link to="/about">Über den Batteriepass</Link>
+                    {!appUser.mustChangePassword &&
+                        <>
+                            <Link to={startPageFor(appUser.role)}>Startseite</Link>
+                            <Link to="/profil">Mein Profil</Link>
+                            <Link to="/about">Über den Batteriepass</Link>
+                        </>
+                    }
                     <button onClick={handleLogOut}>Abmelden</button>
                     <p>Angemeldet als {appUser.username} ({roleLabels[appUser.role]})</p>
                     {appUser.company && <p>{appUser.company}</p>}
@@ -207,6 +220,11 @@ export default function App() {
                                           appUser ? <ProfilPage appUser={appUser}/> :
                                               <Navigate to="/" replace/>
                                       }/>
+                <Route path="/change-password" element={
+                                                   appUser && appUser.role !== 'ADMIN'
+                                                       ? <ChangePasswordPage appUser={appUser} setAppUser={setAppUser}/>
+                                                       : <Navigate to="/" replace/>
+                                               }/>
             </Routes>
         </>
     )

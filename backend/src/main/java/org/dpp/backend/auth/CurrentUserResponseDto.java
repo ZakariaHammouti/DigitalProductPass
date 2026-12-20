@@ -10,6 +10,7 @@ public record CurrentUserResponseDto(
         String email,
         String company,
         AccountStatus accountStatus,
-        VerificationStatus verificationStatus
+        VerificationStatus verificationStatus,
+        boolean mustChangePassword
 ) {
 }

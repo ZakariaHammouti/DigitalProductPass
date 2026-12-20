@@ -913,4 +913,71 @@ class AuthControllerTest {
 
         verify(userRepository, never()).save(any());
     }
+
+    private MockHttpSession loginAsAuthorityWithStartPassword() throws Exception {
+        AppUser authority = AppUser.builder()
+                .id("3")
+                .username("behoerde")
+                .password(passwordEncoder.encode("Start123!"))
+                .role(Role.AUTHORITY)
+                .accountStatus(AccountStatus.ACTIVE)
+                .mustChangePassword(true)
+                .build();
+        when(userRepository.findByUsername("behoerde")).thenReturn(Optional.of(authority));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "behoerde", "password": "Start123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true))
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession();
+    }
+
+    @Test
+    void login_returnsMustChangePasswordTrue_whenAuthorityHasStartPassword() throws Exception {
+        loginAsAuthorityWithStartPassword();
+    }
+
+    @Test
+    void me_returnsMustChangePasswordFalse_whenFlagNotSet() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(false));
+    }
+
+    @Test
+    void me_returns200_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+    }
+
+    @Test
+    void changePassword_returns200_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+        clearInvocations(userRepository);
+
+        changePassword(session, "Start123!", "NeuesPw1!")
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void otherApiRequest_returns403_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+
+        mockMvc.perform(get("/api/view/passports/123").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Bitte zuerst das Passwort ändern"));
+    }
 }

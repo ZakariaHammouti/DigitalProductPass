@@ -370,4 +370,35 @@ class AuthServiceTest {
         verify(passwordEncoder, never()).matches(any(), any());
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    void changePassword_clearsMustChangePassword() {
+        AppUser authority = activeUser().toBuilder().role(Role.AUTHORITY).mustChangePassword(true).build();
+
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(authority));
+        when(passwordEncoder.matches("Start123!", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("NeuesPw1!", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("Start123!", "NeuesPw1!"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void changePassword_keepsMustChangePasswordNull_whenNotAuthority() {
+        AppUser manufacturer = activeUser().toBuilder().role(Role.MANUFACTURER).build();
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(manufacturer));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("NeuesPw1!", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "NeuesPw1!"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isNull();
+    }
 }

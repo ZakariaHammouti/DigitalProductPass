@@ -293,6 +293,7 @@ public class AdminServiceTest {
         assertThat(saved.accountStatus()).isEqualTo(AccountStatus.ACTIVE);
         assertThat(saved.verificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
         assertThat(saved.id()).isNotNull();
+        assertThat(saved.mustChangePassword()).isTrue();
         assertThat(saved.createdAt()).isNotNull();
     }
 

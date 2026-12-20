@@ -130,8 +130,14 @@ public class AuthService {
         if (passwordEncoder.matches(dto.newPassword(), user.password())) {
             throw new SamePasswordException();
         }
-        userRepository.save(user.toBuilder()
-                .password(passwordEncoder.encode(dto.newPassword()))
-                .build());
+        
+        AppUser.AppUserBuilder builder = user.toBuilder()
+                .password(passwordEncoder.encode(dto.newPassword()));
+
+        if (user.role() == Role.AUTHORITY) {
+            builder.mustChangePassword(false);
+        }
+
+        userRepository.save(builder.build());
     }
 }
