@@ -119,6 +119,10 @@ public class AuthService {
         AppUser user = userRepository.findByUsername(username).
                 orElseThrow(UserNotFoundException::new);
 
+        if (user.role() == Role.ADMIN) {
+            throw new AdminPasswordChangeNotAllowedException();
+        }
+
         if (!passwordEncoder.matches(dto.currentPassword(), user.password())) {
             throw new WrongPasswordException();
         }

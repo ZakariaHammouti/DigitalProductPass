@@ -813,7 +813,7 @@ class AuthControllerTest {
 
     @Test
     void changePassword_returns200AndSavesNewHash_whenLoggedIn() throws Exception {
-        MockHttpSession session = loginAsAdmin();
+        MockHttpSession session = loginAsManufacturer();
         clearInvocations(userRepository);
 
         changePassword(session, "geheim123", "NeuesPw1!")
@@ -826,7 +826,7 @@ class AuthControllerTest {
 
     @Test
     void changePassword_returns400_whenCurrentPasswordWrong() throws Exception {
-        MockHttpSession session = loginAsAdmin();
+        MockHttpSession session = loginAsManufacturer();
         clearInvocations(userRepository);
 
         changePassword(session, "falsch", "NeuesPw1!")
@@ -838,7 +838,7 @@ class AuthControllerTest {
 
     @Test
     void changePassword_returns400_whenFieldsBlank() throws Exception {
-        MockHttpSession session = loginAsAdmin();
+        MockHttpSession session = loginAsManufacturer();
         clearInvocations(userRepository);
 
         changePassword(session, "", "")
@@ -859,7 +859,7 @@ class AuthControllerTest {
 
     @Test
     void changePassword_returns403_withoutCsrfToken() throws Exception {
-        MockHttpSession session = loginAsAdmin();
+        MockHttpSession session = loginAsManufacturer();
 
         mockMvc.perform(put("/api/auth/password").session(session)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -871,13 +871,45 @@ class AuthControllerTest {
 
     @Test
     void changePassword_returns400_whenNewPasswordTooWeak() throws Exception {
-        MockHttpSession session = loginAsAdmin();
+        MockHttpSession session = loginAsManufacturer();
         clearInvocations(userRepository);
 
         changePassword(session, "geheim123", "einfach")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.newPassword[0]").value(
                         "Passwort braucht mindestens 8 Zeichen, einen Groß- und einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    private MockHttpSession loginAsManufacturer() throws Exception {
+        AppUser manufacturer = AppUser.builder()
+                .id("2")
+                .username("hersteller")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("hersteller")).thenReturn(Optional.of(manufacturer));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "hersteller", "password": "geheim123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession();
+    }
+
+    @Test
+    void changePassword_returns403_whenAdmin() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "NeuesPw1!")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Das Admin-Passwort wird über die Umgebungsvariable verwaltet"));
 
         verify(userRepository, never()).save(any());
     }

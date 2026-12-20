@@ -358,4 +358,16 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "neu456")))
                 .isInstanceOf(UserNotFoundException.class);
     }
+
+    @Test
+    void changePassword_throwsAdminPasswordChangeNotAllowedException_whenAdmin() {
+        AppUser admin = activeUser().toBuilder().role(Role.ADMIN).build();
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "NeuesPw1!")))
+                .isInstanceOf(AdminPasswordChangeNotAllowedException.class);
+
+        verify(passwordEncoder, never()).matches(any(), any());
+        verify(userRepository, never()).save(any());
+    }
 }

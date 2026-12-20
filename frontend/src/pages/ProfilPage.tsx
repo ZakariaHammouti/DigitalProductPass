@@ -67,31 +67,36 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
             <p>Kontostatus: {accountStatusLabels[appUser.accountStatus]}</p>
             <p>Verifizierung: {verificationLabels[appUser.verificationStatus]}</p>
 
-            <h2>Passwort ändern</h2>
-            <form onSubmit={handleSubmit}>
-                <label>Aktuelles Passwort:
-                    <input value={currentPassword} onChange={event => setCurrentPassword(event.target.value)}
-                           type="password"/>
-                </label>
-                {fieldErrors.currentPassword && <p style={{color: 'red'}}>{fieldErrors.currentPassword.join(" ")}</p>}
-                <label>Neues Passwort:
-                    <input value={newPassword} onChange={event => setNewPassword(event.target.value)}
-                           type="password"/>
-                </label>
-                {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
-                <label>Neues Passwort wiederholen:
-                    <input value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)}
-                           type="password"/>
-                </label>
-                {errorMessage &&
-                    <p style={{color: 'red'}}>{errorMessage}</p>
-                }
+            {appUser.role !== "ADMIN" &&
+                <>
+                    <h2>Passwort ändern</h2>
+                    <form onSubmit={handleSubmit}>
+                        <label>Aktuelles Passwort:
+                            <input value={currentPassword} onChange={event => setCurrentPassword(event.target.value)}
+                                   type="password"/>
+                        </label>
+                        {fieldErrors.currentPassword &&
+                            <p style={{color: 'red'}}>{fieldErrors.currentPassword.join(" ")}</p>}
+                        <label>Neues Passwort:
+                            <input value={newPassword} onChange={event => setNewPassword(event.target.value)}
+                                   type="password"/>
+                        </label>
+                        {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
+                        <label>Neues Passwort wiederholen:
+                            <input value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)}
+                                   type="password"/>
+                        </label>
+                        {errorMessage &&
+                            <p style={{color: 'red'}}>{errorMessage}</p>
+                        }
 
-                {successMessage &&
-                    <p style={{color: 'blue'}}>{successMessage}</p>
-                }
-                <button type="submit">Passwort ändern</button>
-            </form>
+                        {successMessage &&
+                            <p style={{color: 'blue'}}>{successMessage}</p>
+                        }
+                        <button type="submit">Passwort ändern</button>
+                    </form>
+                </>
+            }
         </>
     )
 }
