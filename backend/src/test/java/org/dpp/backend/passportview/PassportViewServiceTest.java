@@ -6,6 +6,8 @@ import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.Visibility;
+import org.dpp.backend.user.AppUser;
+import org.dpp.backend.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +24,9 @@ class PassportViewServiceTest {
 
     private final PassportRepository passportRepository = mock(PassportRepository.class);
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
+    private final UserRepository userRepository = mock(UserRepository.class);
     private final PassportViewService passportViewService = new PassportViewService(
-            productModelRepository, passportRepository, new TemplateService());
+            productModelRepository, passportRepository, new TemplateService(), userRepository);
 
     private Passport publishedPassport;
 
@@ -43,6 +46,7 @@ class PassportViewServiceTest {
         publishedPassport = Passport.builder()
                 .id("p1")
                 .modelId("m1")
+                .manufacturerId("u1")
                 .serialNumber("SN-001")
                 .published(true)
                 .data(Map.of(
@@ -112,5 +116,24 @@ class PassportViewServiceTest {
 
         assertThatThrownBy(() -> passportViewService.getPassportView("unknown", Visibility.PUBLIC))
                 .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    @Test
+    void getPassportView_showsManufacturerCompany() {
+        when(userRepository.findById("u1"))
+                .thenReturn(Optional.of(AppUser.builder().id("u1").company("Varta AG").build()));
+
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.manufacturerCompany()).isEqualTo("Varta AG");
+    }
+
+    @Test
+    void getPassportView_manufacturerCompanyIsNull_whenManufacturerDeleted() {
+        when(userRepository.findById("u1")).thenReturn(Optional.empty());
+
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.manufacturerCompany()).isNull();
     }
 }
