@@ -7,6 +7,7 @@ function AdminPage() {
             <Link to="/admin/applications">Offene Anträge</Link>
             <Link to="/admin/authorities">Behörden</Link>
             <Link to="/admin/users">Benutzer</Link>
+            <Link to="/admin/actions">Protokoll</Link>
         </>
     )
 }

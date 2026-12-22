@@ -1,5 +1,6 @@
 package org.dpp.backend.admin;
 
+import org.dpp.backend.adminlogs.AdminActionService;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
@@ -20,14 +21,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import org.dpp.backend.adminlogs.AdminActionType;
+import org.mockito.InOrder;
+
 
 public class AdminServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final ViesClient viesClient = mock(ViesClient.class);
+    private final AdminActionService adminActionService = mock(AdminActionService.class);
     private final AdminService adminService = new AdminService(userRepository, passwordEncoder,
-            viesClient);
+            viesClient, adminActionService);
 
     @Test
     void getPendingApplications_returnsPendingUsersAsDto() {
@@ -339,5 +344,81 @@ public class AdminServiceTest {
                 .isInstanceOf(UserNotFoundException.class);
 
         verify(viesClient, never()).check(any());
+    }
+
+    @Test
+    void reject_recordsActionAfterDelete() {
+        AppUser pending = AppUser.builder().id("1").accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        adminService.reject("1");
+
+        InOrder order = inOrder(userRepository, adminActionService);
+        order.verify(userRepository).delete(pending);
+        order.verify(adminActionService).recordAction(AdminActionType.REJECT, pending);
+    }
+
+    @Test
+    void lockUser_recordsAction() {
+        AppUser active = AppUser.builder().id("1").accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(active));
+
+        adminService.lockUser("1");
+
+        verify(adminActionService).recordAction(AdminActionType.LOCK_USER, active);
+    }
+
+    @Test
+    void unlockUser_recordsAction() {
+        AppUser locked = AppUser.builder().id("1").accountStatus(AccountStatus.LOCKED).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(locked));
+
+        adminService.unlockUser("1");
+
+        verify(adminActionService).recordAction(AdminActionType.UNLOCK_USER, locked);
+    }
+
+    @Test
+    void createActivationCode_recordsAction() {
+        AppUser pending = AppUser.builder().id("1").accountStatus(AccountStatus.PENDING).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(pending));
+
+        adminService.createActivationCode("1");
+
+        verify(adminActionService).recordAction(AdminActionType.CREATE_ACTIVATION_CODE, pending);
+    }
+
+    @Test
+    void createAuthority_recordsActionWithNewAccount() {
+        adminService.createAuthority(new CreateAuthorityRequestDto(
+                "kba", "kba@behoerde.de", "Start123!", "Kraftfahrt-Bundesamt"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(adminActionService).recordAction(eq(AdminActionType.CREATE_AUTHORITY), captor.capture());
+        assertThat(captor.getValue().username()).isEqualTo("kba");
+    }
+
+    @Test
+    void lockUser_recordsNothing_whenUserIsAdmin() {
+        AppUser admin = AppUser.builder().id("1").role(Role.ADMIN)
+                .accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> adminService.lockUser("1"))
+                .isInstanceOf(AdminNotLockableException.class);
+
+        verifyNoInteractions(adminActionService);
+    }
+
+    @Test
+    void lockUser_recordsNothing_whenSaveFails() {
+        AppUser active = AppUser.builder().id("1").accountStatus(AccountStatus.ACTIVE).build();
+        when(userRepository.findById("1")).thenReturn(Optional.of(active));
+        when(userRepository.save(any())).thenThrow(new RuntimeException("DB nicht erreichbar"));
+
+        assertThatThrownBy(() -> adminService.lockUser("1"))
+                .isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(adminActionService);
     }
 }

@@ -118,7 +118,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                         <button onClick={() => handleLock(toLock)}>Sperren</button>
                     </dialog>
                 )}
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
+            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
     )
 }

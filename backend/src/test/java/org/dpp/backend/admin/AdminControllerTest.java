@@ -1,5 +1,6 @@
 package org.dpp.backend.admin;
 
+import org.dpp.backend.adminlogs.AdminActionRepository;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
@@ -48,6 +49,9 @@ class AdminControllerTest {
 
     @MockitoBean
     private UserRepository userRepository;
+
+    @MockitoBean
+    private AdminActionRepository adminActionRepository;
 
     @BeforeEach
     void usersExistAndAreActive() {

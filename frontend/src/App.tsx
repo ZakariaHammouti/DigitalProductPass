@@ -23,6 +23,7 @@ import PassportViewPage from "./pages/PassportViewPage.tsx";
 import AboutPage from "./pages/AboutPage.tsx";
 import {roleLabels} from "./labels/labels.ts";
 import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
+import AdminActionPage from "./pages/AdminActionPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -168,6 +169,11 @@ export default function App() {
                                                      appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
                                                          <Navigate to="/" replace/>
                                                  }/>
+
+                <Route path="/admin/actions" element={
+                                                 appUser?.role === 'ADMIN' ? <AdminActionPage/> :
+                                                     <Navigate to="/" replace/>
+                                             }/>
 
                 <Route path="/manufacturer" element={
                                                 appUser?.role === 'MANUFACTURER' ?
