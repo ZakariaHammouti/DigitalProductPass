@@ -91,7 +91,10 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                             <td>{userResponse.company ?? "-"}</td>
                             <td>{userResponse.email ?? "-"}</td>
                             <td>{accountStatusLabels[userResponse.accountStatus]}</td>
-                            {userResponse.lastLoginAt ? new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
+
+                            <td>{userResponse.lastLoginAt ?
+                                new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
+                            </td>
                             <td>
                                 {userResponse.accountStatus === 'ACTIVE' && userResponse.username !== appUser.username && (
                                     <button onClick={() => {

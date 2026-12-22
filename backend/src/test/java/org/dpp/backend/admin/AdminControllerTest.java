@@ -25,6 +25,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.mockito.Mockito.never;
 
+import org.dpp.backend.adminlogs.AdminAction;
+import org.dpp.backend.adminlogs.AdminActionType;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -341,5 +344,34 @@ class AdminControllerTest {
         mockMvc.perform(get("/api/admin/applications/x/vat-check")
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void actions_returns200AndList_whenAdmin() throws Exception {
+        when(adminActionRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(
+                new AdminAction("1", AdminActionType.LOCK_USER,
+                        Instant.parse("2026-12-22T10:00:00Z"), "5", "firma", "Test GmbH")));
+
+        mockMvc.perform(get("/api/admin/actions").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].type").value("LOCK_USER"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-12-22T10:00:00Z"))
+                .andExpect(jsonPath("$[0].targetUsername").value("firma"))
+                .andExpect(jsonPath("$[0].targetCompany").value("Test GmbH"));
+    }
+
+    @Test
+    void actions_returns403_whenNotAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/actions").with(user("testuser").roles("MANUFACTURER")))
+                .andExpect(status().isForbidden());
+
+        verify(adminActionRepository, never()).findAllByOrderByCreatedAtDesc();
+    }
+
+    @Test
+    void actions_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/admin/actions"))
+                .andExpect(status().isUnauthorized());
     }
 }
