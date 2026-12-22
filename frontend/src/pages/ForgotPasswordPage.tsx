@@ -23,9 +23,9 @@ export default function ForgotPasswordPage() {
         return () => clearTimeout(timer)
     }, [step, resetAllowed])
 
-    function handleSubmitRequest(event: React.FormEvent<HTMLFormElement>) {
+    async function handleSubmitRequest(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        requestCode()
+        await requestCode()
     }
 
     async function requestCode() {
