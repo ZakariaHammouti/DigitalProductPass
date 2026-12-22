@@ -1,10 +1,12 @@
 package org.dpp.backend.auth;
 
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.mail.MailService;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -22,7 +24,9 @@ class AuthServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final AuthService authService = new AuthService(userRepository, passwordEncoder);
+    private final MailService mailService = mock(MailService.class);
+    private final AuthService authService = new AuthService(userRepository,
+            passwordEncoder, mailService);
 
     @Test
     void register_savesUserWithHashedPasswordAndPendingStatus() {
@@ -400,5 +404,29 @@ class AuthServiceTest {
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().mustChangePassword()).isNull();
+    }
+
+    @Test
+    void register_notifiesAdminAfterSave() {
+        authService.register(new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
+
+        InOrder inOrder = inOrder(userRepository, mailService);
+        inOrder.verify(userRepository).save(any(AppUser.class));
+        inOrder.verify(mailService).notifyAdminAboutApplication(any(AppUser.class));
+    }
+
+    @Test
+    void register_sendsNoMail_whenUsernameIsTaken() {
+        when(userRepository.existsByUsername("testrecycler")).thenReturn(true);
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(UsernameAlreadyExistsException.class);
+
+        verify(mailService, never()).notifyAdminAboutApplication(any());
     }
 }

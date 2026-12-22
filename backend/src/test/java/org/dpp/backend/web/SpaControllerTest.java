@@ -27,7 +27,7 @@ class SpaControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "/about", "/login", "/register", "/profil", "/recycler", "/authority",
-            "/admin", "/admin/users",
+            "/admin", "/admin/users", "/change-password",
             "/manufacturer", "/manufacturer/models/new", "/manufacturer/models/abc123/passports/new",
             "/p/abc123"
     })

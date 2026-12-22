@@ -1,5 +1,6 @@
 package org.dpp.backend.auth;
 
+import org.dpp.backend.mail.MailClient;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
@@ -53,6 +54,9 @@ class AuthControllerTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    private MailClient mailClient;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -980,4 +984,6 @@ class AuthControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Bitte zuerst das Passwort ändern"));
     }
+
+
 }

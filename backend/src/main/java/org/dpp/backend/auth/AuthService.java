@@ -2,6 +2,7 @@ package org.dpp.backend.auth;
 
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.mail.MailService;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,10 +18,14 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MailService mailService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       MailService mailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.mailService = mailService;
     }
 
     public void register(RegisterRequestDto registerRequestDto) {
@@ -61,6 +66,8 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
+
+        mailService.notifyAdminAboutApplication(user);
     }
 
     public void recordLogin(String username) {
@@ -130,7 +137,7 @@ public class AuthService {
         if (passwordEncoder.matches(dto.newPassword(), user.password())) {
             throw new SamePasswordException();
         }
-        
+
         AppUser.AppUserBuilder builder = user.toBuilder()
                 .password(passwordEncoder.encode(dto.newPassword()));
 
