@@ -102,5 +102,15 @@ public class AuthController {
                                @RequestBody @Valid ChangePasswordRequestDto dto) {
         authService.changePassword(authentication.getName(), dto);
     }
+
+    @PostMapping("/forgot-password")
+    public void forgotPassword(@RequestBody @Valid ForgotPasswordRequestDto dto) {
+        authService.requestPasswordReset(dto);
+    }
+
+    @PostMapping("/reset-password")
+    public void resetPassword(@RequestBody @Valid ResetPasswordRequestDto dto) {
+        authService.resetPassword(dto);
+    }
 }
 

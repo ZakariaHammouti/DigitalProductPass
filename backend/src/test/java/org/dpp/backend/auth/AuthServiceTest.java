@@ -429,4 +429,208 @@ class AuthServiceTest {
 
         verify(mailService, never()).notifyAdminAboutApplication(any());
     }
+
+    private AppUser.AppUserBuilder userWithResetCode() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .email("firma@firma.test")
+                .password("OLD_HASH")
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .passwordResetCode("CODE_HASH")
+                .passwordResetAttempts(0)
+                .passwordResetExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES));
+    }
+
+    private AppUser savedUser() {
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private void assertNoResetCodeSent() {
+        authService.requestPasswordReset(new ForgotPasswordRequestDto("firma@firma.test"));
+
+        verify(userRepository, never()).save(any());
+        verify(mailService, never()).sendPasswordResetCode(any(), any());
+    }
+
+    private void assertResetRejected() {
+        ResetPasswordRequestDto dto =
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!");
+
+        assertThatThrownBy(() -> authService.resetPassword(dto))
+                .isInstanceOf(InvalidResetCodeException.class);
+
+        verify(mailService, never()).sendPasswordChangedInfo(any());
+    }
+
+    @Test
+    void requestPasswordReset_savesHashAndSendsCode() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetCode(null).passwordResetExpiresAt(null).build()));
+        when(passwordEncoder.encode(any())).thenReturn("NEW_CODE_HASH");
+
+        authService.requestPasswordReset(new ForgotPasswordRequestDto("firma@firma.test"));
+
+        ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
+        verify(mailService).sendPasswordResetCode(any(AppUser.class), code.capture());
+        verify(passwordEncoder).encode(code.getValue());
+
+        AppUser saved = savedUser();
+        assertThat(code.getValue()).hasSize(8);
+        assertThat(saved.passwordResetCode()).isEqualTo("NEW_CODE_HASH");
+        assertThat(saved.passwordResetAttempts()).isZero();
+        assertThat(saved.passwordResetExpiresAt()).isBetween(
+                Instant.now().plus(14, ChronoUnit.MINUTES), Instant.now().plus(15, ChronoUnit.MINUTES));
+        assertThat(saved.password()).isEqualTo("OLD_HASH");
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenEmailUnknown() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.empty());
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenAdmin() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.ADMIN).build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenLocked() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.LOCKED).build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenLastCodeIsYoungerThanOneMinute() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode()
+                        .passwordResetExpiresAt(Instant.now().plusSeconds(14 * 60 + 30))
+                        .build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void resetPassword_savesNewPasswordAndClearsCode() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        AppUser saved = savedUser();
+        assertThat(saved.password()).isEqualTo("NEW_HASH");
+        assertThat(saved.passwordResetCode()).isNull();
+        assertThat(saved.passwordResetAttempts()).isNull();
+        assertThat(saved.passwordResetExpiresAt()).isNull();
+        assertThat(saved.mustChangePassword()).isNull();
+        verify(mailService).sendPasswordChangedInfo(any(AppUser.class));
+    }
+
+    @Test
+    void resetPassword_clearsMustChangePassword_whenAuthority() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.AUTHORITY).mustChangePassword(true).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        assertThat(savedUser().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void resetPassword_keepsAccountStatus_whenPending() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.PENDING).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        assertThat(savedUser().accountStatus()).isEqualTo(AccountStatus.PENDING);
+    }
+
+    @Test
+    void resetPassword_countsAttempt_whenCodeIsWrong() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+
+        assertResetRejected();
+
+        AppUser saved = savedUser();
+        assertThat(saved.passwordResetAttempts()).isEqualTo(1);
+        assertThat(saved.passwordResetCode()).isEqualTo("CODE_HASH");
+        assertThat(saved.password()).isEqualTo("OLD_HASH");
+    }
+
+    @Test
+    void resetPassword_deletesCode_afterFifthWrongAttempt() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetAttempts(4).build()));
+
+        assertResetRejected();
+
+        assertThat(savedUser().passwordResetCode()).isNull();
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenCodeIsExpired() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode()
+                        .passwordResetExpiresAt(Instant.now().minusSeconds(1))
+                        .build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenNoCodeRequested() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetCode(null).passwordResetExpiresAt(null).build()));
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenEmailUnknown() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.empty());
+
+        assertResetRejected();
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenAdmin() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.ADMIN).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenLocked() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.LOCKED).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
 }

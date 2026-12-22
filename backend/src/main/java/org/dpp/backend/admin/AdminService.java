@@ -27,9 +27,7 @@ public class AdminService {
     private final ViesClient viesClient;
     private final PasswordEncoder passwordEncoder;
     private final AdminActionService adminActionService;
-    private static final SecureRandom RANDOM = new SecureRandom();
-    private static final String CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    private static final int CODE_LENGTH = 8;
+
 
     public AdminService(UserRepository userRepository,
                         PasswordEncoder passwordEncoder,
@@ -158,7 +156,7 @@ public class AdminService {
             throw new ApplicationNotPendingException();
         }
 
-        String activationCode = generateCode();
+        String activationCode = CodeGenerator.generateCode();
 
         userRepository.save(user.toBuilder()
                 .activationCode(passwordEncoder.encode(activationCode)).
@@ -171,13 +169,6 @@ public class AdminService {
         return activationCode;
     }
 
-    private String generateCode() {
-        StringBuilder code = new StringBuilder();
-        for (int i = 0; i < CODE_LENGTH; i++) {
-            code.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
-        }
-        return code.toString();
-    }
 
     public VatCheckStatus checkVatId(String id) {
         AppUser user = userRepository.findById(id).

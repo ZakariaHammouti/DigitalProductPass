@@ -30,7 +30,10 @@ public record AppUser(
         String activationCode,
         Integer activationAttempts,
         Instant activationCodeExpiresAt,
-        Boolean mustChangePassword
+        Boolean mustChangePassword,
+        String passwordResetCode,
+        Integer passwordResetAttempts,
+        Instant passwordResetExpiresAt
 ) {
     public static final int MAX_ACTIVATION_ATTEMPTS = 5;
 }

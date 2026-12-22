@@ -8,8 +8,7 @@ import org.springframework.web.client.RestClientException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -49,5 +48,21 @@ class MailServiceTest {
 
         assertThatCode(() -> mailService.notifyAdminAboutApplication(manufacturer))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void sendPasswordResetCode_sendsCodeToUser() {
+        mailService.sendPasswordResetCode(manufacturer, "K7MPX4RA");
+
+        verify(mailClient).send(eq("firma@test.de"), eq("Code für dein neues Passwort"),
+                contains("K7MPX4RA"), contains("K7MPX4RA"));
+    }
+
+    @Test
+    void sendPasswordChangedInfo_sendsInfoToUser() {
+        mailService.sendPasswordChangedInfo(manufacturer);
+
+        verify(mailClient).send(eq("firma@test.de"), eq("Dein Passwort wurde geändert"),
+                any(), any());
     }
 }

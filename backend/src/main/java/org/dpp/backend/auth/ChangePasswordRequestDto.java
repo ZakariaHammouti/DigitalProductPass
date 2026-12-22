@@ -5,9 +5,9 @@ import jakarta.validation.constraints.Pattern;
 import org.dpp.backend.validation.MaxBytes;
 
 public record ChangePasswordRequestDto(
-        @NotBlank(message = "Passwort darf nicht leer sein")
-        String currentPassword,
         @NotBlank(message = "Aktuelles Passwort darf nicht leer sein")
+        String currentPassword,
+        @NotBlank(message = "Neues Passwort darf nicht leer sein")
         @MaxBytes(value = 72, message = "Passwort ist zu lang")
         @Pattern(
                 regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$",

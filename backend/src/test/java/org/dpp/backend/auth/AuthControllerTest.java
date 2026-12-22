@@ -984,6 +984,76 @@ class AuthControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Bitte zuerst das Passwort ändern"));
     }
+    
+    @Test
+    void forgotPassword_returns200_whenEmailUnknown() throws Exception {
+        when(userRepository.findByEmail("niemand@firma.test")).thenReturn(Optional.empty());
 
+        mockMvc.perform(post("/api/auth/forgot-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "niemand@firma.test"}"""))
+                .andExpect(status().isOk());
+
+        verify(mailClient, never()).send(any(), any(), any(), any());
+    }
+
+    @Test
+    void forgotPassword_returns400_whenEmailIsBlank() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": ""}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email[0]").value("E-Mail darf nicht leer sein"));
+    }
+
+    @Test
+    void resetPassword_returns200_whenCodeIsCorrect() throws Exception {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                AppUser.builder()
+                        .username("firma")
+                        .email("firma@firma.test")
+                        .role(Role.MANUFACTURER)
+                        .accountStatus(AccountStatus.ACTIVE)
+                        .passwordResetCode(passwordEncoder.encode("K7MPX4RA"))
+                        .passwordResetAttempts(0)
+                        .passwordResetExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                        .build()));
+
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "firma@firma.test", "code": "K7MPX4RA", "newPassword": "NeuesPw1!"}"""))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(passwordEncoder.matches("NeuesPw1!", captor.getValue().password())).isTrue();
+    }
+
+    @Test
+    void resetPassword_returns400_whenEmailUnknown() throws Exception {
+        when(userRepository.findByEmail("niemand@firma.test")).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "niemand@firma.test", "code": "K7MPX4RA", "newPassword": "NeuesPw1!"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Code ist falsch oder abgelaufen"));
+    }
+
+    @Test
+    void resetPassword_returns400_whenNewPasswordIsWeak() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "firma@firma.test", "code": "K7MPX4RA", "newPassword": "schwach"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").exists());
+
+        verify(userRepository, never()).save(any());
+    }
 
 }
