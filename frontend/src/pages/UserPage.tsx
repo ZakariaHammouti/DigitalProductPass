@@ -91,7 +91,10 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                             <td>{userResponse.company ?? "-"}</td>
                             <td>{userResponse.email ?? "-"}</td>
                             <td>{accountStatusLabels[userResponse.accountStatus]}</td>
-                            {userResponse.lastLoginAt ? new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
+
+                            <td>{userResponse.lastLoginAt ?
+                                new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
+                            </td>
                             <td>
                                 {userResponse.accountStatus === 'ACTIVE' && userResponse.username !== appUser.username && (
                                     <button onClick={() => {
@@ -118,7 +121,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                         <button onClick={() => handleLock(toLock)}>Sperren</button>
                     </dialog>
                 )}
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
+            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
     )
 }

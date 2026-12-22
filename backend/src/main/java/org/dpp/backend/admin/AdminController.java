@@ -1,7 +1,8 @@
 package org.dpp.backend.admin;
 
 import jakarta.validation.Valid;
-import org.dpp.backend.user.AppUser;
+import org.dpp.backend.adminlogs.AdminAction;
+import org.dpp.backend.adminlogs.AdminActionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +13,12 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminActionService adminActionService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService,
+                           AdminActionService adminActionService) {
         this.adminService = adminService;
+        this.adminActionService = adminActionService;
     }
 
     @GetMapping("/applications")
@@ -61,4 +65,10 @@ public class AdminController {
     public VatCheckResponseDto checkVatId(@PathVariable String id) {
         return new VatCheckResponseDto(adminService.checkVatId(id));
     }
+
+    @GetMapping("/actions")
+    public List<AdminAction> getActions() {
+        return adminActionService.getActions();
+    }
+
 }

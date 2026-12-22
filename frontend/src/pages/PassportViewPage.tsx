@@ -68,6 +68,10 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
 
     return (
         <>
+            {passport.manufacturerCompany && (
+                <p>Hersteller: {passport.manufacturerCompany} - geprüft</p>
+            )}
+
             <h1> {passport.modelName} </h1>
             <p>Seriennummer: {passport.serialNumber}</p>
             <p>Status: {statusLabels[passport.status]}</p>

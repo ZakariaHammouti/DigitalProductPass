@@ -29,7 +29,11 @@ public record AppUser(
         String earNumber,
         String activationCode,
         Integer activationAttempts,
-        Instant activationCodeExpiresAt
+        Instant activationCodeExpiresAt,
+        Boolean mustChangePassword,
+        String passwordResetCode,
+        Integer passwordResetAttempts,
+        Instant passwordResetExpiresAt
 ) {
     public static final int MAX_ACTIVATION_ATTEMPTS = 5;
 }

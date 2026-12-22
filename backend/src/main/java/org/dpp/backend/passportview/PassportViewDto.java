@@ -9,6 +9,7 @@ public record PassportViewDto(
         String id,
         String serialNumber,
         String modelName,
+        String manufacturerCompany,
         PassportStatus status,
         List<ViewField> fields,
         List<HistoryEvent> history

@@ -1,5 +1,4 @@
 import type {AppUser} from '../types/AppUser.ts'
-import ProfilPage from "./ProfilPage.tsx";
 import {Link} from "react-router";
 import axios from "axios";
 import {useEffect, useState} from "react";
@@ -37,7 +36,6 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
                 <h1>Hersteller-Bereich</h1>
                 {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
                 <p>Willkommen, {appUser.username}</p>
-                <ProfilPage appUser={appUser}/>
                 <Link to="/manufacturer/models/new">Neues Modell erstellen</Link>
                 <Link to="/manufacturer/models">Modellliste</Link>
                 <Link to="/manufacturer/passports">Meine Pässe</Link>

@@ -2,6 +2,7 @@ import type {PassportStatus, HistoryEventType} from "../types/PassportViewDto.ts
 import type {AppUser} from "../types/AppUser.ts";
 import type {PassportOverview} from "../types/PassportOverview.ts";
 import type {VatCheckStatus} from "../types/VatCheckStatus.ts";
+import type {AdminActionType} from "../types/AdminActionType.ts";
 
 
 export const statusLabels: Record<PassportStatus, string> = {
@@ -46,4 +47,12 @@ export const vatCheckLabels: Record<VatCheckStatus, string> = {
     VALID: " gültig",
     INVALID: "ungültig",
     UNAVAILABLE: "VIES nicht erreichbar"
+}
+
+export const adminActionLabels: Record<AdminActionType, string> = {
+    REJECT: "Antrag abgelehnt",
+    LOCK_USER: "Konto gesperrt",
+    UNLOCK_USER: "Konto entsperrt",
+    CREATE_AUTHORITY: "Behörde angelegt",
+    CREATE_ACTIVATION_CODE: "Aktivierungscode erzeugt"
 }

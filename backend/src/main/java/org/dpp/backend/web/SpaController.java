@@ -11,7 +11,8 @@ public class SpaController {
     @GetMapping({
             "/about", "/login", "/register", "/profil",
             "/recycler", "/authority",
-            "/admin/**", "/manufacturer/**", "/p/**"
+            "/admin/**", "/manufacturer/**", "/p/**",
+            "/change-password", "forgot-password"
     })
     public String forwardToFrontend() {
         return "forward:/index.html";

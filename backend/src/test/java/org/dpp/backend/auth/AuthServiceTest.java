@@ -1,10 +1,12 @@
 package org.dpp.backend.auth;
 
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.mail.MailService;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -22,7 +24,9 @@ class AuthServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final AuthService authService = new AuthService(userRepository, passwordEncoder);
+    private final MailService mailService = mock(MailService.class);
+    private final AuthService authService = new AuthService(userRepository,
+            passwordEncoder, mailService);
 
     @Test
     void register_savesUserWithHashedPasswordAndPendingStatus() {
@@ -303,5 +307,346 @@ class AuthServiceTest {
                 .isInstanceOf(ApplicationNotPendingException.class);
 
         verify(userRepository, never()).save(any());
+    }
+
+    private AppUser activeUser() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .password("PW_HASH")
+                .accountStatus(AccountStatus.ACTIVE)
+                .verificationStatus(VerificationStatus.VERIFIED)
+                .build();
+    }
+
+    @Test
+    void changePassword_savesNewHashedPassword_whenCurrentPasswordCorrect() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("neu456", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("neu456")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "neu456"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().password()).isEqualTo("NEW_HASH");
+    }
+
+    @Test
+    void changePassword_throwsWrongPasswordException_whenCurrentPasswordWrong() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("falsch", "PW_HASH")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("falsch", "neu456")))
+                .isInstanceOf(WrongPasswordException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_throwsSamePasswordException_whenNewEqualsOld() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(activeUser()));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "alt123")))
+                .isInstanceOf(SamePasswordException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_throwsUserNotFoundException_whenUserUnknown() {
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "neu456")))
+                .isInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
+    void changePassword_throwsAdminPasswordChangeNotAllowedException_whenAdmin() {
+        AppUser admin = activeUser().toBuilder().role(Role.ADMIN).build();
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "NeuesPw1!")))
+                .isInstanceOf(AdminPasswordChangeNotAllowedException.class);
+
+        verify(passwordEncoder, never()).matches(any(), any());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_clearsMustChangePassword() {
+        AppUser authority = activeUser().toBuilder().role(Role.AUTHORITY).mustChangePassword(true).build();
+
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(authority));
+        when(passwordEncoder.matches("Start123!", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("NeuesPw1!", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("Start123!", "NeuesPw1!"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void changePassword_keepsMustChangePasswordNull_whenNotAuthority() {
+        AppUser manufacturer = activeUser().toBuilder().role(Role.MANUFACTURER).build();
+        when(userRepository.findByUsername("firma")).thenReturn(Optional.of(manufacturer));
+        when(passwordEncoder.matches("alt123", "PW_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("NeuesPw1!", "PW_HASH")).thenReturn(false);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.changePassword("firma", new ChangePasswordRequestDto("alt123", "NeuesPw1!"));
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isNull();
+    }
+
+    @Test
+    void register_notifiesAdminAfterSave() {
+        authService.register(new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null));
+
+        InOrder inOrder = inOrder(userRepository, mailService);
+        inOrder.verify(userRepository).save(any(AppUser.class));
+        inOrder.verify(mailService).notifyAdminAboutApplication(any(AppUser.class));
+    }
+
+    @Test
+    void register_sendsNoMail_whenUsernameIsTaken() {
+        when(userRepository.existsByUsername("testrecycler")).thenReturn(true);
+        RegisterRequestDto dto = new RegisterRequestDto(
+                "testrecycler", "test@recycling.de", "Geheim1!", "Test Recycling GmbH", Role.RECYCLER,
+                "DE123456789", "HRB 12345", "Amtsgericht Stuttgart", null);
+
+        assertThatThrownBy(() -> authService.register(dto))
+                .isInstanceOf(UsernameAlreadyExistsException.class);
+
+        verify(mailService, never()).notifyAdminAboutApplication(any());
+    }
+
+    private AppUser.AppUserBuilder userWithResetCode() {
+        return AppUser.builder()
+                .id("1")
+                .username("firma")
+                .email("firma@firma.test")
+                .password("OLD_HASH")
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .passwordResetCode("CODE_HASH")
+                .passwordResetAttempts(0)
+                .passwordResetExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES));
+    }
+
+    private AppUser savedUser() {
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private void assertNoResetCodeSent() {
+        authService.requestPasswordReset(new ForgotPasswordRequestDto("firma@firma.test"));
+
+        verify(userRepository, never()).save(any());
+        verify(mailService, never()).sendPasswordResetCode(any(), any());
+    }
+
+    private void assertResetRejected() {
+        ResetPasswordRequestDto dto =
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!");
+
+        assertThatThrownBy(() -> authService.resetPassword(dto))
+                .isInstanceOf(InvalidResetCodeException.class);
+
+        verify(mailService, never()).sendPasswordChangedInfo(any());
+    }
+
+    @Test
+    void requestPasswordReset_savesHashAndSendsCode() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetCode(null).passwordResetExpiresAt(null).build()));
+        when(passwordEncoder.encode(any())).thenReturn("NEW_CODE_HASH");
+
+        authService.requestPasswordReset(new ForgotPasswordRequestDto("firma@firma.test"));
+
+        ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
+        verify(mailService).sendPasswordResetCode(any(AppUser.class), code.capture());
+        verify(passwordEncoder).encode(code.getValue());
+
+        AppUser saved = savedUser();
+        assertThat(code.getValue()).hasSize(8);
+        assertThat(saved.passwordResetCode()).isEqualTo("NEW_CODE_HASH");
+        assertThat(saved.passwordResetAttempts()).isZero();
+        assertThat(saved.passwordResetExpiresAt()).isBetween(
+                Instant.now().plus(14, ChronoUnit.MINUTES), Instant.now().plus(15, ChronoUnit.MINUTES));
+        assertThat(saved.password()).isEqualTo("OLD_HASH");
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenEmailUnknown() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.empty());
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenAdmin() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.ADMIN).build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenLocked() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.LOCKED).build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void requestPasswordReset_doesNothing_whenLastCodeIsYoungerThanOneMinute() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode()
+                        .passwordResetExpiresAt(Instant.now().plusSeconds(14 * 60 + 30))
+                        .build()));
+
+        assertNoResetCodeSent();
+    }
+
+    @Test
+    void resetPassword_savesNewPasswordAndClearsCode() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+        when(passwordEncoder.encode("NeuesPw1!")).thenReturn("NEW_HASH");
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        AppUser saved = savedUser();
+        assertThat(saved.password()).isEqualTo("NEW_HASH");
+        assertThat(saved.passwordResetCode()).isNull();
+        assertThat(saved.passwordResetAttempts()).isNull();
+        assertThat(saved.passwordResetExpiresAt()).isNull();
+        assertThat(saved.mustChangePassword()).isNull();
+        verify(mailService).sendPasswordChangedInfo(any(AppUser.class));
+    }
+
+    @Test
+    void resetPassword_clearsMustChangePassword_whenAuthority() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.AUTHORITY).mustChangePassword(true).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        assertThat(savedUser().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void resetPassword_keepsAccountStatus_whenPending() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.PENDING).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        authService.resetPassword(
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "NeuesPw1!"));
+
+        assertThat(savedUser().accountStatus()).isEqualTo(AccountStatus.PENDING);
+    }
+
+    @Test
+    void resetPassword_countsAttempt_whenCodeIsWrong() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+
+        assertResetRejected();
+
+        AppUser saved = savedUser();
+        assertThat(saved.passwordResetAttempts()).isEqualTo(1);
+        assertThat(saved.passwordResetCode()).isEqualTo("CODE_HASH");
+        assertThat(saved.password()).isEqualTo("OLD_HASH");
+    }
+
+    @Test
+    void resetPassword_deletesCode_afterFifthWrongAttempt() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetAttempts(4).build()));
+
+        assertResetRejected();
+
+        assertThat(savedUser().passwordResetCode()).isNull();
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenCodeIsExpired() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode()
+                        .passwordResetExpiresAt(Instant.now().minusSeconds(1))
+                        .build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenNoCodeRequested() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().passwordResetCode(null).passwordResetExpiresAt(null).build()));
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenEmailUnknown() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.empty());
+
+        assertResetRejected();
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenAdmin() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().role(Role.ADMIN).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsInvalidResetCode_whenLocked() {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                userWithResetCode().accountStatus(AccountStatus.LOCKED).build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+
+        assertResetRejected();
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPassword_throwsSamePassword_whenPasswordUnchanged() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("AltesPw1!", "OLD_HASH")).thenReturn(true);
+        ResetPasswordRequestDto dto =
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "AltesPw1!");
+
+        assertThatThrownBy(() -> authService.resetPassword(dto))
+                .isInstanceOf(SamePasswordException.class);
+
+        verify(userRepository, never()).save(any());
+        verify(mailService, never()).sendPasswordChangedInfo(any());
     }
 }

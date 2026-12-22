@@ -1,5 +1,6 @@
 package org.dpp.backend.auth;
 
+import org.dpp.backend.mail.MailClient;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
@@ -31,8 +32,7 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -54,6 +54,9 @@ class AuthControllerTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    private MailClient mailClient;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -803,4 +806,254 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.pending").value(true));
     }
+
+    private ResultActions changePassword(MockHttpSession session, String currentPassword, String newPassword) throws Exception {
+        return mockMvc.perform(put("/api/auth/password").with(csrf()).session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"currentPassword": "%s", "newPassword": "%s"}
+                        """.formatted(currentPassword, newPassword)));
+    }
+
+    @Test
+    void changePassword_returns200AndSavesNewHash_whenLoggedIn() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "NeuesPw1!")
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(passwordEncoder.matches("NeuesPw1!", captor.getValue().password())).isTrue();
+    }
+
+    @Test
+    void changePassword_returns400_whenCurrentPasswordWrong() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+        clearInvocations(userRepository);
+
+        changePassword(session, "falsch", "NeuesPw1!")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Aktuelles Passwort ist falsch"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_returns400_whenFieldsBlank() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+        clearInvocations(userRepository);
+
+        changePassword(session, "", "")
+                .andExpect(status().isBadRequest());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_returns401_whenNotLoggedIn() throws Exception {
+        mockMvc.perform(put("/api/auth/password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "geheim123", "newPassword": "neu456"}
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void changePassword_returns403_withoutCsrfToken() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+
+        mockMvc.perform(put("/api/auth/password").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "geheim123", "newPassword": "neu456"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void changePassword_returns400_whenNewPasswordTooWeak() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "einfach")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword[0]").value(
+                        "Passwort braucht mindestens 8 Zeichen, einen Groß- und einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    private MockHttpSession loginAsManufacturer() throws Exception {
+        AppUser manufacturer = AppUser.builder()
+                .id("2")
+                .username("hersteller")
+                .password(passwordEncoder.encode("geheim123"))
+                .role(Role.MANUFACTURER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("hersteller")).thenReturn(Optional.of(manufacturer));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "hersteller", "password": "geheim123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession();
+    }
+
+    @Test
+    void changePassword_returns403_whenAdmin() throws Exception {
+        MockHttpSession session = loginAsAdmin();
+        clearInvocations(userRepository);
+
+        changePassword(session, "geheim123", "NeuesPw1!")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Das Admin-Passwort wird über die Umgebungsvariable verwaltet"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    private MockHttpSession loginAsAuthorityWithStartPassword() throws Exception {
+        AppUser authority = AppUser.builder()
+                .id("3")
+                .username("behoerde")
+                .password(passwordEncoder.encode("Start123!"))
+                .role(Role.AUTHORITY)
+                .accountStatus(AccountStatus.ACTIVE)
+                .mustChangePassword(true)
+                .build();
+        when(userRepository.findByUsername("behoerde")).thenReturn(Optional.of(authority));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "behoerde", "password": "Start123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true))
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession();
+    }
+
+    @Test
+    void login_returnsMustChangePasswordTrue_whenAuthorityHasStartPassword() throws Exception {
+        loginAsAuthorityWithStartPassword();
+    }
+
+    @Test
+    void me_returnsMustChangePasswordFalse_whenFlagNotSet() throws Exception {
+        MockHttpSession session = loginAsManufacturer();
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(false));
+    }
+
+    @Test
+    void me_returns200_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+    }
+
+    @Test
+    void changePassword_returns200_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+        clearInvocations(userRepository);
+
+        changePassword(session, "Start123!", "NeuesPw1!")
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().mustChangePassword()).isFalse();
+    }
+
+    @Test
+    void otherApiRequest_returns403_whenPasswordChangeRequired() throws Exception {
+        MockHttpSession session = loginAsAuthorityWithStartPassword();
+
+        mockMvc.perform(get("/api/view/passports/123").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Bitte zuerst das Passwort ändern"));
+    }
+    
+    @Test
+    void forgotPassword_returns200_whenEmailUnknown() throws Exception {
+        when(userRepository.findByEmail("niemand@firma.test")).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/auth/forgot-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "niemand@firma.test"}"""))
+                .andExpect(status().isOk());
+
+        verify(mailClient, never()).send(any(), any(), any(), any());
+    }
+
+    @Test
+    void forgotPassword_returns400_whenEmailIsBlank() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": ""}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email[0]").value("E-Mail darf nicht leer sein"));
+    }
+
+    @Test
+    void resetPassword_returns200_whenCodeIsCorrect() throws Exception {
+        when(userRepository.findByEmail("firma@firma.test")).thenReturn(Optional.of(
+                AppUser.builder()
+                        .username("firma")
+                        .email("firma@firma.test")
+                        .role(Role.MANUFACTURER)
+                        .accountStatus(AccountStatus.ACTIVE)
+                        .passwordResetCode(passwordEncoder.encode("K7MPX4RA"))
+                        .passwordResetAttempts(0)
+                        .passwordResetExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                        .build()));
+
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "firma@firma.test", "code": "K7MPX4RA", "newPassword": "NeuesPw1!"}"""))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(passwordEncoder.matches("NeuesPw1!", captor.getValue().password())).isTrue();
+    }
+
+    @Test
+    void resetPassword_returns400_whenEmailUnknown() throws Exception {
+        when(userRepository.findByEmail("niemand@firma.test")).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "niemand@firma.test", "code": "K7MPX4RA", "newPassword": "NeuesPw1!"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Code ist falsch oder abgelaufen"));
+    }
+
+    @Test
+    void resetPassword_returns400_whenNewPasswordIsWeak() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "firma@firma.test", "code": "K7MPX4RA", "newPassword": "schwach"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").exists());
+
+        verify(userRepository, never()).save(any());
+    }
+
 }

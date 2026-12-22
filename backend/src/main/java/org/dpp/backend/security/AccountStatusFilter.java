@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpSession;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -40,9 +41,24 @@ public class AccountStatusFilter extends OncePerRequestFilter {
                     session.invalidate();
                 }
                 SecurityContextHolder.clearContext();
+            } else if (Boolean.TRUE.equals(user.get().mustChangePassword())
+                    && isBlockedPath(request.getRequestURI())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write("""
+                        {"status":403,"title":"Forbidden","detail":"Bitte zuerst das Passwort ändern"}""");
+                return;
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isBlockedPath(String uri) {
+        return uri.startsWith("/api/")
+                && !uri.equals("/api/auth/me")
+                && !uri.equals("/api/auth/password")
+                && !uri.equals("/api/auth/logout");
     }
 }

@@ -82,7 +82,8 @@ public class AuthController {
 
         return new CurrentUserResponseDto(appUser.username(), appUser.role(),
                 appUser.email(), appUser.company(),
-                appUser.accountStatus(), appUser.verificationStatus());
+                appUser.accountStatus(), appUser.verificationStatus(),
+                Boolean.TRUE.equals(appUser.mustChangePassword()));
     }
 
     @PostMapping("/register")
@@ -94,6 +95,22 @@ public class AuthController {
     @PostMapping("/activate")
     public void activate(@RequestBody @Valid ActivateCodeRequestDto activateCodeRequestDto) {
         authService.activate(activateCodeRequestDto);
+    }
+
+    @PutMapping("/password")
+    public void changePassword(Authentication authentication,
+                               @RequestBody @Valid ChangePasswordRequestDto dto) {
+        authService.changePassword(authentication.getName(), dto);
+    }
+
+    @PostMapping("/forgot-password")
+    public void forgotPassword(@RequestBody @Valid ForgotPasswordRequestDto dto) {
+        authService.requestPasswordReset(dto);
+    }
+
+    @PostMapping("/reset-password")
+    public void resetPassword(@RequestBody @Valid ResetPasswordRequestDto dto) {
+        authService.resetPassword(dto);
     }
 }
 

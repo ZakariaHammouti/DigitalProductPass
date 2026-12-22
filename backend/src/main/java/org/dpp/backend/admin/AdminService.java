@@ -1,5 +1,7 @@
 package org.dpp.backend.admin;
 
+import org.dpp.backend.adminlogs.AdminActionService;
+import org.dpp.backend.adminlogs.AdminActionType;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
@@ -24,16 +26,17 @@ public class AdminService {
     private final UserRepository userRepository;
     private final ViesClient viesClient;
     private final PasswordEncoder passwordEncoder;
-    private static final SecureRandom RANDOM = new SecureRandom();
-    private static final String CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    private static final int CODE_LENGTH = 8;
+    private final AdminActionService adminActionService;
+
 
     public AdminService(UserRepository userRepository,
                         PasswordEncoder passwordEncoder,
-                        ViesClient viesClient) {
+                        ViesClient viesClient,
+                        AdminActionService adminActionService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.viesClient = viesClient;
+        this.adminActionService = adminActionService;
     }
 
     public List<ApplicationResponseDto> getPendingApplications() {
@@ -62,7 +65,11 @@ public class AdminService {
         if (user.accountStatus() != AccountStatus.PENDING) {
             throw new ApplicationNotPendingException();
         }
+
         userRepository.delete(user);
+
+        adminActionService.recordAction(AdminActionType.REJECT,
+                user);
     }
 
     public List<UserResponseDto> getAllUsers() {
@@ -97,6 +104,12 @@ public class AdminService {
         userRepository.save(user.toBuilder()
                 .accountStatus(toStatus)
                 .build());
+
+        AdminActionType adminActionType = toStatus == AccountStatus.LOCKED
+                ? AdminActionType.LOCK_USER
+                : AdminActionType.UNLOCK_USER;
+
+        adminActionService.recordAction(adminActionType, user);
     }
 
     public void lockUser(String id) {
@@ -126,9 +139,13 @@ public class AdminService {
                 .company(authorityRequestDto.company())
                 .verificationStatus(VerificationStatus.VERIFIED)
                 .createdAt(Instant.now())
+                .mustChangePassword(true)
                 .build();
 
         userRepository.save(user);
+
+        adminActionService.recordAction(AdminActionType.CREATE_AUTHORITY,
+                user);
     }
 
     public String createActivationCode(String id) {
@@ -139,7 +156,7 @@ public class AdminService {
             throw new ApplicationNotPendingException();
         }
 
-        String activationCode = generateCode();
+        String activationCode = CodeGenerator.generateCode();
 
         userRepository.save(user.toBuilder()
                 .activationCode(passwordEncoder.encode(activationCode)).
@@ -147,16 +164,11 @@ public class AdminService {
                 .activationCodeExpiresAt(Instant.now().plus(10, ChronoUnit.DAYS))
                 .build());
 
+        adminActionService.recordAction(AdminActionType.CREATE_ACTIVATION_CODE, user);
+
         return activationCode;
     }
 
-    private String generateCode() {
-        StringBuilder code = new StringBuilder();
-        for (int i = 0; i < CODE_LENGTH; i++) {
-            code.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
-        }
-        return code.toString();
-    }
 
     public VatCheckStatus checkVatId(String id) {
         AppUser user = userRepository.findById(id).

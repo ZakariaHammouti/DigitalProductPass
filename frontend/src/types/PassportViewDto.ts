@@ -18,6 +18,7 @@ export type PassportViewDto = {
     id: string,
     serialNumber: string,
     modelName: string,
+    manufacturerCompany: string | null,
     fields: ViewField[],
     status: PassportStatus,
     history: HistoryEvent[]
