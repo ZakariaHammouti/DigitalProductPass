@@ -205,6 +205,10 @@ public class AuthService {
             throw new InvalidResetCodeException();
         }
 
+        if (passwordEncoder.matches(dto.newPassword(), user.password())) {
+            throw new SamePasswordException();
+        }
+        
         userRepository.save(user.toBuilder()
                 .password(passwordEncoder.encode(dto.newPassword()))
                 .passwordResetCode(null)

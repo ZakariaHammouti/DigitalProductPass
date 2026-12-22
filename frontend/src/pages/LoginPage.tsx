@@ -82,6 +82,7 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
                     <button type="submit">Konto aktivieren</button>
                 </form>
             )}
+            <Link to="/forgot-password">Passwort vergessen?</Link>
             <Link to="/">Zurück zur Startseite</Link>
         </>
     )

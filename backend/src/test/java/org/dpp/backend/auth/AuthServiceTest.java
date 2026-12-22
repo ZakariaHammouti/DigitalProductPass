@@ -633,4 +633,20 @@ class AuthServiceTest {
         assertResetRejected();
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    void resetPassword_throwsSamePassword_whenPasswordUnchanged() {
+        when(userRepository.findByEmail("firma@firma.test"))
+                .thenReturn(Optional.of(userWithResetCode().build()));
+        when(passwordEncoder.matches("RICHTIG1", "CODE_HASH")).thenReturn(true);
+        when(passwordEncoder.matches("AltesPw1!", "OLD_HASH")).thenReturn(true);
+        ResetPasswordRequestDto dto =
+                new ResetPasswordRequestDto("firma@firma.test", "RICHTIG1", "AltesPw1!");
+
+        assertThatThrownBy(() -> authService.resetPassword(dto))
+                .isInstanceOf(SamePasswordException.class);
+
+        verify(userRepository, never()).save(any());
+        verify(mailService, never()).sendPasswordChangedInfo(any());
+    }
 }

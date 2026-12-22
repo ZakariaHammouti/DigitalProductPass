@@ -24,6 +24,7 @@ import AboutPage from "./pages/AboutPage.tsx";
 import {roleLabels} from "./labels/labels.ts";
 import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 import AdminActionPage from "./pages/AdminActionPage.tsx";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -231,6 +232,10 @@ export default function App() {
                                                        ? <ChangePasswordPage appUser={appUser} setAppUser={setAppUser}/>
                                                        : <Navigate to="/" replace/>
                                                }/>
+                <Route path="/forgot-password"
+                       element={
+                           appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
+                               <ForgotPasswordPage/>}/>
             </Routes>
         </>
     )

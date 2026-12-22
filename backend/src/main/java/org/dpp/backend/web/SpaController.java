@@ -12,7 +12,7 @@ public class SpaController {
             "/about", "/login", "/register", "/profil",
             "/recycler", "/authority",
             "/admin/**", "/manufacturer/**", "/p/**",
-            "/change-password"
+            "/change-password", "forgot-password"
     })
     public String forwardToFrontend() {
         return "forward:/index.html";
