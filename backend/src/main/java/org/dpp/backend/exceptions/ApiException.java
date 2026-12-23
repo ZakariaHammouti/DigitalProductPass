@@ -1,7 +1,9 @@
 package org.dpp.backend.exceptions;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public abstract class ApiException extends RuntimeException {
 
     private final HttpStatus status;
@@ -9,9 +11,5 @@ public abstract class ApiException extends RuntimeException {
     protected ApiException(HttpStatus status, String message) {
         super(message);
         this.status = status;
-    }
-
-    public HttpStatus getStatus() {
-        return status;
     }
 }

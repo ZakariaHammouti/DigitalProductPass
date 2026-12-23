@@ -102,7 +102,7 @@ public class ValidationService {
                     Object value = dataMap.get(field.name());
 
                     if (value == null || String.valueOf(value).isBlank()) {
-                        errors.put((String) field.name(), List.of("Pflichtfeld fehlt"));
+                        errors.put(field.name(), List.of("Pflichtfeld fehlt"));
                     }
                 }
             }
