@@ -17,10 +17,14 @@ import org.dpp.backend.user.UserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
+import java.util.List;
 
 @Service
 public class PassportService {
@@ -106,14 +110,50 @@ public class PassportService {
 
         String url = publicBaseUrl + "/p/" + passport.id();
 
+        ProductModel model = productModelService.getOwnProductModel(passport.modelId(), username);
+
         try {
             BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
+            BufferedImage image = new BufferedImage(300, 400, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, 300, 400);
+            graphics.drawImage(MatrixToImageWriter.toBufferedImage(matrix), 0, 60, null);
+            graphics.setColor(Color.BLACK);
+            graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+            drawTitle(graphics, model.name());
+            graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+            drawCentered(graphics, "SN: " + passport.serialNumber(), 382);
+            graphics.dispose();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            MatrixToImageWriter.writeToStream(matrix, "PNG", outputStream);
+            ImageIO.write(image, "PNG", outputStream);
             return outputStream.toByteArray();
         } catch (WriterException | IOException e) {
             throw new IllegalStateException("QR-Code konnte nicht erzeugt werden", e);
         }
+    }
+
+    private void drawTitle(Graphics2D graphics, String title) {
+        FontMetrics metrics = graphics.getFontMetrics();
+        int end = title.length();
+        while (metrics.stringWidth(title.substring(0, end)) > 280 && title.lastIndexOf(' ', end - 1) > 0) {
+            end = title.lastIndexOf(' ', end - 1);
+        }
+        if (end == title.length()) {
+            drawCentered(graphics, title, 45);
+            return;
+        }
+        drawCentered(graphics, title.substring(0, end), 25);
+        drawCentered(graphics, title.substring(end + 1), 47);
+    }
+
+    private void drawCentered(Graphics2D graphics, String text, int y) {
+        FontMetrics metrics = graphics.getFontMetrics();
+        String line = text;
+        while (metrics.stringWidth(line) > 280) {
+            line = line.substring(0, line.length() - 2) + "…";
+        }
+        graphics.drawString(line, (300 - metrics.stringWidth(line)) / 2, y);
     }
 
     private PassportState stateOf(Passport passport, AppUser manufacturer) {
