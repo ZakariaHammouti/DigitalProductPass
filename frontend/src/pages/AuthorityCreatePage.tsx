@@ -98,5 +98,4 @@ export default function AuthorityCreatePage() {
             <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     )
-
 }

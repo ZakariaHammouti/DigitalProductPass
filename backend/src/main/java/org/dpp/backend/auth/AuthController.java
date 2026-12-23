@@ -42,27 +42,17 @@ public class AuthController {
                                         HttpServletRequest httpServletRequest,
                                         HttpServletResponse httpServletResponse) {
 
-        // Authentifizieren eines nicht geprüften Benutzers mit dem AuthenticationManager
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                 loginRequestDto.username(),
                 loginRequestDto.password()
         );
-        // Bei jedem Login, ausgelöst von authenticate(...):
-        // 1. User holen: Dein Service fragt MongoDB. --> AppUserDetailsService.loadUserByUsername(username)
-        // 2. PRE: nichts prüfen
-        // 3. Passwort vergleichen: mit BCrypt --> Spring prüft hier, ob das Passwort stimmt. Wenn nicht, wird eine Exception geworfen.
-        // 4. POST: Status prüfen, er muss ACTIVE sein --> Spring prüft hier, ob der AccountStatus ACTIVE ist. Wenn nicht, wird eine Exception geworfen.
-        // 5. Fertig: geprüfter Token mit Name und Rolle zurück an den Controller --> Spring liefert den geprüften Token zurück, der Name und Rolle enthält. Der Controller kann jetzt den Benutzer als angemeldet betrachten.
-        // Geht ein Schritt schief, ist sofort Schluss mit einer Exception.
-        Authentication authentication = authenticationManager.authenticate(authToken); //--> Spring prüft hier Benutzername + Passwort + AccountStatus in userRepository.findByUsername(username)
+
+        Authentication authentication = authenticationManager.authenticate(authToken);
 
         authService.recordLogin(authentication.getName());
 
-        // Leere Hülle für die Anmeldedaten anlegen
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        // Geprüften Benutzer (Name + Rolle) hineinlegen
         context.setAuthentication(authentication);
-        // Gilt ab jetzt für diese Anfrage als angemeldet
         SecurityContextHolder.setContext(context);
         // In der Session speichern; Spring setzt dabei das Cookie JSESSIONID,
         // damit die nächsten Anfragen den Benutzer wiedererkennen
@@ -71,7 +61,6 @@ public class AuthController {
         return toCurrentUser(authentication.getName());
     }
 
-    //Spring übergibt automatisch das Authentication-Objekt des aktuell angemeldeten Benutzers
     @GetMapping("/me")
     public CurrentUserResponseDto getCurrentUser(Authentication authentication) {
         return toCurrentUser(authentication.getName());

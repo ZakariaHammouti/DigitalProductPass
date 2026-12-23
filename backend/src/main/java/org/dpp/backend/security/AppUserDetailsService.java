@@ -1,5 +1,6 @@
 package org.dpp.backend.security;
 
+import org.jspecify.annotations.NonNull;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
@@ -9,7 +10,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-//Beim login aufgerufen
 @Service
 public class AppUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
@@ -18,17 +18,14 @@ public class AppUserDetailsService implements UserDetailsService {
         this.userRepository = userRepository;
     }
 
-    //aufgerufen von Spring Security, wenn ein User sich einloggt.
-    // Spring Security ruft diese Methode auf, um die UserDetails zu laden.
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    public @NonNull UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
         AppUser appUser = getUserByUsername(username);
 
         return User.builder()
                 .username(appUser.username())
                 .password(appUser.password())
                 .roles(appUser.role().name())
-                // Setzt die Flags für den Benutzerstatus basierend auf dem AccountStatus
                 .disabled(appUser.accountStatus() == AccountStatus.PENDING)
                 .accountLocked(appUser.accountStatus() == AccountStatus.REJECTED
                         || appUser.accountStatus() == AccountStatus.LOCKED)

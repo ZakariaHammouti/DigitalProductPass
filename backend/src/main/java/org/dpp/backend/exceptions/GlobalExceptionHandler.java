@@ -32,13 +32,6 @@ import java.time.Instant;
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    // Richtige Daten	200 + Cookie + {"username","role"}
-    // Falscher Name oder falsches Passwort	401 „Benutzername oder Passwort falsch“
-    // Leere Felder	400 + errors pro Feld
-    // Datenbank weg / unerwarteter Fehler	500 allgemein, lokal mit Details
-    // Geschützter Pfad ohne Login	401
-    // Logout	200
-
     private final boolean showDetails;
 
     public GlobalExceptionHandler(@Value("${app.errors.show-details:false}") boolean showDetails) {
@@ -108,9 +101,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DisabledException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ProblemDetail handleDisabled(DisabledException e) {
-        //beim anlegen eines neuen Benutzers ist der AccountStatus auf PENDING gesetzt,
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
-        // Frontend zeigt damit das Feld „Aktivierungscode“
         problem.setProperty("pending", true);
         return problem;
     }
@@ -118,7 +109,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LockedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ProblemDetail handleLocked(LockedException e) {
-        //Beim Sperren eines Benutzers ist der AccountStatus auf REJECTED oder LOCKED gesetzt
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto ist gesperrt oder wurde abgelehnt");
     }
 
@@ -147,7 +137,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateKeyException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ProblemDetail handleDuplicateKeyException(DuplicateKeyException e) {
-        // Eindeutiger Index verletzt (z. B. gleichzeitige Anfragen)
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Eintrag existiert bereits");
     }
 }

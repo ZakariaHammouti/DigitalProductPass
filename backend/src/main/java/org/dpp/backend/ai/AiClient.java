@@ -5,6 +5,7 @@ import org.dpp.backend.template.TemplateField;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -32,7 +33,6 @@ public class AiClient {
     }
 
     public Map<String, Object> suggest(String text, String modelName, List<TemplateField> fields) {
-        // Vorläufig feste Antwort statt echter KI; wird später durch den echten Aufruf ersetzt
 
         if (aiApiKey.isBlank()) {
             throw new IllegalStateException("KI nicht konfiguriert");
@@ -55,7 +55,6 @@ public class AiClient {
                 "Normen und Zertifikate gehören nicht dazu.\n" +
                 "Beschreibt das Datenblatt mehrere Varianten, nimm nur die Werte für " + modelName + ".";
 
-
         List<OpenAiMessages> messages = List.of(
                 new OpenAiMessages("system",
                         prompt),
@@ -70,12 +69,17 @@ public class AiClient {
                 retrieve().
                 body(OpenAiResponse.class);
 
+        if (response == null || response.choices() == null || response.choices().isEmpty()) {
+            throw new IllegalStateException("KI hat keine Antwort geliefert");
+        }
+
         String content = response.choices()
                 .getFirst()
                 .message()
                 .content()
                 .trim();
 
-        return new ObjectMapper().readValue(content, Map.class);
+        return new ObjectMapper().readValue(content, new TypeReference<>() {
+        });
     }
 }

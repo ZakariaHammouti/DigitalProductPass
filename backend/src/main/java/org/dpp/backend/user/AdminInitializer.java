@@ -11,9 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
-//logger
 @Slf4j
-//zum starten beim start der app
 @Component
 public class AdminInitializer implements ApplicationRunner {
 
@@ -42,7 +40,6 @@ public class AdminInitializer implements ApplicationRunner {
                 return;
             }
 
-            // NEU: BCrypt verarbeitet höchstens 72 Bytes
             if (adminPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
                 log.error("ADMIN_PASSWORD ist länger als 72 Bytes. Es wird kein Admin angelegt.");
                 return;
@@ -65,4 +62,3 @@ public class AdminInitializer implements ApplicationRunner {
         }
     }
 }
-
