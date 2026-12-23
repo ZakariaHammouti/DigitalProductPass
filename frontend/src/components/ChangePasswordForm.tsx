@@ -56,18 +56,21 @@ export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void 
         <>
             <form onSubmit={handleSubmit}>
                 <label>Aktuelles Passwort:
-                    <input value={currentPassword} onChange={event => setCurrentPassword(event.target.value)}
+                    <input autoComplete="current-password" value={currentPassword}
+                           onChange={event => setCurrentPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.currentPassword &&
                     <p style={{color: 'red'}}>{fieldErrors.currentPassword.join(" ")}</p>}
                 <label>Neues Passwort:
-                    <input value={newPassword} onChange={event => setNewPassword(event.target.value)}
+                    <input autoComplete="new-password" value={newPassword}
+                           onChange={event => setNewPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
                 <label>Neues Passwort wiederholen:
-                    <input value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)}
+                    <input autoComplete="new-password" value={repeatPassword}
+                           onChange={event => setRepeatPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {errorMessage &&

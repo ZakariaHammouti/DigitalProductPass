@@ -66,26 +66,30 @@ export default function AuthorityCreatePage() {
             <form noValidate className={"authority-registration-form"} onSubmit={handleSubmit}>
                 <label>
                     Benutzername
-                    <input required value={userName} onChange={event => setUserName(event.target.value)}/>
+                    <input required autoComplete="off" value={userName}
+                           onChange={event => setUserName(event.target.value)}/>
                 </label>
                 {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.join(" ")}</p>}
 
                 <label>
                     Passwort
-                    <input required value={password} onChange={event => setPassword(event.target.value)}
+                    <input required autoComplete="new-password" value={password}
+                           onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.join(" ")}</p>}
 
                 <label>
                     E-Mail
-                    <input required value={email} onChange={event => setEmail(event.target.value)} type="email"/>
+                    <input required autoComplete="off" value={email} onChange={event => setEmail(event.target.value)}
+                           type="email"/>
                 </label>
                 {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.join(" ")}</p>}
 
                 <label>
                     Behördenname
-                    <input required value={company} onChange={event => setCompany(event.target.value)}/>
+                    <input required autoComplete="off" value={company}
+                           onChange={event => setCompany(event.target.value)}/>
                 </label>
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
 

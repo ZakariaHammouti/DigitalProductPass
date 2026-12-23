@@ -80,44 +80,49 @@ export default function RegisterPage() {
             <form noValidate className={"registration-form"} onSubmit={handleSubmit}>
                 <label>
                     Benutzername
-                    <input required value={userName} onChange={event => setUserName(event.target.value)}/>
+                    <input required autoComplete="username" value={userName}
+                           onChange={event => setUserName(event.target.value)}/>
                 </label>
                 {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.join(" ")}</p>}
 
                 <label>
                     Passwort
-                    <input required value={password} onChange={event => setPassword(event.target.value)}
+                    <input required autoComplete="new-password" value={password}
+                           onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.join(" ")}</p>}
 
                 <label>
                     E-Mail
-                    <input required value={email} onChange={event => setEmail(event.target.value)} type="email"/>
+                    <input required autoComplete="email" value={email}
+                           onChange={event => setEmail(event.target.value)} type="email"/>
                 </label>
                 {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.join(" ")}</p>}
 
                 <label>
                     Firma
-                    <input required value={company} onChange={event => setCompany(event.target.value)}/>
+                    <input required autoComplete="organization" value={company}
+                           onChange={event => setCompany(event.target.value)}/>
                 </label>
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
                 <label>
                     USt-IdNr.
-                    <input required value={vatId}
+                    <input required autoComplete="off" value={vatId}
                            onChange={event => setVatId(event.target.value.toUpperCase().replace(/\s/g, ""))}/>
                 </label>
                 {fieldErrors.vatId && <p style={{color: 'red'}}>{fieldErrors.vatId.join(" ")}</p>}
                 <label>
                     Handelsregisternummer
-                    <input required value={commercialRegisterNumber}
+                    <input required autoComplete="off" value={commercialRegisterNumber}
                            onChange={event => setCommercialRegisterNumber(event.target.value)}/>
                 </label>
                 {fieldErrors.commercialRegisterNumber &&
                     <p style={{color: 'red'}}>{fieldErrors.commercialRegisterNumber.join(" ")}</p>}
                 <label>
                     Registergericht
-                    <input required value={registerCourt} onChange={event => setRegisterCourt(event.target.value)}/>
+                    <input required autoComplete="off" value={registerCourt}
+                           onChange={event => setRegisterCourt(event.target.value)}/>
                 </label>
                 {fieldErrors.registerCourt && <p style={{color: 'red'}}>{fieldErrors.registerCourt.join(" ")}</p>}
 
@@ -135,7 +140,8 @@ export default function RegisterPage() {
                 {role === 'MANUFACTURER' && (
                     <label>
                         EAR-Nummer
-                        <input required value={earNumber} onChange={event => setEarNumber(event.target.value)}/>
+                        <input required autoComplete="off" value={earNumber}
+                               onChange={event => setEarNumber(event.target.value)}/>
                     </label>
                 )}
 

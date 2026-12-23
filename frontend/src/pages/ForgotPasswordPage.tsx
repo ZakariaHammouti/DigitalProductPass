@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
             {step === 'REQUEST' &&
                 <form onSubmit={handleSubmitRequest}>
                     <label>E-Mail
-                        <input type="email"
+                        <input autoComplete="email" type="email"
                                value={email}
                                onChange={e => setMail(e.target.value)}
                                required/>
@@ -101,13 +101,13 @@ export default function ForgotPasswordPage() {
                 <form onSubmit={handleSubmitReset}>
                     <p>Falls ein Konto existiert, wurde ein Code gesendet. Er gilt 15 Minuten.</p>
                     <label>Code
-                        <input type="text"
+                        <input autoComplete="one-time-code" type="text"
                                value={resetCode}
                                onChange={e => setResetCode(e.target.value)}
                                required/>
                     </label>
                     <label>Neues Passwort
-                        <input type="password"
+                        <input autoComplete="new-password" type="password"
                                value={newPassword}
                                onChange={e => setNewPassword(e.target.value)}
                                required/>
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
                         <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
 
                     <label>Neues Passwort wiederholen
-                        <input type="password"
+                        <input autoComplete="new-password" type="password"
                                value={repeatPassword}
                                onChange={e => setRepeatPassword(e.target.value)}
                                required/>

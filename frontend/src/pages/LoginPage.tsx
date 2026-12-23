@@ -65,10 +65,13 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
 
             <form onSubmit={handleSubmit}>
                 <label>Benutzername:
-                    <input value={userName} onChange={event => setUserName(event.target.value)}/>
+                    <input autoComplete="username" value={userName}
+                           onChange={event => setUserName(event.target.value)}/>
                 </label>
                 <label>Passwort:
-                    <input value={password} onChange={event => setPassword(event.target.value)} type="password"/>
+                    <input autoComplete="current-password" value={password}
+                           onChange={event => setPassword(event.target.value)}
+                           type="password"/>
                 </label>
                 <button type="submit">Login</button>
             </form>
@@ -77,7 +80,8 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
                 <form onSubmit={handleActivate}>
                     <p>Du hast einen Aktivierungscode per Brief erhalten? Gib ihn hier ein.</p>
                     <label>Aktivierungscode:
-                        <input value={activationCode} onChange={event => setActivationCode(event.target.value)}/>
+                        <input autoComplete="one-time-code" value={activationCode}
+                               onChange={event => setActivationCode(event.target.value)}/>
                     </label>
                     <button type="submit">Konto aktivieren</button>
                 </form>
