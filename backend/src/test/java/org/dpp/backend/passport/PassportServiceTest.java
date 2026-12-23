@@ -11,11 +11,7 @@ import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.productmodel.ProductModelService;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
-import org.dpp.backend.user.UserRepository;
-import org.dpp.backend.user.UserService;
+import org.dpp.backend.user.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -23,16 +19,15 @@ import org.mockito.ArgumentCaptor;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
-
-import java.time.Instant;
-import java.util.List;
 
 class PassportServiceTest {
 

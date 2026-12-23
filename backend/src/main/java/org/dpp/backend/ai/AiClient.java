@@ -1,6 +1,5 @@
 package org.dpp.backend.ai;
 
-
 import org.dpp.backend.template.TemplateField;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

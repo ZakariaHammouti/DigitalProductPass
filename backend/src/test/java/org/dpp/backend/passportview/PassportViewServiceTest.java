@@ -1,7 +1,10 @@
 package org.dpp.backend.passportview;
 
 import org.dpp.backend.exceptions.PassportNotFoundException;
-import org.dpp.backend.passport.*;
+import org.dpp.backend.passport.HistoryEvent;
+import org.dpp.backend.passport.HistoryEventType;
+import org.dpp.backend.passport.Passport;
+import org.dpp.backend.passport.PassportRepository;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.template.TemplateService;
@@ -18,7 +21,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class PassportViewServiceTest {
 

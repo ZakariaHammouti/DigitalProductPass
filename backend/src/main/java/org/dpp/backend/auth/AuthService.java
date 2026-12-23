@@ -1,9 +1,8 @@
 package org.dpp.backend.auth;
 
-import org.dpp.backend.security.CodeGenerator;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.mail.MailService;
-import org.dpp.backend.user.UserRepository;
+import org.dpp.backend.security.CodeGenerator;
 import org.dpp.backend.user.*;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;

@@ -5,11 +5,7 @@ import org.dpp.backend.exceptions.InvalidPdfException;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
-import org.dpp.backend.user.UserRepository;
-import org.dpp.backend.user.UserService;
+import org.dpp.backend.user.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -20,15 +16,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class AiExtractionServiceTest {
 

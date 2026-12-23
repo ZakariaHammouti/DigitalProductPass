@@ -2,7 +2,6 @@ package org.dpp.backend.auth;
 
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.mail.MailService;
-import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -11,10 +10,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-
-import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;

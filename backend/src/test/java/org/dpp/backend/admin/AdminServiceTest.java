@@ -1,8 +1,8 @@
 package org.dpp.backend.admin;
 
 import org.dpp.backend.adminlogs.AdminActionService;
+import org.dpp.backend.adminlogs.AdminActionType;
 import org.dpp.backend.exceptions.*;
-import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.*;
 import org.dpp.backend.vies.VatCheckStatus;
 import org.dpp.backend.vies.ViesClient;
@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
@@ -20,10 +21,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.Mockito.*;
-
-import org.dpp.backend.adminlogs.AdminActionType;
-import org.mockito.InOrder;
-
 
 public class AdminServiceTest {
 

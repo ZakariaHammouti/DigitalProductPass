@@ -4,11 +4,7 @@ import org.dpp.backend.adminlogs.AdminActionService;
 import org.dpp.backend.adminlogs.AdminActionType;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.security.CodeGenerator;
-import org.dpp.backend.user.UserRepository;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
-import org.dpp.backend.user.VerificationStatus;
+import org.dpp.backend.user.*;
 import org.dpp.backend.vies.VatCheckStatus;
 import org.dpp.backend.vies.ViesClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,7 +23,6 @@ public class AdminService {
     private final ViesClient viesClient;
     private final PasswordEncoder passwordEncoder;
     private final AdminActionService adminActionService;
-
 
     public AdminService(UserRepository userRepository,
                         PasswordEncoder passwordEncoder,
@@ -168,7 +163,6 @@ public class AdminService {
 
         return activationCode;
     }
-
 
     public VatCheckStatus checkVatId(String id) {
         AppUser user = userRepository.findById(id).

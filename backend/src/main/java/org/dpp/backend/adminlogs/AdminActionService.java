@@ -1,6 +1,5 @@
 package org.dpp.backend.adminlogs;
 
-
 import org.dpp.backend.user.AppUser;
 import org.springframework.stereotype.Service;
 

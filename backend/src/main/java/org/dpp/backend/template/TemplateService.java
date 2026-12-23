@@ -16,7 +16,7 @@ public class TemplateService {
         if (productType == null || !productType.matches("[a-zA-Z]+")) {
             throw new ProductTypeNotFoundException();
         }
-        
+
         InputStream templateStream = getClass().getResourceAsStream(
                 "/product-templates/" + productType.toLowerCase() + ".json");
 

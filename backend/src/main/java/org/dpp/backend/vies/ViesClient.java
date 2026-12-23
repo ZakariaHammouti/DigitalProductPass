@@ -12,7 +12,6 @@ import java.time.Duration;
 public class ViesClient {
     private final RestClient restClient;
 
-
     public ViesClient(RestClient.Builder restClientBuilder,
                       @Value("${app.vies.base-url}") String baseUrl) {
 
@@ -53,5 +52,3 @@ public class ViesClient {
         }
     }
 }
-
-
