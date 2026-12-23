@@ -1,53 +1,52 @@
 import {useState} from "react";
 import axios from "axios";
-import type {AppUser} from '../types/AppUser.ts'
+import type {AppUser} from '../types/AppUser.ts';
 import {Link} from "react-router";
 
 type LoginPageProps = { setAppUser: (user: AppUser) => void }
 
-
 export default function LoginPage({setAppUser}: LoginPageProps) {
 
-    const [userName, setUserName] = useState<string>("")
-    const [password, setPassword] = useState<string>("")
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [pending, setPending] = useState<boolean>(false)
-    const [activationCode, setActivationCode] = useState<string>("")
+    const [userName, setUserName] = useState<string>("");
+    const [password, setPassword] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [pending, setPending] = useState<boolean>(false);
+    const [activationCode, setActivationCode] = useState<string>("");
 
     async function login() {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
             const response = await axios.post('/api/auth/login', {
                 username: userName,
                 password: password
-            })
-            setAppUser(response.data)
+            });
+            setAppUser(response.data);
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 setErrorMessage(error.response?.data?.detail ?? "Fehler beim Login");
                 // Konto wartet → Feld „Aktivierungscode“ zeigen
-                setPending(error.response?.data?.pending === true)
+                setPending(error.response?.data?.pending === true);
             }
         }
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        await login()
+        event.preventDefault();
+        await login();
     }
 
     async function handleActivate(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setErrorMessage("")
+        event.preventDefault();
+        setErrorMessage("");
         try {
             await axios.post('/api/auth/activate', {
                 username: userName,
                 password: password,
                 activationCode: activationCode.toUpperCase().trim()
-            })
+            });
             // Konto ist jetzt aktiv, direkt anmelden
-            setPending(false)
-            await login()
+            setPending(false);
+            await login();
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 setErrorMessage(error.response?.data?.detail ?? "Aktivierung fehlgeschlagen");
@@ -89,5 +88,5 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
             <Link to="/forgot-password">Passwort vergessen?</Link>
             <Link to="/">Zurück zur Startseite</Link>
         </>
-    )
+    );
 }

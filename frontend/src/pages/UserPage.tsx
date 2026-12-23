@@ -8,59 +8,59 @@ import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/lab
 export default function UserPage({appUser}: { appUser: AppUser }) {
 
     const [userResponseList, setUserResponseList] = useState<UserResponse[]>([]);
-    const [errorMessage, setErrorMessage] = useState("")
+    const [errorMessage, setErrorMessage] = useState("");
     const [toLock, setToLock] = useState<UserResponse | null>(null);
-    const [loading, setLoading] = useState<boolean>(true)
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
         async function loadUsers() {
             try {
-                const response = await axios.get('/api/admin/users')
-                setUserResponseList(response.data)
+                const response = await axios.get('/api/admin/users');
+                setUserResponseList(response.data);
             } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden");
                 }
             } finally {
-                setLoading(false)
+                setLoading(false);
             }
         }
 
-        void loadUsers()
-    }, [])
+        void loadUsers();
+    }, []);
 
     async function handleLock(userResponse: UserResponse) {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
-            await axios.put(`/api/admin/users/${userResponse.id}/lock`)
+            await axios.put(`/api/admin/users/${userResponse.id}/lock`);
             setUserResponseList(userResponseList.map(user => {
                 if (user.id === userResponse.id) {
-                    return {...user, accountStatus: 'LOCKED'}
+                    return {...user, accountStatus: 'LOCKED'};
                 }
-                return user
-            }))
+                return user;
+            }));
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Sperren")
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Sperren");
             }
         } finally {
-            setToLock(null)
+            setToLock(null);
         }
     }
 
     async function handleUnlock(userResponse: UserResponse) {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
-            await axios.put(`/api/admin/users/${userResponse.id}/unlock`)
+            await axios.put(`/api/admin/users/${userResponse.id}/unlock`);
             setUserResponseList(userResponseList.map(user => {
                 if (user.id === userResponse.id) {
-                    return {...user, accountStatus: 'ACTIVE'}
+                    return {...user, accountStatus: 'ACTIVE'};
                 }
-                return user
-            }))
+                return user;
+            }));
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Entsperren")
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Entsperren");
             }
         }
     }
@@ -128,5 +128,5 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                 )}
             <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
-    )
+    );
 }

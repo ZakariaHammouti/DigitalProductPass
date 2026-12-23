@@ -6,23 +6,23 @@ import type {CreateAuthority} from "../types/CreateAuthority.ts";
 import {validateAccount} from "../utils/Validation.ts";
 
 export default function AuthorityCreatePage() {
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-    const [userName, setUserName] = useState<string>("")
-    const [password, setPassword] = useState<string>("")
-    const [email, setEmail] = useState<string>("")
-    const [company, setCompany] = useState<string>("")
-    const [created, setCreated] = useState<boolean>(false)
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+    const [userName, setUserName] = useState<string>("");
+    const [password, setPassword] = useState<string>("");
+    const [email, setEmail] = useState<string>("");
+    const [company, setCompany] = useState<string>("");
+    const [created, setCreated] = useState<boolean>(false);
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setErrorMessage("")
-        setFieldErrors({})
+        event.preventDefault();
+        setErrorMessage("");
+        setFieldErrors({});
 
-        const errors = validateAccount(userName, email, password, company, "Behördenname")
+        const errors = validateAccount(userName, email, password, company, "Behördenname");
         if (Object.keys(errors).length > 0) {
-            setFieldErrors(errors)
-            return
+            setFieldErrors(errors);
+            return;
         }
 
         const newUser: CreateAuthority = {
@@ -30,19 +30,19 @@ export default function AuthorityCreatePage() {
             password,
             email,
             company
-        }
+        };
 
         try {
-            await axios.post('/api/admin/authorities', newUser)
-            setCreated(true)
+            await axios.post('/api/admin/authorities', newUser);
+            setCreated(true);
 
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Anlegen der Behörde")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Anlegen der Behörde");
                 }
             }
         }
@@ -55,7 +55,7 @@ export default function AuthorityCreatePage() {
                 <p>Anmelden ist ab jetzt möglich</p>
                 <Link to="/admin">Zur Admin-Seite</Link>
             </>
-        )
+        );
     }
 
     return (
@@ -97,5 +97,5 @@ export default function AuthorityCreatePage() {
             </form>
             <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
-    )
+    );
 }

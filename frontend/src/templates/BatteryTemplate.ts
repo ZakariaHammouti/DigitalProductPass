@@ -87,4 +87,4 @@ export const BATTERY_TEMPLATE: ProductTemplate = {
             "visibility": ["AUTHORITY"]
         }
     ]
-}
+};

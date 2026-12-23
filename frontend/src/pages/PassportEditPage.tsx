@@ -1,67 +1,67 @@
 import {Link, useParams} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts"
+import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
 import type {UpdatePassport} from "../types/UpdatePassport.ts";
 import {passportStateLabels} from "../labels/labels.ts";
 
 export default function PassportEditPage() {
-    const [loadError, setLoadError] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-    const [loading, setLoading] = useState<boolean>(true)
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [passportData, setPassportData] = useState<Record<string, string>>({})
-    const [lastSavedPassportData, setLastSavedPassportData] = useState<Record<string, string>>({})
-    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL')
-    const itemFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'ITEM')
-    const [modelData, setModelData] = useState<Record<string, string>>({})
-    const {id} = useParams()
-    const [saving, setSaving] = useState<boolean>(false)
-    const [saved, setSaved] = useState<boolean>(false)
-    const [serialNumber, setSerialNumber] = useState<string>("")
-    const [modelId, setModelId] = useState<string>("")
-    const [publishingDialog, setPublishingDialog] = useState<boolean>(false)
+    const [loadError, setLoadError] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+    const [loading, setLoading] = useState<boolean>(true);
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [passportData, setPassportData] = useState<Record<string, string>>({});
+    const [lastSavedPassportData, setLastSavedPassportData] = useState<Record<string, string>>({});
+    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL');
+    const itemFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'ITEM');
+    const [modelData, setModelData] = useState<Record<string, string>>({});
+    const {id} = useParams();
+    const [saving, setSaving] = useState<boolean>(false);
+    const [saved, setSaved] = useState<boolean>(false);
+    const [serialNumber, setSerialNumber] = useState<string>("");
+    const [modelId, setModelId] = useState<string>("");
+    const [publishingDialog, setPublishingDialog] = useState<boolean>(false);
 
-    const [published, setPublished] = useState<boolean>(false)
-    const [modelLocked, setModelLocked] = useState<boolean>(false)
+    const [published, setPublished] = useState<boolean>(false);
+    const [modelLocked, setModelLocked] = useState<boolean>(false);
 
-    const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({})
+    const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({});
 
     useEffect(() => {
         async function loadPassport() {
             try {
-                const passportResponse = await axios.get(`/api/passports/${id}`)
-                setPassportData(passportResponse.data.data)
-                setLastSavedPassportData(passportResponse.data.data)
-                setSerialNumber(passportResponse.data.serialNumber)
-                setModelId(passportResponse.data.modelId)
-                setPublished(passportResponse.data.published)
+                const passportResponse = await axios.get(`/api/passports/${id}`);
+                setPassportData(passportResponse.data.data);
+                setLastSavedPassportData(passportResponse.data.data);
+                setSerialNumber(passportResponse.data.serialNumber);
+                setModelId(passportResponse.data.modelId);
+                setPublished(passportResponse.data.published);
 
-                const modelResponse = await axios.get(`/api/models/${passportResponse.data.modelId}`)
-                setModelData(modelResponse.data.data)
-                setModelLocked(modelResponse.data.locked)
+                const modelResponse = await axios.get(`/api/models/${passportResponse.data.modelId}`);
+                setModelData(modelResponse.data.data);
+                setModelLocked(modelResponse.data.locked);
 
-                const validationResponse = await axios.get(`/api/passports/${id}/validation`)
-                setValidationErrors(validationResponse.data)
+                const validationResponse = await axios.get(`/api/passports/${id}/validation`);
+                setValidationErrors(validationResponse.data);
             } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
+                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden");
                 }
             } finally {
-                setLoading(false)
+                setLoading(false);
             }
         }
 
-        void loadPassport()
-    }, [id])
+        void loadPassport();
+    }, [id]);
 
     async function loadValidation() {
         try {
-            const response = await axios.get(`/api/passports/${id}/validation`)
-            setValidationErrors(response.data)
+            const response = await axios.get(`/api/passports/${id}/validation`);
+            setValidationErrors(response.data);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Prüfung konnte nicht geladen werden")
+                setErrorMessage(error.response?.data?.detail ?? "Prüfung konnte nicht geladen werden");
             }
         }
     }
@@ -71,58 +71,58 @@ export default function PassportEditPage() {
     }
 
     async function handlePublish() {
-        setErrorMessage("")
-        setSaved(false)
+        setErrorMessage("");
+        setSaved(false);
         try {
-            await axios.post(`/api/passports/${id}/publish`)
-            setPublished(true)
-            setModelLocked(true)
+            await axios.post(`/api/passports/${id}/publish`);
+            setPublished(true);
+            setModelLocked(true);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setValidationErrors(backendErrors)
+                    setValidationErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Veröffentlichen")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Veröffentlichen");
                 }
             }
         } finally {
-            setPublishingDialog(false)
+            setPublishingDialog(false);
         }
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setErrorMessage("")
-        setFieldErrors({})
-        setSaved(false)
-        setSaving(true)
+        setErrorMessage("");
+        setFieldErrors({});
+        setSaved(false);
+        setSaving(true);
         const updatePassport: UpdatePassport = {
             data: passportData
-        }
+        };
 
         try {
-            await axios.put(`/api/passports/${id}`, updatePassport)
-            setSaved(true)
-            setLastSavedPassportData(passportData)
+            await axios.put(`/api/passports/${id}`, updatePassport);
+            setSaved(true);
+            setLastSavedPassportData(passportData);
             await loadValidation();
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Bearbeiten des Passes")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Bearbeiten des Passes");
                 }
             }
         } finally {
-            setSaving(false)
+            setSaving(false);
         }
     }
 
-    const complete = Object.keys(validationErrors).length === 0
+    const complete = Object.keys(validationErrors).length === 0;
     const passportDataChanged = itemFields.some(field =>
-        (passportData[field.name] ?? "") !== (lastSavedPassportData[field.name] ?? ""))
+        (passportData[field.name] ?? "") !== (lastSavedPassportData[field.name] ?? ""));
 
     return (
         <>
@@ -226,5 +226,5 @@ export default function PassportEditPage() {
             }
 
         </>
-    )
+    );
 }

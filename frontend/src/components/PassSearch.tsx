@@ -1,9 +1,7 @@
 import {useState} from "react";
 import {useNavigate} from "react-router";
 
-
 export default function PassSearch() {
-
 
     const [passportId, setPassportId] = useState("");
     const navigate = useNavigate();
@@ -23,6 +21,5 @@ export default function PassSearch() {
             </label>
             <button type="submit">Pass anzeigen</button>
         </form>
-    )
+    );
 }
-

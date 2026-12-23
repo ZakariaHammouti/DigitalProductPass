@@ -1,4 +1,4 @@
-import type {AppUser} from '../types/AppUser.ts'
+import type {AppUser} from '../types/AppUser.ts';
 import {Link} from "react-router";
 import axios from "axios";
 import {useEffect, useState} from "react";
@@ -9,9 +9,9 @@ import {passportStateLabels} from "../labels/labels.ts";
 export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
 
     const [models, setModels] = useState<ProductModel[]>([]);
-    const [passports, setPassports] = useState<PassportOverview[]>([])
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [loading, setLoading] = useState<boolean>(true)
+    const [passports, setPassports] = useState<PassportOverview[]>([]);
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
         async function loadData() {
@@ -19,20 +19,20 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
                 const [modelsResponse, passportsResponse] = await Promise.all([
                     axios.get('/api/models'),
                     axios.get('/api/passports')
-                ])
-                setModels(modelsResponse.data)
-                setPassports(passportsResponse.data)
+                ]);
+                setModels(modelsResponse.data);
+                setPassports(passportsResponse.data);
             } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Daten konnten nicht geladen werden")
+                    setErrorMessage(error.response?.data?.detail ?? "Daten konnten nicht geladen werden");
                 }
             } finally {
-                setLoading(false)
+                setLoading(false);
             }
         }
 
-        void loadData()
-    }, [])
+        void loadData();
+    }, []);
 
     return (
         <>
@@ -98,5 +98,5 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
                 }
             </>
         </>
-    )
+    );
 }

@@ -9,70 +9,70 @@ import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../labels/RegisterLinks.ts
 export default function ApplicationPage() {
 
     const [applications, setApplications] = useState<Application[]>([]);
-    const [errorMessage, setErrorMessage] = useState("")
+    const [errorMessage, setErrorMessage] = useState("");
     const [toReject, setToReject] = useState<Application | null>(null);
 
     const [toCheck, setToCheck] = useState<Application | null>(null);
     const [vatStatus, setVatStatus] = useState<VatCheckStatus | null>(null);
     const [newCode, setNewCode] = useState<string | null>(null);
-    const [loading, setLoading] = useState<boolean>(true)
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
-        void loadApplications()
-    }, [])
+        void loadApplications();
+    }, []);
 
     async function loadApplications() {
         try {
-            const response = await axios.get('/api/admin/applications')
-            setApplications(response.data)
+            const response = await axios.get('/api/admin/applications');
+            setApplications(response.data);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden")
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden");
             }
         } finally {
-            setLoading(false)
+            setLoading(false);
         }
     }
 
     async function handleReject(application: Application) {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
-            await axios.put(`/api/admin/applications/${application.id}/reject`)
-            setApplications(applications.filter(currentApp => currentApp.id !== application.id))
+            await axios.put(`/api/admin/applications/${application.id}/reject`);
+            setApplications(applications.filter(currentApp => currentApp.id !== application.id));
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const reason = error.response?.data?.detail ?? "Server nicht erreichbar"
-                setErrorMessage(`Antrag von ${application.username} konnte nicht abgelehnt werden: ${reason}`)
+                const reason = error.response?.data?.detail ?? "Server nicht erreichbar";
+                setErrorMessage(`Antrag von ${application.username} konnte nicht abgelehnt werden: ${reason}`);
             }
         } finally {
-            setToReject(null)
+            setToReject(null);
         }
     }
 
     async function handleVatCheck(application: Application) {
-        setVatStatus(null)
+        setVatStatus(null);
         try {
-            const response = await axios.get(`/api/admin/applications/${application.id}/vat-check`)
-            setVatStatus(response.data.status)
+            const response = await axios.get(`/api/admin/applications/${application.id}/vat-check`);
+            setVatStatus(response.data.status);
         } catch {
-            setVatStatus("UNAVAILABLE")
+            setVatStatus("UNAVAILABLE");
         }
     }
 
     async function handleCreateCode(application: Application) {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
-            const response = await axios.post(`/api/admin/applications/${application.id}/activation-code`)
-            setNewCode(response.data.activationCode)
-            setToCheck(null)
-            setVatStatus(null)
-            await loadApplications()
+            const response = await axios.post(`/api/admin/applications/${application.id}/activation-code`);
+            setNewCode(response.data.activationCode);
+            setToCheck(null);
+            setVatStatus(null);
+            await loadApplications();
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Code konnte nicht erzeugt werden")
+                setErrorMessage(error.response?.data?.detail ?? "Code konnte nicht erzeugt werden");
             }
-            setToCheck(null)
-            setVatStatus(null)
+            setToCheck(null);
+            setVatStatus(null);
         }
     }
 
@@ -213,5 +213,5 @@ export default function ApplicationPage() {
 
             <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
-    )
+    );
 }

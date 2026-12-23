@@ -7,82 +7,78 @@ import type {DatasheetSuggestions} from "../types/DatasheetSuggestions.ts";
 
 export default function ModelCreatePage() {
 
-    const [modelName, setModelName] = useState<string>("")
-
-    //Daten setzen, die der Hersteller für das Modell angeben muss
-    const [modelData, setModelData] = useState<Record<string, string>>({})
-    const [created, setCreated] = useState<boolean>(false)
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-
-    const [file, setFile] = useState<File | null>(null)
-    const [suggestions, setSuggestions] = useState<Record<string, string | number>>({})
-    const [uploadId, setUploadId] = useState<string>()
-    const [datasheetMessage, setDatasheetMessage] = useState<string>("")
-    const [extracting, setExtracting] = useState<boolean>(false)
-    const [datasheetError, setDatasheetError] = useState<string>("")
-
-    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL')
+    const [modelName, setModelName] = useState<string>("");
+    const [modelData, setModelData] = useState<Record<string, string>>({});
+    const [created, setCreated] = useState<boolean>(false);
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+    const [file, setFile] = useState<File | null>(null);
+    const [suggestions, setSuggestions] = useState<Record<string, string | number>>({});
+    const [uploadId, setUploadId] = useState<string>();
+    const [datasheetMessage, setDatasheetMessage] = useState<string>("");
+    const [extracting, setExtracting] = useState<boolean>(false);
+    const [datasheetError, setDatasheetError] = useState<string>("");
+    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL');
 
     async function handleExtract() {
         if (!file) {
-            return
+            return;
         }
-        setDatasheetMessage("")
-        setDatasheetError("")
-        setSuggestions({})
-        setExtracting(true)
+        setDatasheetMessage("");
+        setDatasheetError("");
+        setSuggestions({});
+        setExtracting(true);
 
-        const formData = new FormData()
+        const formData = new FormData();
 
-        formData.append("file", file)
-        formData.append("modelName", modelName)
-        formData.append("productType", BATTERY_TEMPLATE.productType)
+        formData.append("file", file);
+        formData.append("modelName", modelName);
+        formData.append("productType", BATTERY_TEMPLATE.productType);
 
         try {
             const response =
-                await axios.post<DatasheetSuggestions>('/api/models/datasheet', formData)
+                await axios.post<DatasheetSuggestions>('/api/models/datasheet', formData);
 
-            setSuggestions(response.data.suggestions)
-            setUploadId(response.data.uploadId)
-            setDatasheetMessage(response.data.message ?? "")
+            setSuggestions(response.data.suggestions);
+            setUploadId(response.data.uploadId);
+            setDatasheetMessage(response.data.message ?? "");
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setDatasheetError(error.response?.data?.detail ?? "Fehler beim Auswerten des Datenblatts")
+                setDatasheetError(error.response?.data?.detail ?? "Fehler beim Auswerten des Datenblatts");
             }
         } finally {
-            setExtracting(false)
+            setExtracting(false);
         }
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setErrorMessage("")
-        setFieldErrors({})
+        setErrorMessage("");
+        setFieldErrors({});
 
         const productData: CreateProductModel = {
             name: modelName,
             productType: BATTERY_TEMPLATE.productType,
             data: modelData,
             uploadId: uploadId
-        }
+        };
 
         if (modelName.trim() === "") {
-            setFieldErrors({name: ["Modellname darf nicht leer sein"]})
-            return
+            setFieldErrors({name: ["Modellname darf nicht leer sein"]});
+            return;
         }
 
         try {
-            await axios.post('/api/models', productData)
-            setCreated(true)
+            await axios.post('/api/models', productData);
+            setCreated(true);
 
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Erstellen des Modells")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Erstellen des Modells");
                 }
             }
         }
@@ -95,11 +91,11 @@ export default function ModelCreatePage() {
                 <p>Das Modell wurde erfolgreich erstellt</p>
                 <Link to="/manufacturer/models">Zur meinen Modellen</Link>
             </>
-        )
+        );
     }
 
     function acceptSuggestion(fieldName: string) {
-        setModelData({...modelData, [fieldName]: String(suggestions[fieldName])})
+        setModelData({...modelData, [fieldName]: String(suggestions[fieldName])});
     }
 
     return (
@@ -151,5 +147,5 @@ export default function ModelCreatePage() {
                 <button type="submit"> Modell erstellen</button>
             </form>
         </>
-    )
+    );
 }

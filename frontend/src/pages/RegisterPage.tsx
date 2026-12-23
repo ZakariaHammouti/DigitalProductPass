@@ -6,31 +6,31 @@ import {validateAccount} from "../utils/Validation.ts";
 
 export default function RegisterPage() {
 
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [userName, setUserName] = useState<string>("")
-    const [password, setPassword] = useState<string>("")
-    const [email, setEmail] = useState<string>("")
-    const [company, setCompany] = useState<string>("")
-    const [role, setRole] = useState<RegisterUser['role'] | "">("")
-    const [vatId, setVatId] = useState<string>("")
-    const [commercialRegisterNumber, setCommercialRegisterNumber] = useState<string>("")
-    const [registerCourt, setRegisterCourt] = useState<string>("")
-    const [earNumber, setEarNumber] = useState<string>("")
-    const [registered, setRegistered] = useState<boolean>(false)
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [userName, setUserName] = useState<string>("");
+    const [password, setPassword] = useState<string>("");
+    const [email, setEmail] = useState<string>("");
+    const [company, setCompany] = useState<string>("");
+    const [role, setRole] = useState<RegisterUser['role'] | "">("");
+    const [vatId, setVatId] = useState<string>("");
+    const [commercialRegisterNumber, setCommercialRegisterNumber] = useState<string>("");
+    const [registerCourt, setRegisterCourt] = useState<string>("");
+    const [earNumber, setEarNumber] = useState<string>("");
+    const [registered, setRegistered] = useState<boolean>(false);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setErrorMessage("")
-        setFieldErrors({})
+        event.preventDefault();
+        setErrorMessage("");
+        setFieldErrors({});
 
-        const errors = validateAccount(userName, email, password, company, "Firma")
+        const errors = validateAccount(userName, email, password, company, "Firma");
         if (Object.keys(errors).length > 0 || role === "") {
             if (role === "") {
-                errors.role = ["Bitte eine Rolle wählen"]
+                errors.role = ["Bitte eine Rolle wählen"];
             }
-            setFieldErrors(errors)
-            return
+            setFieldErrors(errors);
+            return;
         }
 
         const newUser: RegisterUser = {
@@ -43,19 +43,19 @@ export default function RegisterPage() {
             commercialRegisterNumber,
             registerCourt,
             earNumber: role === 'MANUFACTURER' ? earNumber : undefined
-        }
+        };
 
         try {
-            await axios.post('/api/auth/register', newUser)
-            setRegistered(true)
+            await axios.post('/api/auth/register', newUser);
+            setRegistered(true);
 
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Registrieren")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Registrieren");
                 }
             }
         }
@@ -70,7 +70,7 @@ export default function RegisterPage() {
                     kannst du dich anmelden.</p>
                 <Link to="/">Zur Startseite</Link>
             </>
-        )
+        );
     }
 
     return (
@@ -149,5 +149,5 @@ export default function RegisterPage() {
             </form>
             <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
-    )
+    );
 }

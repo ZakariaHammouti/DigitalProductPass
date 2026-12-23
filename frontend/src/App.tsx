@@ -1,9 +1,9 @@
-import LoginPage from './pages/LoginPage.tsx'
-import AdminPage from './pages/AdminPage.tsx'
-import ManufacturerPage from './pages/ManufacturerPage.tsx'
-import RecyclerPage from './pages/RecyclerPage.tsx'
-import AuthorityPage from './pages/AuthorityPage.tsx'
-import {Routes, Route, Navigate, Link, useLocation} from "react-router";
+import LoginPage from './pages/LoginPage.tsx';
+import AdminPage from './pages/AdminPage.tsx';
+import ManufacturerPage from './pages/ManufacturerPage.tsx';
+import RecyclerPage from './pages/RecyclerPage.tsx';
+import AuthorityPage from './pages/AuthorityPage.tsx';
+import {Link, Navigate, Route, Routes, useLocation} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AppUser} from "./types/AppUser.ts";
@@ -29,92 +29,92 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage.tsx";
 function startPageFor(role: string) {
     switch (role) {
         case 'ADMIN':
-            return '/admin'
+            return '/admin';
         case 'MANUFACTURER':
-            return '/manufacturer'
+            return '/manufacturer';
         case 'RECYCLER':
-            return '/recycler'
+            return '/recycler';
         case 'AUTHORITY':
-            return '/authority'
+            return '/authority';
         default:
-            return '/'
+            return '/';
     }
 }
 
 export default function App() {
 
-    const location = useLocation()
+    const location = useLocation();
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
-    const [logoutError, setLogoutError] = useState("")
+    const [logoutError, setLogoutError] = useState("");
 
     useEffect(() => {
         if (!appUser || appUser.role === 'ADMIN') return;
 
         async function checkSession() {
             try {
-                await axios.get('/api/auth/me')
+                await axios.get('/api/auth/me');
             } catch (error) {
                 if (axios.isAxiosError(error) && error.response?.status === 401) {
-                    setAppUser(null)
+                    setAppUser(null);
                 }
             }
         }
 
-        const timer = setInterval(() => void checkSession(), 30_000)
+        const timer = setInterval(() => void checkSession(), 30_000);
 
-        return () => clearInterval(timer)
-    }, [appUser])
+        return () => clearInterval(timer);
+    }, [appUser]);
 
     useEffect(() => {
         async function loadAppUser() {
             try {
-                const response = await axios.get('/api/auth/me')
-                setAppUser(response.data)
+                const response = await axios.get('/api/auth/me');
+                setAppUser(response.data);
             } catch {
-                setAppUser(null)
+                setAppUser(null);
             }
         }
 
-        void loadAppUser()
-    }, [])
+        void loadAppUser();
+    }, []);
 
     useEffect(() => {
         const interceptorId = axios.interceptors.response.use(
             response => response,
             error => {
                 if (axios.isAxiosError(error) && error.response?.status === 401) {
-                    setAppUser(null)
+                    setAppUser(null);
                 }
-                return Promise.reject(error)
+                return Promise.reject(error);
             }
-        )
-        return () => axios.interceptors.response.eject(interceptorId)
-    }, [])
+        );
+        return () => axios.interceptors.response.eject(interceptorId);
+    }, []);
 
     async function handleLogOut() {
-        setLogoutError("")
+        setLogoutError("");
         try {
-            await axios.post('/api/auth/logout')
-            setAppUser(null)
+            await axios.post('/api/auth/logout');
+            setAppUser(null);
         } catch {
-            setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen.")
-            return
+            setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen.");
+            return;
         }
 
         try {
-            await axios.get('/api/auth/me')
+            await axios.get('/api/auth/me');
         } catch {
             // 401 ist hier normal, die Anfrage holt nur ein neues CSRF-Token
         }
     }
 
     if (appUser === undefined) {
-        return <p>Lade...</p>
+        return <p>Lade...</p>;
     }
 
     if (appUser?.mustChangePassword &&
         location.pathname !== "/change-password") {
-        return <Navigate to="/change-password" replace/>
+        return <Navigate to="/change-password" replace/>;
     }
 
     return (
@@ -247,5 +247,5 @@ export default function App() {
                                <ForgotPasswordPage/>}/>
             </Routes>
         </>
-    )
+    );
 }

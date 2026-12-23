@@ -9,7 +9,7 @@ function AdminPage() {
             <Link to="/admin/users">Benutzer</Link>
             <Link to="/admin/actions">Protokoll</Link>
         </>
-    )
+    );
 }
 
-export default AdminPage
+export default AdminPage;

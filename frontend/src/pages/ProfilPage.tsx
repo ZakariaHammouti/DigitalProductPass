@@ -1,10 +1,10 @@
-import type {AppUser} from '../types/AppUser.ts'
+import type {AppUser} from '../types/AppUser.ts';
 import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
 import {Link, useLocation} from "react-router";
 
 export default function ProfilPage({appUser}: { appUser: AppUser }) {
 
-    const location = useLocation()
+    const location = useLocation();
 
     return (
         <>
@@ -20,5 +20,5 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
 
             {appUser.role !== "ADMIN" && <Link to="/change-password">Passwort ändern</Link>}
         </>
-    )
+    );
 }

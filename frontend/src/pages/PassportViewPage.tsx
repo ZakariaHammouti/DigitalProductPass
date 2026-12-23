@@ -7,51 +7,51 @@ import {eventLabels, statusLabels} from "../labels/labels.ts";
 
 export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 
-    const [passport, setPassport] = useState<PassportViewDto | null>(null)
-    const [loading, setLoading] = useState<boolean>(true)
-    const [loadError, setLoadError] = useState<string>("")
-    const [wasteDialog, setWasteDialog] = useState<boolean>(false)
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const {id} = useParams()
+    const [passport, setPassport] = useState<PassportViewDto | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [loadError, setLoadError] = useState<string>("");
+    const [wasteDialog, setWasteDialog] = useState<boolean>(false);
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const {id} = useParams();
 
-    const isRecycler = appUser?.role === 'RECYCLER'
+    const isRecycler = appUser?.role === 'RECYCLER';
 
     useEffect(() => {
-        void loadPassport(id)
-    }, [id])
+        void loadPassport(id);
+    }, [id]);
 
     async function loadPassport(passportId: string | undefined) {
         try {
-            const response = await axios.get(`/api/view/passports/${passportId}`)
-            setPassport(response.data)
+            const response = await axios.get(`/api/view/passports/${passportId}`);
+            setPassport(response.data);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
+                setLoadError(error.response?.data?.detail ?? "Fehler beim Laden");
             }
         } finally {
-            setLoading(false)
+            setLoading(false);
         }
     }
 
-    if (loading) return <p>Lade Pass …</p>
-    if (loadError || !passport) return <p>{loadError}</p>
+    if (loading) return <p>Lade Pass …</p>;
+    if (loadError || !passport) return <p>{loadError}</p>;
 
     function openWasteDialog() {
         setWasteDialog(true);
     }
 
     async function handleWaste() {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
-            await axios.post(`/api/recycler/passports/${id}/waste`)
-            await loadPassport(id)
+            await axios.post(`/api/recycler/passports/${id}/waste`);
+            await loadPassport(id);
 
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden")
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden");
             }
         } finally {
-            setWasteDialog(false)
+            setWasteDialog(false);
         }
     }
 
@@ -93,5 +93,5 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
                 )
             }
         </>
-    )
+    );
 }

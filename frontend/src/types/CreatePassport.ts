@@ -1,5 +1,5 @@
 export type CreatePassport = {
-    modelId: string,
-    serialNumber: string,
+    modelId: string;
+    serialNumber: string;
 }
 
