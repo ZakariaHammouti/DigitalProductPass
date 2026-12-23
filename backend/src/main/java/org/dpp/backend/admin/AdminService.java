@@ -3,6 +3,7 @@ package org.dpp.backend.admin;
 import org.dpp.backend.adminlogs.AdminActionService;
 import org.dpp.backend.adminlogs.AdminActionType;
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.security.CodeGenerator;
 import org.dpp.backend.user.UserRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
@@ -13,7 +14,6 @@ import org.dpp.backend.vies.ViesClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
