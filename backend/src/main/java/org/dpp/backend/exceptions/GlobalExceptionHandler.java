@@ -69,7 +69,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ProblemDetail handleAuthentication(AuthenticationException e) {
+    public ProblemDetail handleAuthentication() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Benutzername oder Passwort falsch");
     }
 
@@ -88,7 +88,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     : error.getObjectName();
 
             validationErrors
-                    .computeIfAbsent(fieldName, key -> new ArrayList<>())
+                    .computeIfAbsent(fieldName, _ -> new ArrayList<>())
                     .add(error.getDefaultMessage());
         });
 
@@ -101,7 +101,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DisabledException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ProblemDetail handleDisabled(DisabledException e) {
+    public ProblemDetail handleDisabled() {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto wartet noch auf Freigabe");
         problem.setProperty("pending", true);
         return problem;
@@ -109,7 +109,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(LockedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ProblemDetail handleLocked(LockedException e) {
+    public ProblemDetail handleLocked() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Dein Konto ist gesperrt oder wurde abgelehnt");
     }
 
@@ -137,7 +137,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DuplicateKeyException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
-    public ProblemDetail handleDuplicateKeyException(DuplicateKeyException e) {
+    public ProblemDetail handleDuplicateKeyException() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Eintrag existiert bereits");
     }
 }

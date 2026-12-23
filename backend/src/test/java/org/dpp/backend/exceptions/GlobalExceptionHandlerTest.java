@@ -67,7 +67,7 @@ class GlobalExceptionHandlerTest {
         GlobalExceptionHandler handler = new GlobalExceptionHandler(false);
 
         // when
-        ProblemDetail problem = handler.handleDuplicateKeyException(new DuplicateKeyException("dup key"));
+        ProblemDetail problem = handler.handleDuplicateKeyException();
 
         // then
         assertThat(problem.getStatus()).isEqualTo(409);
