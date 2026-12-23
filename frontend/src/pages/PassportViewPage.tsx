@@ -17,29 +17,20 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
     const isRecycler = appUser?.role === 'RECYCLER'
 
     useEffect(() => {
-        axios.get(`/api/view/passports/${id}`)
-            .then(response => {
-                setPassport(response.data)
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
-                }
-            })
-            .finally(() => setLoading(false))
-    }, [id]);
+        void loadPassport(id)
+    }, [id])
 
-    function loadPassport() {
-        axios.get(`/api/view/passports/${id}`)
-            .then(response => {
-                setPassport(response.data)
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
-                }
-            })
-            .finally(() => setLoading(false))
+    async function loadPassport(passportId: string | undefined) {
+        try {
+            const response = await axios.get(`/api/view/passports/${passportId}`)
+            setPassport(response.data)
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
+            }
+        } finally {
+            setLoading(false)
+        }
     }
 
     if (loading) return <p>Lade Pass …</p>
@@ -53,13 +44,11 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         setErrorMessage("")
         try {
             await axios.post(`/api/recycler/passports/${id}/waste`)
-            loadPassport()
+            await loadPassport(id)
 
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden")
-                }
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden")
             }
         } finally {
             setWasteDialog(false)

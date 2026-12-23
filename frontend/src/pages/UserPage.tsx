@@ -10,63 +10,68 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
     const [userResponseList, setUserResponseList] = useState<UserResponse[]>([]);
     const [errorMessage, setErrorMessage] = useState("")
     const [toLock, setToLock] = useState<UserResponse | null>(null);
+    const [loading, setLoading] = useState<boolean>(true)
 
     useEffect(() => {
-
-        axios.get('/api/admin/users')
-            .then(response => {
-                setUserResponseList(response.data);
-            })
-            .catch(error => {
+        async function loadUsers() {
+            try {
+                const response = await axios.get('/api/admin/users')
+                setUserResponseList(response.data)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden");
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden")
                 }
-            })
-    }, []);
+            } finally {
+                setLoading(false)
+            }
+        }
 
-    function handleLock(userResponse: UserResponse) {
-        setErrorMessage("");
-        axios.put(`/api/admin/users/${userResponse.id}/lock`)
-            .then(() => {
-                setUserResponseList(userResponseList.map(user => {
-                    if (user.id === userResponse.id) {
-                        return {...user, accountStatus: 'LOCKED'};
-                    }
-                    return user;
-                }));
-                setToLock(null);
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Sperren");
+        void loadUsers()
+    }, [])
+
+    async function handleLock(userResponse: UserResponse) {
+        setErrorMessage("")
+        try {
+            await axios.put(`/api/admin/users/${userResponse.id}/lock`)
+            setUserResponseList(userResponseList.map(user => {
+                if (user.id === userResponse.id) {
+                    return {...user, accountStatus: 'LOCKED'}
                 }
-                setToLock(null);
-            });
+                return user
+            }))
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Sperren")
+            }
+        } finally {
+            setToLock(null)
+        }
     }
 
-    function handleUnlock(userResponse: UserResponse) {
-        setErrorMessage("");
-        axios.put(`/api/admin/users/${userResponse.id}/unlock`)
-            .then(() => {
-                setUserResponseList(userResponseList.map(user => {
-                    if (user.id === userResponse.id) {
-                        return {...user, accountStatus: 'ACTIVE'};
-                    }
-                    return user;
-                }));
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Entsperren");
+    async function handleUnlock(userResponse: UserResponse) {
+        setErrorMessage("")
+        try {
+            await axios.put(`/api/admin/users/${userResponse.id}/unlock`)
+            setUserResponseList(userResponseList.map(user => {
+                if (user.id === userResponse.id) {
+                    return {...user, accountStatus: 'ACTIVE'}
                 }
-            });
+                return user
+            }))
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Entsperren")
+            }
+        }
     }
 
     return (
         <>
             <h1>Benutzerliste</h1>
             {errorMessage && <p>{errorMessage}</p>}
-            {userResponseList.length === 0 ? (
+            {loading ? (
+                <p>Lade Benutzer …</p>
+            ) : userResponseList.length === 0 ? (
                 <p>Keine Benutzer</p>
             ) : (
                 <table>

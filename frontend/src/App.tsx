@@ -48,30 +48,34 @@ export default function App() {
     const [logoutError, setLogoutError] = useState("")
 
     useEffect(() => {
-        // nur prüfen, wenn jemand angemeldet ist
-        // und nicht Admin, da Admins nicht gesperrt werden können
         if (!appUser || appUser.role === 'ADMIN') return;
 
-        const timer = setInterval(() => {
-            axios.get('/api/auth/me')
-                .catch(error => {
-                    if (axios.isAxiosError(error) && error.response?.status === 401) {
-                        setAppUser(null);
-                    }
-                });
-        }, 30_000);
+        async function checkSession() {
+            try {
+                await axios.get('/api/auth/me')
+            } catch (error) {
+                if (axios.isAxiosError(error) && error.response?.status === 401) {
+                    setAppUser(null)
+                }
+            }
+        }
 
-        return () => clearInterval(timer);
-    }, [appUser]);
+        const timer = setInterval(() => void checkSession(), 30_000)
+
+        return () => clearInterval(timer)
+    }, [appUser])
 
     useEffect(() => {
-        axios.get('/api/auth/me')
-            .then(response => {
-                setAppUser(response.data);
-            })
-            .catch(() => {
+        async function loadAppUser() {
+            try {
+                const response = await axios.get('/api/auth/me')
+                setAppUser(response.data)
+            } catch {
                 setAppUser(null)
-            })
+            }
+        }
+
+        void loadAppUser()
     }, [])
 
     useEffect(() => {
@@ -87,16 +91,21 @@ export default function App() {
         return () => axios.interceptors.response.eject(interceptorId)
     }, [])
 
-    function handleLogOut() {
+    async function handleLogOut() {
         setLogoutError("")
-        axios.post('/api/auth/logout')
-            .then(() => {
-                setAppUser(null)
-                axios.get('/api/auth/me').catch(() => {
-                })
-            })
-            .catch(() =>
-                setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen."))
+        try {
+            await axios.post('/api/auth/logout')
+            setAppUser(null)
+        } catch {
+            setLogoutError("Abmelden fehlgeschlagen. Bitte erneut versuchen.")
+            return
+        }
+
+        try {
+            await axios.get('/api/auth/me')
+        } catch {
+            // 401 ist hier normal, die Anfrage holt nur ein neues CSRF-Token
+        }
     }
 
     if (appUser === undefined) {

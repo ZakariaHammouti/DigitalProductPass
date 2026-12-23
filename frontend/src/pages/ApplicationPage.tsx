@@ -15,76 +15,82 @@ export default function ApplicationPage() {
     const [toCheck, setToCheck] = useState<Application | null>(null);
     const [vatStatus, setVatStatus] = useState<VatCheckStatus | null>(null);
     const [newCode, setNewCode] = useState<string | null>(null);
+    const [loading, setLoading] = useState<boolean>(true)
 
     useEffect(() => {
+        void loadApplications()
+    }, [])
 
-        loadApplications();
-    }, []);
-
-    function loadApplications() {
-        axios.get('/api/admin/applications')
-            .then(response => {
-                setApplications(response.data);
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden");
-                }
-            })
+    async function loadApplications() {
+        try {
+            const response = await axios.get('/api/admin/applications')
+            setApplications(response.data)
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Fehler beim Laden")
+            }
+        } finally {
+            setLoading(false)
+        }
     }
 
-    function handleReject(application: Application) {
-        setErrorMessage("");
-
-        axios.put(`/api/admin/applications/${application.id}/reject`)
-            .then(() => {
-                setApplications(applications.filter(currentApp => currentApp.id !== application.id));
-                setToReject(null);
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    const reason = error.response?.data?.detail ?? "Server nicht erreichbar";
-                    setErrorMessage(`Antrag von ${application.username} konnte nicht abgelehnt werden: ${reason}`);
-                }
-                setToReject(null);
-            });
+    async function handleReject(application: Application) {
+        setErrorMessage("")
+        try {
+            await axios.put(`/api/admin/applications/${application.id}/reject`)
+            setApplications(applications.filter(currentApp => currentApp.id !== application.id))
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const reason = error.response?.data?.detail ?? "Server nicht erreichbar"
+                setErrorMessage(`Antrag von ${application.username} konnte nicht abgelehnt werden: ${reason}`)
+            }
+        } finally {
+            setToReject(null)
+        }
     }
 
-    function handleVatCheck(application: Application) {
-        setVatStatus(null);
-        axios.get(`/api/admin/applications/${application.id}/vat-check`)
-            .then(response => setVatStatus(response.data.status))
-            .catch(() => setVatStatus("UNAVAILABLE"));
+    async function handleVatCheck(application: Application) {
+        setVatStatus(null)
+        try {
+            const response = await axios.get(`/api/admin/applications/${application.id}/vat-check`)
+            setVatStatus(response.data.status)
+        } catch {
+            setVatStatus("UNAVAILABLE")
+        }
     }
 
-    function handleCreateCode(application: Application) {
-        setErrorMessage("");
-        axios.post(`/api/admin/applications/${application.id}/activation-code`)
-            .then(response => {
-                setNewCode(response.data.activationCode);
-                setToCheck(null);
-                setVatStatus(null);
-                loadApplications();
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Code konnte nicht erzeugt werden");
-                }
-                setToCheck(null);
-            });
+    async function handleCreateCode(application: Application) {
+        setErrorMessage("")
+        try {
+            const response = await axios.post(`/api/admin/applications/${application.id}/activation-code`)
+            setNewCode(response.data.activationCode)
+            setToCheck(null)
+            setVatStatus(null)
+            await loadApplications()
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Code konnte nicht erzeugt werden")
+            }
+            setToCheck(null)
+            setVatStatus(null)
+        }
     }
 
     function codeState(application: Application): string {
         if (application.activationAttempts >= 5) {
             return "5 Fehlversuche";
         }
+
         if (!application.activationCodeExpiresAt) {
             return "Kein Code";
         }
+
         const expiresAt = new Date(application.activationCodeExpiresAt);
+
         if (expiresAt < new Date()) {
             return "Code abgelaufen";
         }
+
         return `Gültig bis ${expiresAt.toLocaleDateString('de-DE')}`;
     }
 
@@ -93,7 +99,9 @@ export default function ApplicationPage() {
             <h1> Offene Anträge</h1>
             {errorMessage && <p>{errorMessage}</p>}
 
-            {applications.length === 0 ? (
+            {loading ? (
+                <p>Lade Anträge …</p>
+            ) : applications.length === 0 ? (
                 <p>Keine offenen Anträge</p>
             ) : (
                 <table>
@@ -132,8 +140,6 @@ export default function ApplicationPage() {
                                     setToReject(application);
                                 }}>Ablehnen
                                 </button>
-
-
                             </td>
                         </tr>
                     ))}
@@ -142,15 +148,14 @@ export default function ApplicationPage() {
             )
             }
 
-            {
-                toReject && (
-                    <dialog open>
-                        <p>Antrag von {toReject.username} ablehnen? Das Konto wird dabei gelöscht,
-                            Benutzername und E-Mail werden wieder frei.</p>
-                        <button onClick={() => setToReject(null)}>Abbrechen</button>
-                        <button onClick={() => handleReject(toReject)}>Ablehnen</button>
-                    </dialog>
-                )}
+            {toReject && (
+                <dialog open>
+                    <p>Antrag von {toReject.username} ablehnen? Das Konto wird dabei gelöscht,
+                        Benutzername und E-Mail werden wieder frei.</p>
+                    <button onClick={() => setToReject(null)}>Abbrechen</button>
+                    <button onClick={() => handleReject(toReject)}>Ablehnen</button>
+                </dialog>
+            )}
 
             {toCheck && (
                 <dialog open>

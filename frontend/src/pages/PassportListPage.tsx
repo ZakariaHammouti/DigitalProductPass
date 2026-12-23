@@ -10,18 +10,21 @@ export default function PassportListPage() {
     const [loading, setLoading] = useState<boolean>(true)
 
     useEffect(() => {
-
-        axios.get('/api/passports')
-            .then(response => {
-                setPassports(response.data);
-            })
-            .catch(error => {
+        async function loadPassports() {
+            try {
+                const response = await axios.get('/api/passports')
+                setPassports(response.data)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Pässe konnten nicht geladen werden");
+                    setErrorMessage(error.response?.data?.detail ?? "Pässe konnten nicht geladen werden")
                 }
-            }).finally(() => setLoading(false))
-    }, []);
+            } finally {
+                setLoading(false)
+            }
+        }
 
+        void loadPassports()
+    }, [])
 
     return (
         <>

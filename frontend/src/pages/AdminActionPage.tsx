@@ -10,18 +10,20 @@ export default function AdminActionPage() {
     const [errorMessage, setErrorMessage] = useState("")
 
     useEffect(() => {
-
-        axios.get('/api/admin/actions')
-            .then(response => {
-                setAdminActionList(response.data);
-            })
-            .catch(error => {
+        async function loadAdminActions() {
+            try {
+                const response = await axios.get('/api/admin/actions')
+                setAdminActionList(response.data)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setErrorMessage(error.response?.data?.detail ??
-                        "Protokoll konnte nicht geladen werden");
+                        "Protokoll konnte nicht geladen werden")
                 }
-            })
-    }, []);
+            }
+        }
+
+        void loadAdminActions()
+    }, [])
 
     return (
         <>

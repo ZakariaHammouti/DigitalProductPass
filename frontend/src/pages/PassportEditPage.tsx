@@ -28,42 +28,42 @@ export default function PassportEditPage() {
     const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({})
 
     useEffect(() => {
-        axios.get(`/api/passports/${id}`)
-            .then(response => {
-                setPassportData(response.data.data)
-                setLastSavedPassportData(response.data.data)
-                setSerialNumber(response.data.serialNumber)
-                setModelId(response.data.modelId)
-                setPublished(response.data.published)
-                return axios.get(`/api/models/${response.data.modelId}`)
-            })
-            .then(response => {
-                setModelData(response.data.data)
-                setModelLocked(response.data.locked)
-                return axios.get(`/api/passports/${id}/validation`)
-            })
-            .then(response => {
-                setValidationErrors(response.data)
-            })
-            .catch(error => {
+        async function loadPassport() {
+            try {
+                const passportResponse = await axios.get(`/api/passports/${id}`)
+                setPassportData(passportResponse.data.data)
+                setLastSavedPassportData(passportResponse.data.data)
+                setSerialNumber(passportResponse.data.serialNumber)
+                setModelId(passportResponse.data.modelId)
+                setPublished(passportResponse.data.published)
+
+                const modelResponse = await axios.get(`/api/models/${passportResponse.data.modelId}`)
+                setModelData(modelResponse.data.data)
+                setModelLocked(modelResponse.data.locked)
+
+                const validationResponse = await axios.get(`/api/passports/${id}/validation`)
+                setValidationErrors(validationResponse.data)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
                 }
-            })
-            .finally(() => setLoading(false))
-    }, [id]);
+            } finally {
+                setLoading(false)
+            }
+        }
 
+        void loadPassport()
+    }, [id])
 
-    function loadValidation() {
-        axios.get(`/api/passports/${id}/validation`)
-            .then(response => {
-                setValidationErrors(response.data);
-            })
-            .catch(error => {
-                if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Prüfung konnte nicht geladen werden");
-                }
-            })
+    async function loadValidation() {
+        try {
+            const response = await axios.get(`/api/passports/${id}/validation`)
+            setValidationErrors(response.data)
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Prüfung konnte nicht geladen werden")
+            }
+        }
     }
 
     function publish() {
@@ -75,10 +75,8 @@ export default function PassportEditPage() {
         setSaved(false)
         try {
             await axios.post(`/api/passports/${id}/publish`)
-
             setPublished(true)
             setModelLocked(true)
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors
@@ -107,7 +105,7 @@ export default function PassportEditPage() {
             await axios.put(`/api/passports/${id}`, updatePassport)
             setSaved(true)
             setLastSavedPassportData(passportData)
-            loadValidation();
+            await loadValidation();
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors

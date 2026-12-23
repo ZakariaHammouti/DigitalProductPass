@@ -14,21 +14,25 @@ export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
     const [loading, setLoading] = useState<boolean>(true)
 
     useEffect(() => {
-        Promise.all([
-            axios.get('/api/models'),
-            axios.get('/api/passports')
-        ])
-            .then(([modelsResponse, passportsResponse]) => {
-                setModels(modelsResponse.data);
-                setPassports(passportsResponse.data);
-            })
-            .catch(error => {
+        async function loadData() {
+            try {
+                const [modelsResponse, passportsResponse] = await Promise.all([
+                    axios.get('/api/models'),
+                    axios.get('/api/passports')
+                ])
+                setModels(modelsResponse.data)
+                setPassports(passportsResponse.data)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setErrorMessage(error.response?.data?.detail ?? "Daten konnten nicht geladen werden");
+                    setErrorMessage(error.response?.data?.detail ?? "Daten konnten nicht geladen werden")
                 }
-            })
-            .finally(() => setLoading(false))
-    }, []);
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        void loadData()
+    }, [])
 
     return (
         <>

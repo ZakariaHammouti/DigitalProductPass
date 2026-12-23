@@ -9,26 +9,27 @@ export default function PassportCreatePage() {
     const [modelName, setModelName] = useState<string>("")
     const [serialNumber, setSerialNumber] = useState<string>("")
     const [errorMessage, setErrorMessage] = useState<string>("")
-    //wird beim Laden des Modells gesetzt, falls ein Fehler auftritt
-    //Das Formular wird dann nicht angezeigt, sondern nur die Fehlermeldung
     const [loadError, setLoadError] = useState<string>("")
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
     const [loading, setLoading] = useState<boolean>(true)
     const [created, setCreated] = useState<boolean>(false)
 
-
     useEffect(() => {
-
-        axios.get(`/api/models/${id}`)
-            .then(response => {
-                setModelName(response.data.name);
-            })
-            .catch(error => {
+        async function loadModel() {
+            try {
+                const response = await axios.get(`/api/models/${id}`)
+                setModelName(response.data.name)
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
-                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden");
+                    setLoadError(error.response?.data?.detail ?? "Fehler beim Laden")
                 }
-            }).finally(() => setLoading(false))
-    }, [id]);
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        void loadModel()
+    }, [id])
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
