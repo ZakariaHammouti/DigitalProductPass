@@ -1,13 +1,14 @@
 package org.dpp.backend.exceptions;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.context.request.WebRequest;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class GlobalExceptionHandlerTest {
@@ -52,9 +53,10 @@ class GlobalExceptionHandlerTest {
 
         // when
         ResponseEntity<Object> response = handler.handleMaxUploadSizeExceededException(
-                exception, new HttpHeaders(), HttpStatus.PAYLOAD_TOO_LARGE, null);
+                exception, new HttpHeaders(), HttpStatus.CONTENT_TOO_LARGE, mock(WebRequest.class));
 
         // then
+        assertThat(response).isNotNull();
         assertThat(response.getStatusCode().value()).isEqualTo(413);
         ProblemDetail problem = (ProblemDetail) response.getBody();
         assertThat(problem).isNotNull();
