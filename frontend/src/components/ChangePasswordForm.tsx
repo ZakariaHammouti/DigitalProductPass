@@ -2,23 +2,22 @@ import {useState} from "react";
 import axios from "axios";
 import {PASSWORD_RULE} from "../utils/Validation.ts";
 
-
 export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void }) {
 
-    const [currentPassword, setCurrentPassword] = useState<string>("")
-    const [newPassword, setNewPassword] = useState<string>("")
-    const [repeatPassword, setRepeatPassword] = useState<string>("")
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+    const [currentPassword, setCurrentPassword] = useState<string>("");
+    const [newPassword, setNewPassword] = useState<string>("");
+    const [repeatPassword, setRepeatPassword] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setErrorMessage("")
-        setFieldErrors({})
+        event.preventDefault();
+        setErrorMessage("");
+        setFieldErrors({});
 
         if (newPassword !== repeatPassword) {
-            setErrorMessage("Passwörter stimmen nicht überein")
-            return
+            setErrorMessage("Passwörter stimmen nicht überein");
+            return;
         }
 
         if (!PASSWORD_RULE.test(newPassword)) {
@@ -28,25 +27,25 @@ export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void 
                     "einen Groß- und einen Kleinbuchstaben, " +
                     "eine Ziffer und " +
                     "ein Sonderzeichen"]
-            })
-            return
+            });
+            return;
         }
 
         try {
             await axios.put('/api/auth/password',
-                {currentPassword, newPassword})
-            setCurrentPassword("")
-            setNewPassword("")
-            setRepeatPassword("")
-            onSuccess()
+                {currentPassword, newPassword});
+            setCurrentPassword("");
+            setNewPassword("");
+            setRepeatPassword("");
+            onSuccess();
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
                     setErrorMessage(error.response?.data?.detail ??
-                        "Passwort konnte nicht geändert werden")
+                        "Passwort konnte nicht geändert werden");
                 }
             }
         }
@@ -56,18 +55,21 @@ export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void 
         <>
             <form onSubmit={handleSubmit}>
                 <label>Aktuelles Passwort:
-                    <input value={currentPassword} onChange={event => setCurrentPassword(event.target.value)}
+                    <input autoComplete="current-password" value={currentPassword}
+                           onChange={event => setCurrentPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.currentPassword &&
                     <p style={{color: 'red'}}>{fieldErrors.currentPassword.join(" ")}</p>}
                 <label>Neues Passwort:
-                    <input value={newPassword} onChange={event => setNewPassword(event.target.value)}
+                    <input autoComplete="new-password" value={newPassword}
+                           onChange={event => setNewPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
                 <label>Neues Passwort wiederholen:
-                    <input value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)}
+                    <input autoComplete="new-password" value={repeatPassword}
+                           onChange={event => setRepeatPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {errorMessage &&
@@ -77,5 +79,5 @@ export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void 
                 <button type="submit">Passwort ändern</button>
             </form>
         </>
-    )
+    );
 }

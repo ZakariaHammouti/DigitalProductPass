@@ -1,4 +1,4 @@
-package org.dpp.backend.admin;
+package org.dpp.backend.security;
 
 import java.security.SecureRandom;
 

@@ -1,4 +1,4 @@
-import type {AppUser} from '../types/AppUser.ts'
+import type {AppUser} from '../types/AppUser.ts';
 import {Link} from "react-router";
 import {useState} from "react";
 import ChangePasswordForm from "../components/ChangePasswordForm.tsx";
@@ -7,13 +7,13 @@ export default function ChangePasswordPage({appUser, setAppUser}: {
     appUser: AppUser;
     setAppUser: (user: AppUser) => void
 }) {
-    const [successMessage, setSuccessMessage] = useState<string>("")
+    const [successMessage, setSuccessMessage] = useState<string>("");
 
     function handleSuccess() {
         if (appUser.mustChangePassword) {
-            setAppUser({...appUser, mustChangePassword: false})
+            setAppUser({...appUser, mustChangePassword: false});
         }
-        setSuccessMessage("Passwort wurde geändert")
+        setSuccessMessage("Passwort wurde geändert");
     }
 
     return (
@@ -24,5 +24,5 @@ export default function ChangePasswordPage({appUser, setAppUser}: {
             {successMessage && <p style={{color: 'blue'}}>{successMessage}</p>}
             {!appUser.mustChangePassword && <Link to="/profil">Zurück zum Profil</Link>}
         </>
-    )
+    );
 }

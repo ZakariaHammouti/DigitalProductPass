@@ -5,21 +5,24 @@ import {Link} from "react-router";
 
 export default function ModelListPage() {
     const [models, setModels] = useState<ProductModel[]>([]);
-    const [errorMessage, setErrorMessage] = useState("")
-    const [loading, setLoading] = useState<boolean>(true)
-
+    const [errorMessage, setErrorMessage] = useState("");
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
-
-        axios.get('/api/models')
-            .then(response => {
+        async function loadModels() {
+            try {
+                const response = await axios.get('/api/models');
                 setModels(response.data);
-            })
-            .catch(error => {
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setErrorMessage(error.response?.data?.detail ?? "Modelle konnten nicht geladen werden");
                 }
-            }).finally(() => setLoading(false))
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        void loadModels();
     }, []);
 
     return (
@@ -62,5 +65,5 @@ export default function ModelListPage() {
             <Link to="/manufacturer">Zurück zu Hersteller-Seite</Link>
             <Link to="/manufacturer/models/new">Neues Modell erstellen</Link>
         </>
-    )
+    );
 }

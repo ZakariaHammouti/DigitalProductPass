@@ -34,7 +34,7 @@ class TemplateServiceTest {
                 .isInstanceOf(ProductTypeNotFoundException.class)
                 .hasMessage("Produkttyp nicht gefunden");
     }
-    
+
     @Test
     void getTemplate_loadsTemplate_ignoringCase() {
         assertThat(templateService.getTemplate("battery").productType()).isEqualTo("BATTERY");

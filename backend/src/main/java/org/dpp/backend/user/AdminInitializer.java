@@ -1,6 +1,7 @@
 package org.dpp.backend.user;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -11,9 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
-//logger
 @Slf4j
-//zum starten beim start der app
 @Component
 public class AdminInitializer implements ApplicationRunner {
 
@@ -32,7 +31,7 @@ public class AdminInitializer implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         boolean adminExists = userRepository.existsByRole(Role.ADMIN);
 
         if (!adminExists) {
@@ -42,7 +41,6 @@ public class AdminInitializer implements ApplicationRunner {
                 return;
             }
 
-            // NEU: BCrypt verarbeitet höchstens 72 Bytes
             if (adminPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
                 log.error("ADMIN_PASSWORD ist länger als 72 Bytes. Es wird kein Admin angelegt.");
                 return;
@@ -65,4 +63,3 @@ public class AdminInitializer implements ApplicationRunner {
         }
     }
 }
-

@@ -8,5 +8,5 @@ export default function AuthorityPage() {
             <PassSearch/>
             <AboutPage/>
         </>
-    )
+    );
 }

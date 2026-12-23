@@ -1,9 +1,10 @@
-package org.dpp.backend.user;
+package org.dpp.backend.auth;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import org.dpp.backend.user.Role;
 import org.dpp.backend.validation.MaxBytes;
 
 public record RegisterRequestDto(

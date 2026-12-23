@@ -6,22 +6,25 @@ import {passportStateLabels} from "../labels/labels.ts";
 
 export default function PassportListPage() {
     const [passports, setPassports] = useState<PassportOverview[]>([]);
-    const [errorMessage, setErrorMessage] = useState("")
-    const [loading, setLoading] = useState<boolean>(true)
+    const [errorMessage, setErrorMessage] = useState("");
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
-
-        axios.get('/api/passports')
-            .then(response => {
+        async function loadPassports() {
+            try {
+                const response = await axios.get('/api/passports');
                 setPassports(response.data);
-            })
-            .catch(error => {
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setErrorMessage(error.response?.data?.detail ?? "Pässe konnten nicht geladen werden");
                 }
-            }).finally(() => setLoading(false))
-    }, []);
+            } finally {
+                setLoading(false);
+            }
+        }
 
+        void loadPassports();
+    }, []);
 
     return (
         <>
@@ -61,5 +64,5 @@ export default function PassportListPage() {
             }
             <Link to="/manufacturer">Zurück zu Hersteller-Seite</Link>
         </>
-    )
+    );
 }

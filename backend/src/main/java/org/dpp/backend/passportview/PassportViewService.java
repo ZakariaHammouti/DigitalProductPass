@@ -10,7 +10,6 @@ import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.template.*;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserRepository;
-import org.dpp.backend.user.UserService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

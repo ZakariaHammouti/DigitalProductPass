@@ -1,11 +1,9 @@
 package org.dpp.backend.admin;
 
+import org.dpp.backend.adminlogs.AdminAction;
 import org.dpp.backend.adminlogs.AdminActionRepository;
-import org.dpp.backend.user.UserRepository;
-import org.dpp.backend.user.AccountStatus;
-import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
-import org.dpp.backend.user.VerificationStatus;
+import org.dpp.backend.adminlogs.AdminActionType;
+import org.dpp.backend.user.*;
 import org.dpp.backend.vies.VatCheckStatus;
 import org.dpp.backend.vies.ViesClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,24 +17,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.text.MatchesPattern.matchesPattern;
-import static org.mockito.ArgumentMatchers.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.mockito.Mockito.never;
-
-import org.dpp.backend.adminlogs.AdminAction;
-import org.dpp.backend.adminlogs.AdminActionType;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.hamcrest.text.MatchesPattern.matchesPattern;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 

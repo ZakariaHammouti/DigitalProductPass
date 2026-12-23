@@ -5,38 +5,39 @@ import type {CreatePassport} from "../types/CreatePassport.ts";
 
 export default function PassportCreatePage() {
 
-    const {id} = useParams()
-    const [modelName, setModelName] = useState<string>("")
-    const [serialNumber, setSerialNumber] = useState<string>("")
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    //wird beim Laden des Modells gesetzt, falls ein Fehler auftritt
-    //Das Formular wird dann nicht angezeigt, sondern nur die Fehlermeldung
-    const [loadError, setLoadError] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-    const [loading, setLoading] = useState<boolean>(true)
-    const [created, setCreated] = useState<boolean>(false)
-
+    const {id} = useParams();
+    const [modelName, setModelName] = useState<string>("");
+    const [serialNumber, setSerialNumber] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [loadError, setLoadError] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+    const [loading, setLoading] = useState<boolean>(true);
+    const [created, setCreated] = useState<boolean>(false);
 
     useEffect(() => {
-
-        axios.get(`/api/models/${id}`)
-            .then(response => {
+        async function loadModel() {
+            try {
+                const response = await axios.get(`/api/models/${id}`);
                 setModelName(response.data.name);
-            })
-            .catch(error => {
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setLoadError(error.response?.data?.detail ?? "Fehler beim Laden");
                 }
-            }).finally(() => setLoading(false))
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        void loadModel();
     }, [id]);
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setErrorMessage("")
-        setFieldErrors({})
+        setErrorMessage("");
+        setFieldErrors({});
 
         if (serialNumber.trim() === "") {
-            setFieldErrors({serialNumber: ["Seriennummer darf nicht leer sein"]})
+            setFieldErrors({serialNumber: ["Seriennummer darf nicht leer sein"]});
             return;
         }
 
@@ -44,20 +45,20 @@ export default function PassportCreatePage() {
             //useParam liefert string | undefined
             modelId: id ?? "",
             serialNumber: serialNumber,
-        }
+        };
 
         try {
-            await axios.post('/api/passports', passportData)
-            setCreated(true)
+            await axios.post('/api/passports', passportData);
+            setCreated(true);
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else if (error.response?.status === 409) {
                     setFieldErrors({serialNumber: [error.response.data.detail]});
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Anlegen des Passes")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Anlegen des Passes");
                 }
             }
         }
@@ -69,7 +70,7 @@ export default function PassportCreatePage() {
                 <h2>Pass {serialNumber} wurde angelegt</h2>
                 <Link to="/manufacturer/models">Zu meinen Modellen</Link>
             </>
-        )
+        );
     }
 
     return (
@@ -106,5 +107,5 @@ export default function PassportCreatePage() {
                     )
             }
         </>
-    )
+    );
 }

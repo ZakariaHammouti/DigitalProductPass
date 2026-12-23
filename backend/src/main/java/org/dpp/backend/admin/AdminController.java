@@ -36,13 +36,11 @@ public class AdminController {
         return adminService.getAllUsers();
     }
 
-    //Sperren
     @PutMapping("/users/{id}/lock")
     public void lockUser(@PathVariable String id) {
         adminService.lockUser(id);
     }
 
-    //Entsperren
     @PutMapping("/users/{id}/unlock")
     public void unlockUser(@PathVariable String id) {
         adminService.unlockUser(id);

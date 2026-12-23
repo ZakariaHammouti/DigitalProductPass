@@ -7,20 +7,22 @@ import {Link} from "react-router";
 export default function AdminActionPage() {
 
     const [adminActionList, setAdminActionList] = useState<AdminAction[]>([]);
-    const [errorMessage, setErrorMessage] = useState("")
+    const [errorMessage, setErrorMessage] = useState("");
 
     useEffect(() => {
-
-        axios.get('/api/admin/actions')
-            .then(response => {
+        async function loadAdminActions() {
+            try {
+                const response = await axios.get('/api/admin/actions');
                 setAdminActionList(response.data);
-            })
-            .catch(error => {
+            } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setErrorMessage(error.response?.data?.detail ??
                         "Protokoll konnte nicht geladen werden");
                 }
-            })
+            }
+        }
+
+        void loadAdminActions();
     }, []);
 
     return (
@@ -54,6 +56,6 @@ export default function AdminActionPage() {
             }
             <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
-    )
+    );
 
 }

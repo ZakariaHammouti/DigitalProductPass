@@ -2,6 +2,7 @@ package org.dpp.backend.user;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.ApplicationArguments;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -24,7 +25,7 @@ class AdminInitializerTest {
                 new AdminInitializer(userRepository, passwordEncoder, "admin", "a".repeat(73));
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         // then
         verify(userRepository, never()).save(any(AppUser.class));
@@ -38,7 +39,7 @@ class AdminInitializerTest {
                 new AdminInitializer(userRepository, passwordEncoder, "admin", "geheim123");
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         // then
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
@@ -66,7 +67,7 @@ class AdminInitializerTest {
                         "geheim123");
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         // then
         verify(userRepository, never()).save(any(AppUser.class));
@@ -83,7 +84,7 @@ class AdminInitializerTest {
                         "");
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         // then
         verify(userRepository, never()).save(any(AppUser.class));
@@ -100,7 +101,7 @@ class AdminInitializerTest {
                         "geheim123");
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         // then
         verify(userRepository, never()).save(any(AppUser.class));
@@ -118,7 +119,7 @@ class AdminInitializerTest {
                         "Geheim12@1");
 
         // when
-        initializer.run(null);
+        initializer.run(mock(ApplicationArguments.class));
 
         Instant after = Instant.now();
         // then

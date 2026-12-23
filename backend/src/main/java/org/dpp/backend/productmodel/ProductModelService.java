@@ -25,7 +25,6 @@ public class ProductModelService {
     private final UserService userService;
     private final DatasheetUploadRepository datasheetUploadRepository;
 
-
     public ProductModelService(ProductModelRepository productModelRepository,
                                UserService userService,
                                ValidationService validationService,
@@ -147,7 +146,7 @@ public class ProductModelService {
                 .locked(true)
                 .updatedAt(Instant.now())
                 .build();
-        
+
         productModelRepository.save(updatedProductModel);
     }
 }

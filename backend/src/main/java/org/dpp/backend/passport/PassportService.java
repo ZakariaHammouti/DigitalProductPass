@@ -14,8 +14,8 @@ import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
-import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -31,7 +31,6 @@ public class PassportService {
     private final TemplateService templateService;
     private final ValidationService validationService;
     private final String publicBaseUrl;
-
 
     public PassportService(PassportRepository passportRepository,
                            ProductModelService productModelService, UserService userService,

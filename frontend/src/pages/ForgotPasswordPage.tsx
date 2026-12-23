@@ -5,53 +5,51 @@ import {PASSWORD_RULE} from "../utils/Validation.ts";
 
 export default function ForgotPasswordPage() {
 
-
-    const [resetCode, setResetCode] = useState<string>("")
-    const [email, setMail] = useState<string>("")
-    const [newPassword, setNewPassword] = useState<string>("")
-    const [repeatPassword, setRepeatPassword] = useState<string>("")
-    const [errorMessage, setErrorMessage] = useState<string>("")
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-    const [step, setStep] = useState<'REQUEST' | 'RESET' | 'DONE'>('REQUEST')
-    const [resetAllowed, setResetAllowed] = useState<boolean>(false)
-
+    const [resetCode, setResetCode] = useState<string>("");
+    const [email, setMail] = useState<string>("");
+    const [newPassword, setNewPassword] = useState<string>("");
+    const [repeatPassword, setRepeatPassword] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+    const [step, setStep] = useState<'REQUEST' | 'RESET' | 'DONE'>('REQUEST');
+    const [resetAllowed, setResetAllowed] = useState<boolean>(false);
 
     useEffect(() => {
-        if (step !== 'RESET' || resetAllowed) return
+        if (step !== 'RESET' || resetAllowed) return;
 
-        const timer = setTimeout(() => setResetAllowed(true), 60_000)
-        return () => clearTimeout(timer)
-    }, [step, resetAllowed])
+        const timer = setTimeout(() => setResetAllowed(true), 60_000);
+        return () => clearTimeout(timer);
+    }, [step, resetAllowed]);
 
     async function handleSubmitRequest(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        await requestCode()
+        event.preventDefault();
+        await requestCode();
     }
 
     async function requestCode() {
-        setErrorMessage("")
+        setErrorMessage("");
         try {
             await axios.post('/api/auth/forgot-password', {
                 email: email
-            })
-            setStep('RESET')
-            setResetAllowed(false)
+            });
+            setStep('RESET');
+            setResetAllowed(false);
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 setErrorMessage(error.response?.data?.detail ?? "Fehler beim Passwort anfordern");
             }
         }
-        setResetAllowed(false)
+        setResetAllowed(false);
     }
 
     async function handleSubmitReset(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setErrorMessage("")
-        setFieldErrors({})
+        event.preventDefault();
+        setErrorMessage("");
+        setFieldErrors({});
 
         if (newPassword !== repeatPassword) {
-            setErrorMessage("Passwörter stimmen nicht überein")
-            return
+            setErrorMessage("Passwörter stimmen nicht überein");
+            return;
         }
 
         if (!PASSWORD_RULE.test(newPassword)) {
@@ -59,8 +57,8 @@ export default function ForgotPasswordPage() {
                 newPassword: ["Passwort braucht mindestens 8 Zeichen, " +
                 "einen Groß- und einen Kleinbuchstaben, " +
                 "eine Ziffer und ein Sonderzeichen"]
-            })
-            return
+            });
+            return;
         }
 
         try {
@@ -69,15 +67,15 @@ export default function ForgotPasswordPage() {
                 code: resetCode,
                 newPassword: newPassword
 
-            })
-            setStep('DONE')
+            });
+            setStep('DONE');
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const backendErrors = error.response?.data?.errors
+                const backendErrors = error.response?.data?.errors;
                 if (backendErrors) {
-                    setFieldErrors(backendErrors)
+                    setFieldErrors(backendErrors);
                 } else {
-                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Zurücksetzen des Passwortes")
+                    setErrorMessage(error.response?.data?.detail ?? "Fehler beim Zurücksetzen des Passwortes");
                 }
             }
         }
@@ -89,7 +87,7 @@ export default function ForgotPasswordPage() {
             {step === 'REQUEST' &&
                 <form onSubmit={handleSubmitRequest}>
                     <label>E-Mail
-                        <input type="email"
+                        <input autoComplete="email" type="email"
                                value={email}
                                onChange={e => setMail(e.target.value)}
                                required/>
@@ -101,13 +99,13 @@ export default function ForgotPasswordPage() {
                 <form onSubmit={handleSubmitReset}>
                     <p>Falls ein Konto existiert, wurde ein Code gesendet. Er gilt 15 Minuten.</p>
                     <label>Code
-                        <input type="text"
+                        <input autoComplete="one-time-code" type="text"
                                value={resetCode}
                                onChange={e => setResetCode(e.target.value)}
                                required/>
                     </label>
                     <label>Neues Passwort
-                        <input type="password"
+                        <input autoComplete="new-password" type="password"
                                value={newPassword}
                                onChange={e => setNewPassword(e.target.value)}
                                required/>
@@ -116,7 +114,7 @@ export default function ForgotPasswordPage() {
                         <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
 
                     <label>Neues Passwort wiederholen
-                        <input type="password"
+                        <input autoComplete="new-password" type="password"
                                value={repeatPassword}
                                onChange={e => setRepeatPassword(e.target.value)}
                                required/>
@@ -139,5 +137,5 @@ export default function ForgotPasswordPage() {
                 )
             }
         </>
-    )
+    );
 }
