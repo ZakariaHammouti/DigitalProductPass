@@ -556,4 +556,22 @@ class PassportServiceTest {
 
         verify(passportRepository, never()).save(any());
     }
+
+    @Test
+    void getQrCode_isStillReadable_whenModelNameIsTooLong() throws Exception {
+        ProductModel model = ProductModel.builder()
+                .id("m1")
+                .manufacturerId("u1")
+                .name("Lithium Ionen Akku PowerCell X200 Industrial mit sehr langem Namen")
+                .build();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(model));
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
+
+        byte[] png = passportService.getQrCode("p1", "maker");
+
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+        assertThat(new QRCodeReader().decode(bitmap).getText()).isEqualTo("http://localhost:5173/p/p1");
+    }
 }
