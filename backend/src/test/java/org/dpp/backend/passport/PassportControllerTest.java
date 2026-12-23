@@ -481,4 +481,19 @@ class PassportControllerTest {
         mockMvc.perform(get("/api/passports/p1/qr"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void createPassport_returns400_whenSerialNumberIsTooLong() throws Exception {
+        mockMvc.perform(post("/api/passports").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "modelId": "m1", "serialNumber": "%s" }
+                                """.formatted("1".repeat(25))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.serialNumber[0]")
+                        .value("Seriennummer darf höchstens 24 Zeichen lang sein"));
+
+        verify(passportRepository, never()).save(any());
+    }
 }

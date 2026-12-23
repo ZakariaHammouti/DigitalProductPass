@@ -122,7 +122,7 @@ public class PassportService {
             graphics.setColor(Color.BLACK);
             graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
             drawTitle(graphics, model.name());
-            graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+            graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
             drawCentered(graphics, "SN: " + passport.serialNumber(), 382);
             graphics.dispose();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
