@@ -33,12 +33,11 @@ public class ProductModelController {
                                    CreateProductModelRequestDto dto,
                                    Authentication authentication
     ) {
-
         productModelService.createProductModel(dto, authentication.getName());
     }
 
     @GetMapping()
-    public List<ProductModel> getOwnProductModels(Authentication authentication) {
+    public List<ProductModelOverviewDto> getOwnProductModels(Authentication authentication) {
         return productModelService.getOwnProductModels(authentication.getName());
     }
 

@@ -91,10 +91,21 @@ public class ProductModelService {
         }
     }
 
-    public List<ProductModel> getOwnProductModels(String username) {
+    public List<ProductModelOverviewDto> getOwnProductModels(String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
 
-        return productModelRepository.findAllByManufacturerId(manufacturer.id());
+        List<ProductModel> models = productModelRepository.
+                findAllByManufacturerId(manufacturer.id());
+
+        return models.stream()
+                .map(model -> new ProductModelOverviewDto(
+                        model.id(),
+                        model.name(),
+                        model.productType(),
+                        model.updatedAt(),
+                        model.locked(),
+                        passportRepository.existsByModelId(model.id())))
+                .toList();
     }
 
     public ProductModel getOwnProductModel(String id, String username) {

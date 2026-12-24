@@ -352,4 +352,19 @@ class ProductModelControllerTest {
 
         verify(productModelRepository, never()).delete(any());
     }
+
+    @Test
+    void getOwnModels_returnsHasPassports() throws Exception {
+        when(productModelRepository.findAllByManufacturerId("u1")).thenReturn(List.of(
+                ownModel(),
+                ownModel().toBuilder().id("m2").build()));
+        when(passportRepository.existsByModelId("m1")).thenReturn(true);
+        when(passportRepository.existsByModelId("m2")).thenReturn(false);
+
+        mockMvc.perform(get("/api/models")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].hasPassports").value(true))
+                .andExpect(jsonPath("$[1].hasPassports").value(false));
+    }
 }
