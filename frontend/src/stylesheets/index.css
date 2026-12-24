@@ -144,6 +144,10 @@ input, select {
 table {
     /* über die ganze Breite */
     width: 100%;
+    /* aber höchstens 700 Pixel, damit die Linien nicht zu lang werden */
+    max-width: 700px;
+    /* alle Spalten gleich breit, egal was drinsteht */
+    table-layout: fixed;
     /* Linien der Zellen zu einer verbinden, keine Lücken */
     border-collapse: collapse;
     /* Text linksbündig */
