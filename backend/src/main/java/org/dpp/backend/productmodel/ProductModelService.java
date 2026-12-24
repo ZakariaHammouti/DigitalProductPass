@@ -40,7 +40,7 @@ public class ProductModelService {
         this.passportRepository = passportRepository;
     }
 
-    public void createProductModel(CreateProductModelRequestDto requestDto, String username) {
+    public ProductModel createProductModel(CreateProductModelRequestDto requestDto, String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
 
         //Entwurf speichern, wenn keine Daten übermittelt werden,
@@ -88,6 +88,7 @@ public class ProductModelService {
         if (upload != null) {
             datasheetUploadRepository.save(upload.toBuilder().modelId(productModel.id()).build());
         }
+        return productModel;
     }
 
     public List<ProductModelOverviewDto> getOwnProductModels(String username) {

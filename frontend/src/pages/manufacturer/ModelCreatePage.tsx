@@ -15,6 +15,7 @@ export default function ModelCreatePage() {
     const [file, setFile] = useState<File | null>(null);
     const [suggestions, setSuggestions] = useState<Record<string, string | number>>({});
     const [uploadId, setUploadId] = useState<string>();
+    const [modelId, setModelId] = useState<string>("");
     const [datasheetMessage, setDatasheetMessage] = useState<string>("");
     const [extracting, setExtracting] = useState<boolean>(false);
     const [datasheetError, setDatasheetError] = useState<string>("");
@@ -69,7 +70,8 @@ export default function ModelCreatePage() {
         }
 
         try {
-            await axios.post('/api/models', productData);
+            const response = await axios.post('/api/models', productData);
+            setModelId(response.data.id);
             setCreated(true);
         } catch (error) {
             if (axios.isAxiosError(error)) {
@@ -88,6 +90,7 @@ export default function ModelCreatePage() {
             <>
                 <h2>Modell erstellt</h2>
                 <p>Das Modell wurde erfolgreich erstellt</p>
+                <Link to={`/manufacturer/models/${modelId}/passports/new`}>Pass für dieses Modell anlegen</Link>
                 <Link to="/manufacturer/models">Zu meinen Modellen</Link>
             </>
         );

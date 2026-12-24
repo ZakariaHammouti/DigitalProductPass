@@ -28,12 +28,12 @@ public class ProductModelController {
 
     @PostMapping()
     @ResponseStatus(HttpStatus.CREATED)
-    public void createProductModel(@Valid
-                                   @RequestBody
-                                   CreateProductModelRequestDto dto,
-                                   Authentication authentication
+    public ProductModel createProductModel(@Valid
+                                           @RequestBody
+                                           CreateProductModelRequestDto dto,
+                                           Authentication authentication
     ) {
-        productModelService.createProductModel(dto, authentication.getName());
+        return productModelService.createProductModel(dto, authentication.getName());
     }
 
     @GetMapping()
