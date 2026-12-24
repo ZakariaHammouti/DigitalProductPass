@@ -50,7 +50,9 @@ export default function PassportListPage() {
                             {passports.map(passport => (
                                 <tr key={passport.id}>
                                     <td>{passport.serialNumber}</td>
-                                    <td>{passportStateLabels[passport.state]}</td>
+                                    <td><span
+                                        className={`state ${passport.state}`}>{passportStateLabels[passport.state]}</span>
+                                    </td>
                                     <td>{new Date(passport.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
                                         <Link
