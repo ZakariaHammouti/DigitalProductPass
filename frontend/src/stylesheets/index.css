@@ -278,9 +278,21 @@ dialog {
     top: 0;
     /* weißer Hintergrund, damit die Zeilen nicht durchscheinen */
     background: white;
+    /* alle Überschriften auf gleicher Höhe */
+    vertical-align: top;
+}
+
+/* Filter in der Kopfzeile: kein Abstand nach oben wie in Formularen */
+.wide label {
+    margin-top: 0;
 }
 
 /* Überschrift "Aktionen" mittig über den Knöpfen */
 .actions {
     text-align: center;
+}
+
+/* Suchfeld über den Listen, nicht breiter als nötig */
+.search {
+    max-width: 300px;
 }

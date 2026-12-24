@@ -9,6 +9,9 @@ export default function ModelListPage() {
     const [errorMessage, setErrorMessage] = useState("");
     const [loading, setLoading] = useState<boolean>(true);
     const [toDelete, setToDelete] = useState<ProductModelOverview | null>(null);
+    const [search, setSearch] = useState("");
+    const filteredModels = models.filter(model =>
+        model.name.toLowerCase().includes(search.toLowerCase()));
 
     useEffect(() => {
         async function loadModels() {
@@ -54,14 +57,19 @@ export default function ModelListPage() {
                         <table className="wide">
                             <thead>
                             <tr>
-                                <th>Name</th>
+                                <th>
+                                    <label>Name
+                                        <input className="search" value={search}
+                                               onChange={e => setSearch(e.target.value)}/>
+                                    </label>
+                                </th>
                                 <th>Produktart</th>
                                 <th>Zuletzt geändert</th>
                                 <th className="actions">Aktionen</th>
                             </tr>
                             </thead>
                             <tbody>
-                            {models.map(model => (
+                            {filteredModels.map(model => (
                                 <tr key={model.id}>
                                     <td>{model.name}</td>
                                     <td>{productTypeLabels[model.productType] ?? model.productType}</td>
@@ -83,6 +91,7 @@ export default function ModelListPage() {
                         </table>
                     )
             }
+            {models.length > 0 && filteredModels.length === 0 && <p>Keine Modelle gefunden</p>}
             {toDelete && (
                 <dialog open>
                     <p>Modell {toDelete.name} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>

@@ -7,8 +7,13 @@ import {passportStateLabels} from "../../labels/labels.ts";
 export default function PassportListPage() {
     const [passports, setPassports] = useState<PassportOverview[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
+    const [search, setSearch] = useState("");
+    const [stateFilter, setStateFilter] = useState("");
     const [loading, setLoading] = useState<boolean>(true);
     const [toDelete, setToDelete] = useState<PassportOverview | null>(null);
+    const filteredPassports = passports.filter(passport =>
+        passport.serialNumber.toLowerCase().includes(search.toLowerCase()) &&
+        passport.state.toLowerCase().includes(stateFilter.toLowerCase()));
 
     useEffect(() => {
         async function loadPassports() {
@@ -43,6 +48,7 @@ export default function PassportListPage() {
     return (
         <>
             <h1>Meine Pässe</h1>
+
             {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
 
             {loading
@@ -54,14 +60,28 @@ export default function PassportListPage() {
                         <table className="wide">
                             <thead>
                             <tr>
-                                <th>Seriennummer</th>
-                                <th>Status</th>
+                                <th>
+                                    <label>Seriennummer
+                                        <input className={"search"} value={search}
+                                               onChange={e => setSearch(e.target.value)}/>
+                                    </label>
+                                </th>
+                                <th>
+                                    <label>Status
+                                        <select value={stateFilter}
+                                                onChange={e => setStateFilter(e.target.value)}>
+                                            <option value="">Alle</option>
+                                            <option value="INCOMPLETE">Unvollständig</option>
+                                            <option value="DRAFT">Entwurf</option>
+                                            <option value="PUBLISHED">Veröffentlicht</option>
+                                        </select></label>
+                                </th>
                                 <th>Zuletzt geändert</th>
                                 <th className="actions">Aktionen</th>
                             </tr>
                             </thead>
                             <tbody>
-                            {passports.map(passport => (
+                            {filteredPassports.map(passport => (
                                 <tr key={passport.id}>
                                     <td>{passport.serialNumber}</td>
                                     <td><span
@@ -84,6 +104,7 @@ export default function PassportListPage() {
                         </table>
                     )
             }
+            {passports.length > 0 && filteredPassports.length === 0 && <p>Keine Pässe gefunden</p>}
             {toDelete && (
                 <dialog open>
                     <p>Pass {toDelete.serialNumber} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>
