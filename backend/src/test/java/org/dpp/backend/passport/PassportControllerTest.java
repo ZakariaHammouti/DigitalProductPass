@@ -579,13 +579,9 @@ class PassportControllerTest {
     }
 
     @Test
-    void importPassports_returns400_whenFileCannotBeRead() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", "paesse.csv", "text/csv", new byte[0]) {
-            @Override
-            public byte[] getBytes() throws IOException {
-                throw new IOException();
-            }
-        };
+    void importPassports_returns400_whenFileIsNoCsv() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "notiz.txt", "text/plain",
+                "keine csv".getBytes());
 
         mockMvc.perform(multipart("/api/passports/import")
                         .file(file)
