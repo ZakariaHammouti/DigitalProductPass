@@ -31,7 +31,7 @@ export default function AdminActionPage() {
             {adminActionList.length === 0 ? (
                 <p>Keine Aktionen</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
                         <th>Benutzername</th>

@@ -103,7 +103,7 @@ export default function ApplicationPage() {
             ) : applications.length === 0 ? (
                 <p>Keine offenen Anträge</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
                         <th>Benutzername</th>

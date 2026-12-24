@@ -158,6 +158,14 @@ th, td {
     border-bottom: 1px solid #e5e7eb;
 }
 
+/* Links in Tabellen: alle gleich breit, damit sie untereinander stehen */
+td a {
+    /* mindestens so breit wie der längste Text */
+    min-width: 116px;
+    /* Text in der Mitte */
+    text-align: center;
+}
+
 /* Rückfragen, z. B. „Wirklich sperren?“ */
 dialog {
     /* bleibt auf dem Bildschirm stehen, auch beim Scrollen */
@@ -186,6 +194,8 @@ dialog {
         position: relative;
         /* Platz links */
         padding-left: 230px;
+        /* angemeldet: breiter, damit die großen Tabellen Platz haben */
+        max-width: 1600px;
     }
 
     /* Die Leiste selbst */
@@ -241,4 +251,27 @@ dialog {
 .PUBLISHED {
     background: #dcfce7;
     color: #166534;
+}
+
+.wide {
+    /* damit das Scrollen bei einer Tabelle funktioniert */
+    display: block;
+    /* nur so breit wie der Inhalt, der Scrollbalken steht direkt daneben */
+    width: fit-content;
+    /* aber nie breiter als der Platz auf der Seite */
+    max-width: 100%;
+    /* Platz für den Scrollbalken freihalten */
+    scrollbar-gutter: stable;
+    /* höchstens so hoch wie der Bildschirm, minus 250 Pixel für den Teil darüber */
+    max-height: calc(100vh - 250px);
+    /* eigener Scroller, nach unten und zur Seite */
+    overflow: auto;
+}
+
+/* Kopfzeile bleibt beim Scrollen oben stehen */
+.wide th {
+    position: sticky;
+    top: 0;
+    /* weißer Hintergrund, damit die Zeilen nicht durchscheinen */
+    background: white;
 }

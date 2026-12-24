@@ -75,7 +75,7 @@ export default function RegisterPage() {
 
     return (
         <>
-            <p>Register Page</p>
+            <h1>Registrieren</h1>
             {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
             <form noValidate className={"registration-form"} onSubmit={handleSubmit}>
                 <label>

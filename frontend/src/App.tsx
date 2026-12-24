@@ -151,7 +151,6 @@ export default function App() {
                     <Link to="/">Startseite</Link>
                     <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
-                    <p>Gast</p>
                 </>
             }
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}

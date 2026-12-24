@@ -56,7 +56,7 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
 
     return (
         <>
-            <h1>Login Page</h1>
+            <h1>Anmelden</h1>
 
             {errorMessage &&
                 <p style={{color: 'red'}}>{errorMessage}</p>

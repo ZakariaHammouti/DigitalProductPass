@@ -73,7 +73,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
             ) : userResponseList.length === 0 ? (
                 <p>Keine Benutzer</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
                         <th>Benutzername</th>

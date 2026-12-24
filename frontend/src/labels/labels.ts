@@ -55,3 +55,7 @@ export const adminActionLabels: Record<AdminActionType, string> = {
     CREATE_AUTHORITY: "Behörde angelegt",
     CREATE_ACTIVATION_CODE: "Aktivierungscode erzeugt"
 };
+
+export const productTypeLabels: Record<string, string> = {
+    BATTERY: "Batterie"
+};

@@ -89,7 +89,7 @@ export default function ModelCreatePage() {
             <>
                 <h2>Modell erstellt</h2>
                 <p>Das Modell wurde erfolgreich erstellt</p>
-                <Link to="/manufacturer/models">Zur meinen Modellen</Link>
+                <Link to="/manufacturer/models">Zu meinen Modellen</Link>
             </>
         );
     }

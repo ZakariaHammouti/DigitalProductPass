@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {ProductModel} from "../../types/ProductModel.ts";
 import {Link} from "react-router";
+import {productTypeLabels} from "../../labels/labels.ts";
 
 export default function ModelListPage() {
     const [models, setModels] = useState<ProductModel[]>([]);
@@ -36,7 +37,7 @@ export default function ModelListPage() {
                     ? <p>Keine Modelle vorhanden</p>
                     :
                     (
-                        <table>
+                        <table className="wide">
                             <thead>
                             <tr>
                                 <th>Name</th>
@@ -49,7 +50,7 @@ export default function ModelListPage() {
                             {models.map(model => (
                                 <tr key={model.id}>
                                     <td>{model.name}</td>
-                                    <td>{model.productType}</td>
+                                    <td>{productTypeLabels[model.productType] ?? model.productType}</td>
                                     <td>{new Date(model.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
                                         <Link

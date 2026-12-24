@@ -37,7 +37,7 @@ export default function PassportListPage() {
                     ? <p>Keine Pässe vorhanden</p>
                     :
                     (
-                        <table>
+                        <table className="wide">
                             <thead>
                             <tr>
                                 <th>Seriennummer</th>
