@@ -212,6 +212,16 @@ public class PassportService {
         passportRepository.save(updatedPassport);
     }
 
+    public void deletePassport(String passportId, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport existingPassport = getOwnProductPassport(passportId, manufacturer);
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
+        passportRepository.delete(existingPassport);
+    }
+
     public Map<String, List<String>> validatePassport(String id, String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
         Passport passportToValidate = getOwnProductPassport(id, manufacturer);

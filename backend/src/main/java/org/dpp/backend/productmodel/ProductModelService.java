@@ -139,6 +139,7 @@ public class ProductModelService {
         productModelRepository.save(updatedProductModel);
     }
 
+
     public void lockModel(String modelId, AppUser manufacturer) {
         ProductModel existingProductModel = getOwnProductModel(modelId, manufacturer);
 
