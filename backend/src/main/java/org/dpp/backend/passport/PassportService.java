@@ -52,7 +52,6 @@ public class PassportService {
     public Passport createPassport(CreatePassportRequestDto requestDto,
                                    String username
     ) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         ProductModel model = productModelService.
@@ -122,7 +121,7 @@ public class PassportService {
             graphics.setColor(Color.BLACK);
             graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
             drawTitle(graphics, model.name());
-            graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+            graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
             drawCentered(graphics, "SN: " + passport.serialNumber(), 382);
             graphics.dispose();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -179,7 +178,6 @@ public class PassportService {
     public void updatePassport(String id,
                                UpdatePassportRequestDto requestDto,
                                String username) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         Passport existingPassport = getOwnProductPassport(id, manufacturer);
@@ -212,6 +210,16 @@ public class PassportService {
         passportRepository.save(updatedPassport);
     }
 
+    public void deletePassport(String passportId, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        Passport existingPassport = getOwnProductPassport(passportId, manufacturer);
+        if (existingPassport.published()) {
+            throw new PassportAlreadyPublishedException();
+        }
+        passportRepository.delete(existingPassport);
+    }
+
     public Map<String, List<String>> validatePassport(String id, String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
         Passport passportToValidate = getOwnProductPassport(id, manufacturer);
@@ -223,7 +231,6 @@ public class PassportService {
         ProductModel modelToValidate = productModelService.getOwnProductModel(
                 passport.modelId(), manufacturer);
         ProductTemplate template = templateService.getTemplate(modelToValidate.productType());
-
         Map<String, List<String>> errors = new HashMap<>();
 
         errors.putAll(validationService.missingRequiredFields(template, FieldLevel.MODEL, modelToValidate.data()));

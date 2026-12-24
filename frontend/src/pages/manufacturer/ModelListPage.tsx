@@ -1,0 +1,104 @@
+import {useEffect, useState} from "react";
+import axios from "axios";
+import {Link} from "react-router";
+import {productTypeLabels} from "../../labels/labels.ts";
+import type {ProductModelOverview} from "../../types/ProductModelOverview.ts";
+
+export default function ModelListPage() {
+    const [models, setModels] = useState<ProductModelOverview[]>([]);
+    const [errorMessage, setErrorMessage] = useState("");
+    const [loading, setLoading] = useState<boolean>(true);
+    const [toDelete, setToDelete] = useState<ProductModelOverview | null>(null);
+    const [search, setSearch] = useState("");
+    const filteredModels = models.filter(model =>
+        model.name.toLowerCase().includes(search.toLowerCase()));
+
+    useEffect(() => {
+        async function loadModels() {
+            try {
+                const response = await axios.get('/api/models');
+                setModels(response.data);
+            } catch (error) {
+                if (axios.isAxiosError(error)) {
+                    setErrorMessage(error.response?.data?.detail ?? "Modelle konnten nicht geladen werden");
+                }
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        void loadModels();
+    }, []);
+
+    async function handleDelete(model: ProductModelOverview) {
+        try {
+            await axios.delete(`/api/models/${model.id}`);
+            setModels(models.filter(p => p.id !== model.id));
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Modell konnte nicht gelöscht werden");
+            }
+        } finally {
+            setToDelete(null);
+        }
+    }
+
+    return (
+        <>
+            <h1>Meine Modelle</h1>
+            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+
+            {loading
+                ? <p>Lade Modelle …</p>
+                : models.length === 0
+                    ? <p>Keine Modelle vorhanden</p>
+                    :
+                    (
+                        <table className="wide">
+                            <thead>
+                            <tr>
+                                <th>
+                                    <label>Name
+                                        <input className="search" value={search}
+                                               onChange={e => setSearch(e.target.value)}/>
+                                    </label>
+                                </th>
+                                <th>Produktart</th>
+                                <th>Zuletzt geändert</th>
+                                <th className="actions">Aktionen</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {filteredModels.map(model => (
+                                <tr key={model.id}>
+                                    <td>{model.name}</td>
+                                    <td>{productTypeLabels[model.productType] ?? model.productType}</td>
+                                    <td>{new Date(model.updatedAt).toLocaleString('de-DE')}</td>
+                                    <td>
+                                        <Link
+                                            to={`/manufacturer/models/${model.id}`}>{model.locked ? "Anzeigen" : "Bearbeiten"}</Link>
+                                        <Link to={`/manufacturer/models/${model.id}/passports/new`}>Neuer Pass</Link>
+                                        <button disabled={model.hasPassports}
+                                                onClick={() => {
+                                                    setErrorMessage("");
+                                                    setToDelete(model);
+                                                }}>Löschen
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    )
+            }
+            {models.length > 0 && filteredModels.length === 0 && <p>Keine Modelle gefunden</p>}
+            {toDelete && (
+                <dialog open>
+                    <p>Modell {toDelete.name} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>
+                    <button onClick={() => setToDelete(null)}>Abbrechen</button>
+                    <button onClick={() => handleDelete(toDelete)}>Löschen</button>
+                </dialog>
+            )}
+        </>
+    );
+}

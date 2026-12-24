@@ -1,5 +1,7 @@
 package org.dpp.backend.productmodel;
 
+import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
+import org.dpp.backend.passport.PassportRepository;
 import org.dpp.backend.user.AccountStatus;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
@@ -38,6 +40,12 @@ class ProductModelControllerTest {
 
     @MockitoBean
     private ProductModelRepository productModelRepository;
+
+    @MockitoBean
+    private PassportRepository passportRepository;
+
+    @MockitoBean
+    private DatasheetUploadRepository datasheetUploadRepository;
 
     private static final String VALID_MODEL = """
             {
@@ -292,5 +300,70 @@ class ProductModelControllerTest {
                 .andExpect(status().isConflict());
 
         verify(productModelRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteModel_returns204_andDeletesDatasheet_whenModelHasNoPassports() throws Exception {
+        ProductModel model = ownModel();
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(model));
+        when(passportRepository.existsByModelId("m1")).thenReturn(false);
+
+        mockMvc.perform(delete("/api/models/m1").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNoContent());
+
+        verify(datasheetUploadRepository).deleteByModelId("m1");
+        verify(productModelRepository).delete(model);
+    }
+
+    @Test
+    void deleteModel_returns409_whenModelHasPassports() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
+        when(passportRepository.existsByModelId("m1")).thenReturn(true);
+
+        mockMvc.perform(delete("/api/models/m1").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail")
+                        .value("Modell kann nicht gelöscht werden, weil es Pässe dazu gibt"));
+
+        verify(datasheetUploadRepository, never()).deleteByModelId(any());
+        verify(productModelRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteModel_returns404_whenModelBelongsToOtherManufacturer() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(delete("/api/models/m2").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound());
+
+        verify(datasheetUploadRepository, never()).deleteByModelId(any());
+        verify(productModelRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteModel_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(delete("/api/models/m1").with(csrf())
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+
+        verify(productModelRepository, never()).delete(any());
+    }
+
+    @Test
+    void getOwnModels_returnsHasPassports() throws Exception {
+        when(productModelRepository.findAllByManufacturerId("u1")).thenReturn(List.of(
+                ownModel(),
+                ownModel().toBuilder().id("m2").build()));
+        when(passportRepository.existsByModelId("m1")).thenReturn(true);
+        when(passportRepository.existsByModelId("m2")).thenReturn(false);
+
+        mockMvc.perform(get("/api/models")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].hasPassports").value(true))
+                .andExpect(jsonPath("$[1].hasPassports").value(false));
     }
 }

@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
+import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import {Link, useParams} from "react-router";
 
 export default function ModelEditPage() {
@@ -48,7 +48,6 @@ export default function ModelEditPage() {
         try {
             await axios.put(`/api/models/${id}`, {name: modelName, data: modelData});
             setEdited(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;

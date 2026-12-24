@@ -1,8 +1,8 @@
 import {Link} from "react-router";
 import axios from "axios";
 import {useState} from "react";
-import type {RegisterUser} from "../types/RegisterUser.ts";
-import {validateAccount} from "../utils/Validation.ts";
+import type {RegisterUser} from "../../types/RegisterUser.ts";
+import {validateAccount} from "../../utils/Validation.ts";
 
 export default function RegisterPage() {
 
@@ -48,7 +48,6 @@ export default function RegisterPage() {
         try {
             await axios.post('/api/auth/register', newUser);
             setRegistered(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;
@@ -75,7 +74,7 @@ export default function RegisterPage() {
 
     return (
         <>
-            <p>Register Page</p>
+            <h1>Registrieren</h1>
             {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
             <form noValidate className={"registration-form"} onSubmit={handleSubmit}>
                 <label>
@@ -146,8 +145,8 @@ export default function RegisterPage() {
                 )}
 
                 <button type="submit">Registrieren</button>
+                <Link to="/">Abbrechen</Link>
             </form>
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

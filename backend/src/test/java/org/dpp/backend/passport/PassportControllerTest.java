@@ -481,4 +481,65 @@ class PassportControllerTest {
         mockMvc.perform(get("/api/passports/p1/qr"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void createPassport_returns400_whenSerialNumberIsTooLong() throws Exception {
+        mockMvc.perform(post("/api/passports").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "modelId": "m1", "serialNumber": "%s" }
+                                """.formatted("1".repeat(25))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.serialNumber[0]")
+                        .value("Seriennummer darf höchstens 24 Zeichen lang sein"));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void deletePassport_returns204_whenOwnUnpublishedPassport() throws Exception {
+        Passport passport = ownPassport();
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(passport));
+
+        mockMvc.perform(delete("/api/passports/p1").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNoContent());
+
+        verify(passportRepository).delete(passport);
+    }
+
+    @Test
+    void deletePassport_returns404_whenPassportBelongsToOtherManufacturer() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p2", "u1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(delete("/api/passports/p2").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+
+        verify(passportRepository, never()).delete(any());
+    }
+
+    @Test
+    void deletePassport_returns409_whenPassportIsPublished() throws Exception {
+        when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(
+                ownPassport().toBuilder().published(true).build()));
+
+        mockMvc.perform(delete("/api/passports/p1").with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Pass wurde bereits veröffentlicht"));
+
+        verify(passportRepository, never()).delete(any());
+    }
+
+    @Test
+    void deletePassport_returns403_whenRecycler() throws Exception {
+        mockMvc.perform(delete("/api/passports/p1").with(csrf())
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+
+        verify(passportRepository, never()).delete(any());
+    }
 }

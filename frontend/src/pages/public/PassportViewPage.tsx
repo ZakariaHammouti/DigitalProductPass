@@ -1,9 +1,9 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
 import {useParams} from "react-router";
-import type {PassportViewDto} from "../types/PassportViewDto.ts";
-import type {AppUser} from "../types/AppUser.ts";
-import {eventLabels, statusLabels} from "../labels/labels.ts";
+import type {PassportViewDto} from "../../types/PassportViewDto.ts";
+import type {AppUser} from "../../types/AppUser.ts";
+import {eventLabels, statusLabels} from "../../labels/labels.ts";
 
 export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 
@@ -45,7 +45,6 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         try {
             await axios.post(`/api/recycler/passports/${id}/waste`);
             await loadPassport(id);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden");
@@ -64,23 +63,40 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             <h1> {passport.modelName} </h1>
             <p>Seriennummer: {passport.serialNumber}</p>
             <p>Status: {statusLabels[passport.status]}</p>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
-            <h2>Passdaten</h2>
-            {passport.fields.map(field =>
-                <p key={field.name}>{field.label}: {field.value}</p>
-            )}
 
-            <h2>Historie</h2>
-            {passport.history.map(event => (
-                <p key={event.timestamp}>
-                    {eventLabels[event.type]}: {new Date(event.timestamp).toLocaleString('de-DE')}
-                    {event.actor && ` (${event.actor})`}
-                </p>
-            ))}
+            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
 
             {isRecycler && passport.status !== 'WASTE' && <button
                 onClick={openWasteDialog}>Abfall melden
             </button>}
+
+            <h2>Passdaten</h2>
+            <table>
+                <tbody>
+                {passport.fields.map(field => (
+                    <tr key={field.name}>
+                        <th>{field.label}</th>
+                        <td>{field.value}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+
+            <h2>Historie</h2>
+            <table>
+                <tbody>
+                {passport.history.map(event => (
+                    <tr key={event.timestamp}>
+                        <th>{eventLabels[event.type]}</th>
+                        <td>
+                            {new Date(event.timestamp).toLocaleString('de-DE')}
+                            {event.actor && ` (${event.actor})`}
+                        </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+
             {
                 wasteDialog && (
                     <dialog open>

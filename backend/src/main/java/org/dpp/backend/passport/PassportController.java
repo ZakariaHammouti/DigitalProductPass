@@ -51,6 +51,14 @@ public class PassportController {
         passportService.updatePassport(passportId, dto, authentication.getName());
     }
 
+    @DeleteMapping("/{passportId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePassport(@PathVariable
+                               String passportId,
+                               Authentication authentication) {
+        passportService.deletePassport(passportId, authentication.getName());
+    }
+
     @GetMapping("/{passportId}/validation")
     public Map<String, List<String>> validatePassport(@PathVariable
                                                       String passportId,

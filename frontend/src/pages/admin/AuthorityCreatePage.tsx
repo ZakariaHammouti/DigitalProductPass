@@ -1,9 +1,9 @@
 import {Link} from "react-router";
 import axios from "axios";
 import {useState} from "react";
-import type {CreateAuthority} from "../types/CreateAuthority.ts";
+import type {CreateAuthority} from "../../types/CreateAuthority.ts";
 
-import {validateAccount} from "../utils/Validation.ts";
+import {validateAccount} from "../../utils/Validation.ts";
 
 export default function AuthorityCreatePage() {
     const [errorMessage, setErrorMessage] = useState<string>("");
@@ -35,7 +35,6 @@ export default function AuthorityCreatePage() {
         try {
             await axios.post('/api/admin/authorities', newUser);
             setCreated(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;
@@ -94,8 +93,8 @@ export default function AuthorityCreatePage() {
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
 
                 <button type="submit">Anlegen</button>
+                <Link to="/admin">Abbrechen</Link>
             </form>
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

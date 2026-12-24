@@ -3,6 +3,7 @@ package org.dpp.backend.productmodel;
 import org.dpp.backend.aisuggestions.DatasheetUpload;
 import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.passport.PassportRepository;
 import org.dpp.backend.template.FieldLevel;
 import org.dpp.backend.template.ProductTemplate;
 import org.dpp.backend.template.TemplateService;
@@ -24,21 +25,22 @@ public class ProductModelService {
     private final ProductModelRepository productModelRepository;
     private final UserService userService;
     private final DatasheetUploadRepository datasheetUploadRepository;
+    private final PassportRepository passportRepository;
 
     public ProductModelService(ProductModelRepository productModelRepository,
                                UserService userService,
                                ValidationService validationService,
                                TemplateService templateService,
-                               DatasheetUploadRepository datasheetUploadRepository) {
+                               DatasheetUploadRepository datasheetUploadRepository, PassportRepository passportRepository) {
         this.productModelRepository = productModelRepository;
         this.userService = userService;
         this.validationService = validationService;
         this.templateService = templateService;
         this.datasheetUploadRepository = datasheetUploadRepository;
+        this.passportRepository = passportRepository;
     }
 
     public void createProductModel(CreateProductModelRequestDto requestDto, String username) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         //Entwurf speichern, wenn keine Daten übermittelt werden,
@@ -88,10 +90,21 @@ public class ProductModelService {
         }
     }
 
-    public List<ProductModel> getOwnProductModels(String username) {
+    public List<ProductModelOverviewDto> getOwnProductModels(String username) {
         AppUser manufacturer = userService.getUserByUsername(username);
 
-        return productModelRepository.findAllByManufacturerId(manufacturer.id());
+        List<ProductModel> models = productModelRepository.
+                findAllByManufacturerId(manufacturer.id());
+
+        return models.stream()
+                .map(model -> new ProductModelOverviewDto(
+                        model.id(),
+                        model.name(),
+                        model.productType(),
+                        model.updatedAt(),
+                        model.locked(),
+                        passportRepository.existsByModelId(model.id())))
+                .toList();
     }
 
     public ProductModel getOwnProductModel(String id, String username) {
@@ -137,6 +150,19 @@ public class ProductModelService {
                 .build();
 
         productModelRepository.save(updatedProductModel);
+    }
+
+    public void deleteProductModel(String modelId, String username) {
+        AppUser manufacturer = userService.getUserByUsername(username);
+
+        ProductModel existingProductModel = getOwnProductModel(modelId, manufacturer);
+
+        if (passportRepository.existsByModelId(modelId)) {
+            throw new ModelHasPassportsException();
+        }
+
+        datasheetUploadRepository.deleteByModelId(modelId);
+        productModelRepository.delete(existingProductModel);
     }
 
     public void lockModel(String modelId, AppUser manufacturer) {

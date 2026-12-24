@@ -1,10 +1,9 @@
 import {useEffect, useState} from "react";
-import type {Application} from "../types/Application.ts";
+import type {Application} from "../../types/Application.ts";
 import axios from "axios";
-import {Link} from "react-router";
-import {roleLabels, vatCheckLabels, verificationLabels} from "../labels/labels.ts";
-import type {VatCheckStatus} from "../types/VatCheckStatus.ts";
-import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../labels/RegisterLinks.ts";
+import {roleLabels, vatCheckLabels, verificationLabels} from "../../labels/labels.ts";
+import type {VatCheckStatus} from "../../types/VatCheckStatus.ts";
+import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../../labels/RegisterLinks.ts";
 
 export default function ApplicationPage() {
 
@@ -16,6 +15,9 @@ export default function ApplicationPage() {
     const [vatStatus, setVatStatus] = useState<VatCheckStatus | null>(null);
     const [newCode, setNewCode] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
+    const [roleFilter, setRoleFilter] = useState("");
+    const filteredApplications = applications.filter(application =>
+        application.role.includes(roleFilter));
 
     useEffect(() => {
         void loadApplications();
@@ -104,13 +106,22 @@ export default function ApplicationPage() {
             ) : applications.length === 0 ? (
                 <p>Keine offenen Anträge</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
                         <th>Benutzername</th>
                         <th>E-Mail</th>
                         <th>Firma</th>
-                        <th>Rolle</th>
+                        <th>
+                            <label>Rolle
+                                <select value={roleFilter}
+                                        onChange={e => setRoleFilter(e.target.value)}>
+                                    <option value="">Alle</option>
+                                    <option value="MANUFACTURER">Hersteller</option>
+                                    <option value="RECYCLER">Recycler</option>
+                                </select>
+                            </label>
+                        </th>
                         <th>Verifizierung</th>
                         <th>Datum</th>
                         <th>USt-IdNr.</th>
@@ -121,7 +132,7 @@ export default function ApplicationPage() {
                     </tr>
                     </thead>
                     <tbody>
-                    {applications.map(application => (
+                    {filteredApplications.map(application => (
                         <tr key={application.id}>
                             <td>{application.username}</td>
                             <td>{application.email}</td>
@@ -147,7 +158,7 @@ export default function ApplicationPage() {
                 </table>
             )
             }
-
+            {applications.length > 0 && filteredApplications.length === 0 && <p>Keine Anträge gefunden</p>}
             {toReject && (
                 <dialog open>
                     <p>Antrag von {toReject.username} ablehnen? Das Konto wird dabei gelöscht,
@@ -210,8 +221,6 @@ export default function ApplicationPage() {
                     <button onClick={() => setNewCode(null)}>Schließen</button>
                 </dialog>
             )}
-
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

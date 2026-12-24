@@ -1,5 +1,5 @@
-import type {AppUser} from '../types/AppUser.ts';
-import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
+import type {AppUser} from '../../types/AppUser.ts';
+import {accountStatusLabels, roleLabels, verificationLabels} from "../../labels/labels.ts";
 import {Link, useLocation} from "react-router";
 
 export default function ProfilPage({appUser}: { appUser: AppUser }) {

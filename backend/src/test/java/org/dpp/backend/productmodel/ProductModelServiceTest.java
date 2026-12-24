@@ -3,6 +3,7 @@ package org.dpp.backend.productmodel;
 import org.dpp.backend.aisuggestions.DatasheetUpload;
 import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.passport.PassportRepository;
 import org.dpp.backend.template.TemplateService;
 import org.dpp.backend.template.ValidationService;
 import org.dpp.backend.user.*;
@@ -28,7 +29,8 @@ public class ProductModelServiceTest {
             new UserService(userRepository),
             new ValidationService(),
             new TemplateService(),
-            datasheetUploadRepository);
+            datasheetUploadRepository,
+            mock(PassportRepository.class));
 
     @BeforeEach
     void manufacturerExists() {

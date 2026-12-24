@@ -1,9 +1,9 @@
 import {useState} from "react";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
+import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import axios from "axios";
 import {Link} from "react-router";
-import type {CreateProductModel} from "../types/CreateProductModel.ts";
-import type {DatasheetSuggestions} from "../types/DatasheetSuggestions.ts";
+import type {CreateProductModel} from "../../types/CreateProductModel.ts";
+import type {DatasheetSuggestions} from "../../types/DatasheetSuggestions.ts";
 
 export default function ModelCreatePage() {
 
@@ -71,7 +71,6 @@ export default function ModelCreatePage() {
         try {
             await axios.post('/api/models', productData);
             setCreated(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;
@@ -89,7 +88,7 @@ export default function ModelCreatePage() {
             <>
                 <h2>Modell erstellt</h2>
                 <p>Das Modell wurde erfolgreich erstellt</p>
-                <Link to="/manufacturer/models">Zur meinen Modellen</Link>
+                <Link to="/manufacturer/models">Zu meinen Modellen</Link>
             </>
         );
     }
@@ -145,6 +144,7 @@ export default function ModelCreatePage() {
                     ))}
                 </ul>
                 <button type="submit"> Modell erstellen</button>
+                <Link to="/manufacturer/models">Abbrechen</Link>
             </form>
         </>
     );

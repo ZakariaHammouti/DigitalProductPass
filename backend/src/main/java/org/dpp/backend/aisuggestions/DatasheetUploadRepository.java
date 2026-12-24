@@ -10,4 +10,6 @@ public interface DatasheetUploadRepository extends MongoRepository<DatasheetUplo
     Optional<DatasheetUpload> findByIdAndManufacturerIdAndModelIdIsNull(String id, String manufacturerId);
 
     void deleteByModelIdIsNullAndCreatedAtBefore(Instant instant);
+
+    void deleteByModelId(String modelId);
 }

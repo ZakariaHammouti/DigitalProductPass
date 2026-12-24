@@ -1,111 +1,298 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+/* Gilt für alle Elemente */
+* {
+    /* Rahmen und Innenabstand zählen zur Breite dazu, nichts ragt heraus */
+    box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
+/* Die ganze Seite */
 body {
-  margin: 0;
+    /* Inhalt höchstens 1100 Pixel breit */
+    max-width: 1100px;
+    /* oben und unten kein Außenabstand, links und rechts automatisch, also mittig */
+    margin: 0 auto;
+    /* Innenabstand: 24 oben und unten, 16 links und rechts */
+    padding: 24px 16px;
+    /* Schrift des Betriebssystems, sonst eine einfache ohne Schnörkel */
+    font-family: system-ui, sans-serif;
+    /* Zeilenabstand: 1,5-mal die Schriftgröße */
+    line-height: 1.5;
+    /* Textfarbe Dunkelgrau */
+    color: #1f2937;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
+/* Große Überschrift einer Seite */
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+    /* Schriftgröße */
+    font-size: 24px;
 }
+
+/* Kleinere Überschrift eines Abschnitts */
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+    /* Schriftgröße */
+    font-size: 18px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* Listen */
+ul {
+    /* nicht einrücken */
+    padding: 0;
+    /* keine Punkte davor */
+    list-style: none;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* Ein Eintrag in einer Liste */
+li {
+    /* Abstand zum nächsten Eintrag */
+    margin-bottom: 8px;
+}
+
+/* Knöpfe und Links: gleiche Form für beide */
+button, a {
+    /* nebeneinander, aber mit eigener Größe wie ein Kasten */
+    display: inline-block;
+    /* Außenabstand: oben 4, rechts 8, unten 4, links 0 */
+    margin: 4px 8px 4px 0;
+    /* Innenabstand: 6 oben und unten, 14 links und rechts */
+    padding: 6px 14px;
+    /* dünner grüner Rahmen */
+    border: 1px solid #15803d;
+    /* runde Ecken */
+    border-radius: 6px;
+    /* gleiche Schrift wie der restliche Text */
+    font: inherit;
+    /* kein Unterstrich */
+    text-decoration: none;
+    /* Mauszeiger wird zur Hand */
+    cursor: pointer;
+}
+
+/* Nur Knöpfe: grün */
+button {
+    /* grüner Hintergrund */
+    background: #15803d;
+    /* weiße Schrift */
+    color: white;
+}
+
+/* Knöpfe, die gerade nicht gedrückt werden können */
+button:disabled {
+    /* hellgrauer Rahmen */
+    border-color: #e5e7eb;
+    /* hellgrauer Hintergrund */
+    background: #e5e7eb;
+    /* graue Schrift */
+    color: #6b7280;
+    /* Mauszeiger zeigt „nicht erlaubt“ */
+    cursor: not-allowed;
+}
+
+/* Nur Links: weiß mit grauem Rahmen */
+a {
+    /* grauer statt grüner Rahmen */
+    border-color: #d1d5db;
+    /* gleiche Farbe wie der Text drumherum */
+    color: inherit;
+}
+
+/* Links mitten in einem Textabsatz: grüner Text ohne Kasten */
+p a {
+    /* läuft im Text mit */
+    display: inline;
+    /* kein Außenabstand */
+    margin: 0;
+    /* kein Innenabstand */
+    padding: 0;
+    /* kein Rahmen */
+    border: 0;
+    /* grüne Schrift */
+    color: #15803d;
+}
+
+/* Formulare */
+form {
+    /* höchstens 560 Pixel breit, damit die Felder nicht zu lang werden */
+    max-width: 560px;
+}
+
+/* Überschrift eines Eingabefelds mit dem Feld darunter */
+label {
+    /* jedes Feld in einer eigenen Zeile */
+    display: block;
+    /* Abstand zum Feld darüber */
+    margin-top: 12px;
+}
+
+/* Eingabefelder und Auswahllisten */
+input, select {
+    /* steht unter der Überschrift, nicht daneben */
+    display: block;
+    /* so breit wie das Formular */
+    width: 100%;
+    /* kleiner Abstand zur Überschrift */
+    margin-top: 4px;
+    /* Innenabstand: 7 oben und unten, 12 links und rechts */
+    padding: 7px 12px;
+    /* dünner grauer Rahmen */
+    border: 1px solid #d1d5db;
+    /* runde Ecken */
+    border-radius: 6px;
+    /* gleiche Schrift wie der restliche Text */
+    font: inherit;
+}
+
+/* Tabellen */
+table {
+    /* über die ganze Breite */
+    width: 100%;
+    /* aber höchstens 700 Pixel, damit die Linien nicht zu lang werden */
+    max-width: 700px;
+    /* alle Spalten gleich breit, egal was drinsteht */
+    table-layout: fixed;
+    /* Linien der Zellen zu einer verbinden, keine Lücken */
+    border-collapse: collapse;
+    /* Text linksbündig */
+    text-align: left;
+}
+
+/* Zellen einer Tabelle: th ist die Kopfzeile, td der Inhalt */
+th, td {
+    /* Innenabstand: oben 8, rechts 12, unten 8, links 0 */
+    padding: 8px 12px 8px 0;
+    /* feine graue Linie unter jeder Zeile */
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Links in Tabellen: alle gleich breit, damit sie untereinander stehen */
+td a {
+    /* mindestens so breit wie der längste Text */
+    min-width: 116px;
+    /* Text in der Mitte */
+    text-align: center;
+}
+
+/* Rückfragen, z. B. „Wirklich sperren?“ */
+dialog {
+    /* bleibt auf dem Bildschirm stehen, auch beim Scrollen */
+    position: fixed;
+    /* darf den ganzen Bildschirm als Platz nutzen */
+    inset: 0;
+    /* auf allen Seiten gleich viel Abstand, also genau in der Mitte */
+    margin: auto;
+    /* höchstens 600 Pixel breit */
+    max-width: 600px;
+    /* Innenabstand auf allen Seiten */
+    padding: 24px;
+    /* dünner grauer Rahmen */
+    border: 1px solid #d1d5db;
+    /* runde Ecken */
+    border-radius: 8px;
+    /* alles hinter dem Fenster abdunkeln */
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
+}
+
+/* Seitenleiste, nur auf Bildschirmen ab 768 Pixel Breite */
+@media (min-width: 768px) {
+    /* Seite mit Navigation: links Platz für die Leiste lassen */
+    body:has(nav) {
+        /* die Leiste richtet sich nach der Seite */
+        position: relative;
+        /* Platz links */
+        padding-left: 230px;
+        /* angemeldet: breiter, damit die großen Tabellen Platz haben */
+        max-width: 1600px;
+    }
+
+    /* Die Leiste selbst */
+    nav {
+        /* steht frei neben dem Inhalt */
+        position: absolute;
+        /* Abstand von oben */
+        top: 24px;
+        /* Abstand von links */
+        left: 16px;
+        /* Breite der Leiste */
+        width: 190px;
+    }
+
+    /* Links in der Leiste */
+    nav a {
+        /* untereinander statt nebeneinander */
+        display: block;
+        /* kein Rahmen */
+        border: 0;
+    }
+
+    /* Link, über dem die Maus steht */
+    nav a:hover {
+        /* hellgrüner Hintergrund */
+        background: #dcfce7;
+    }
+}
+
+/* Ampel: Zustand eines Passes */
+.state {
+    /* Innenabstand: 2 oben und unten, 10 links und rechts */
+    padding: 2px 10px;
+    /* ganz runde Ecken */
+    border-radius: 999px;
+    /* kein Zeilenumbruch */
+    white-space: nowrap;
+}
+
+/* Rot: unvollständig */
+.INCOMPLETE {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Gelb: Entwurf */
+.DRAFT {
+    background: #fef9c3;
+    color: #854d0e;
+}
+
+/* Grün: veröffentlicht */
+.PUBLISHED {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.wide {
+    /* damit das Scrollen bei einer Tabelle funktioniert */
+    display: block;
+    /* nur so breit wie der Inhalt, der Scrollbalken steht direkt daneben */
+    width: fit-content;
+    /* aber nie breiter als der Platz auf der Seite */
+    max-width: 100%;
+    /* Platz für den Scrollbalken freihalten */
+    scrollbar-gutter: stable;
+    /* höchstens so hoch wie der Bildschirm, minus 250 Pixel für den Teil darüber */
+    max-height: calc(100vh - 250px);
+    /* eigener Scroller, nach unten und zur Seite */
+    overflow: auto;
+}
+
+/* Kopfzeile bleibt beim Scrollen oben stehen */
+.wide th {
+    position: sticky;
+    top: 0;
+    /* weißer Hintergrund, damit die Zeilen nicht durchscheinen */
+    background: white;
+    /* alle Überschriften auf gleicher Höhe */
+    vertical-align: top;
+}
+
+/* Filter in der Kopfzeile: kein Abstand nach oben wie in Formularen */
+.wide label {
+    margin-top: 0;
+}
+
+/* Überschrift "Aktionen" mittig über den Knöpfen */
+.actions {
+    text-align: center;
+}
+
+/* Suchfeld über den Listen, nicht breiter als nötig */
+.search {
+    max-width: 300px;
 }

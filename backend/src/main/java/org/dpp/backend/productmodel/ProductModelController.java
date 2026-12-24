@@ -33,12 +33,11 @@ public class ProductModelController {
                                    CreateProductModelRequestDto dto,
                                    Authentication authentication
     ) {
-
         productModelService.createProductModel(dto, authentication.getName());
     }
 
     @GetMapping()
-    public List<ProductModel> getOwnProductModels(Authentication authentication) {
+    public List<ProductModelOverviewDto> getOwnProductModels(Authentication authentication) {
         return productModelService.getOwnProductModels(authentication.getName());
     }
 
@@ -54,6 +53,14 @@ public class ProductModelController {
                                    UpdateProductModelRequestDto dto,
                                    Authentication authentication) {
         productModelService.updateProductModel(modelId, dto, authentication.getName());
+    }
+
+    @DeleteMapping("/{modelId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProductModel(@PathVariable
+                                   String modelId,
+                                   Authentication authentication) {
+        productModelService.deleteProductModel(modelId, authentication.getName());
     }
 
     @PostMapping(value = "/datasheet",

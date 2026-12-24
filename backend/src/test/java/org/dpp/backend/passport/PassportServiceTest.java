@@ -39,7 +39,7 @@ class PassportServiceTest {
     private final UserService userService = new UserService(userRepository);
     private final ProductModelService productModelService = new ProductModelService(
             productModelRepository, userService, new ValidationService(), new TemplateService(),
-            datasheetUploadRepository);
+            datasheetUploadRepository, passportRepository);
     private final PassportService passportService = new PassportService(
             passportRepository, productModelService, userService,
             new TemplateService(), new ValidationService(), "http://localhost:5173");

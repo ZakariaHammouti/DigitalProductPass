@@ -1,9 +1,8 @@
-import type {AppUser} from "../types/AppUser.ts";
+import type {AppUser} from "../../types/AppUser.ts";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {UserResponse} from "../types/UserResponse.ts";
-import {Link} from "react-router";
-import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
+import type {UserResponse} from "../../types/UserResponse.ts";
+import {accountStatusLabels, roleLabels, verificationLabels} from "../../labels/labels.ts";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
 
@@ -11,6 +10,11 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
     const [errorMessage, setErrorMessage] = useState("");
     const [toLock, setToLock] = useState<UserResponse | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
+    const [search, setSearch] = useState("");
+    const [roleFilter, setRoleFilter] = useState("");
+    const filteredUsers = userResponseList.filter(user =>
+        user.username.toLowerCase().includes(search.toLowerCase()) &&
+        user.role.includes(roleFilter));
 
     useEffect(() => {
         async function loadUsers() {
@@ -74,11 +78,27 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
             ) : userResponseList.length === 0 ? (
                 <p>Keine Benutzer</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
-                        <th>Benutzername</th>
-                        <th>Rolle</th>
+                        <th>
+                            <label>Benutzername
+                                <input className="search" value={search}
+                                       onChange={e => setSearch(e.target.value)}/>
+                            </label>
+                        </th>
+                        <th>
+                            <label>Rolle
+                                <select value={roleFilter}
+                                        onChange={e => setRoleFilter(e.target.value)}>
+                                    <option value="">Alle</option>
+                                    <option value="ADMIN">Admin</option>
+                                    <option value="MANUFACTURER">Hersteller</option>
+                                    <option value="RECYCLER">Recycler</option>
+                                    <option value="AUTHORITY">Behörde</option>
+                                </select>
+                            </label>
+                        </th>
                         <th>Verifizierung</th>
                         <th>Firma</th>
                         <th>E-Mail</th>
@@ -88,7 +108,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                     </tr>
                     </thead>
                     <tbody>
-                    {userResponseList.map(userResponse => (
+                    {filteredUsers.map(userResponse => (
                         <tr key={userResponse.id}>
                             <td>{userResponse.username}</td>
                             <td>{roleLabels[userResponse.role]}</td>
@@ -117,16 +137,14 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                 </table>
             )
             }
-
-            {
-                toLock && (
-                    <dialog open>
-                        <p>Benutzer {toLock.username} wirklich sperren?</p>
-                        <button onClick={() => setToLock(null)}>Abbrechen</button>
-                        <button onClick={() => handleLock(toLock)}>Sperren</button>
-                    </dialog>
-                )}
-            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
+            {userResponseList.length > 0 && filteredUsers.length === 0 && <p>Keine Benutzer gefunden</p>}
+            {toLock && (
+                <dialog open>
+                    <p>Benutzer {toLock.username} wirklich sperren?</p>
+                    <button onClick={() => setToLock(null)}>Abbrechen</button>
+                    <button onClick={() => handleLock(toLock)}>Sperren</button>
+                </dialog>)
+            }
         </>
     );
 }

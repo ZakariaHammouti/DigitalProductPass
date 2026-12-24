@@ -1,30 +1,30 @@
-import LoginPage from './pages/LoginPage.tsx';
-import AdminPage from './pages/AdminPage.tsx';
-import ManufacturerPage from './pages/ManufacturerPage.tsx';
-import RecyclerPage from './pages/RecyclerPage.tsx';
-import AuthorityPage from './pages/AuthorityPage.tsx';
+import LoginPage from './pages/public/LoginPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import ManufacturerPage from './pages/manufacturer/ManufacturerPage.tsx';
+import RecyclerPage from './pages/recycler/RecyclerPage.tsx';
+import AuthorityPage from './pages/authority/AuthorityPage.tsx';
 import {Link, Navigate, Route, Routes, useLocation} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AppUser} from "./types/AppUser.ts";
-import PublicPage from "./pages/PublicPage.tsx";
-import RegisterPage from "./pages/RegisterPage.tsx";
-import ProfilPage from "./pages/ProfilPage.tsx";
-import ApplicationPage from "./pages/ApplicationPage.tsx";
-import UserPage from "./pages/UserPage.tsx";
-import AuthorityCreatePage from "./pages/AuthorityCreatePage.tsx";
-import ModelCreatePage from "./pages/ModelCreatePage.tsx";
-import ModelListPage from "./pages/ModelListPage.tsx";
-import ModelEditPage from "./pages/ModelEditPage.tsx";
-import PassportCreatePage from "./pages/PassportCreatePage.tsx";
-import PassportListPage from "./pages/PassportListPage.tsx";
-import PassportEditPage from "./pages/PassportEditPage.tsx";
-import PassportViewPage from "./pages/PassportViewPage.tsx";
-import AboutPage from "./pages/AboutPage.tsx";
+import PublicPage from "./pages/public/PublicPage.tsx";
+import RegisterPage from "./pages/public/RegisterPage.tsx";
+import ProfilPage from "./pages/account/ProfilPage.tsx";
+import ApplicationPage from "./pages/admin/ApplicationPage.tsx";
+import UserPage from "./pages/admin/UserPage.tsx";
+import AuthorityCreatePage from "./pages/admin/AuthorityCreatePage.tsx";
+import ModelCreatePage from "./pages/manufacturer/ModelCreatePage.tsx";
+import ModelListPage from "./pages/manufacturer/ModelListPage.tsx";
+import ModelEditPage from "./pages/manufacturer/ModelEditPage.tsx";
+import PassportCreatePage from "./pages/manufacturer/PassportCreatePage.tsx";
+import PassportListPage from "./pages/manufacturer/PassportListPage.tsx";
+import PassportEditPage from "./pages/manufacturer/PassportEditPage.tsx";
+import PassportViewPage from "./pages/public/PassportViewPage.tsx";
+import AboutPage from "./pages/public/AboutPage.tsx";
 import {roleLabels} from "./labels/labels.ts";
-import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
-import AdminActionPage from "./pages/AdminActionPage.tsx";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage.tsx";
+import ChangePasswordPage from "./pages/account/ChangePasswordPage.tsx";
+import AdminActionPage from "./pages/admin/AdminActionPage.tsx";
+import ForgotPasswordPage from "./pages/public/ForgotPasswordPage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -42,7 +42,6 @@ function startPageFor(role: string) {
 }
 
 export default function App() {
-
     const location = useLocation();
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
     const [logoutError, setLogoutError] = useState("");
@@ -122,11 +121,26 @@ export default function App() {
             {appUser
                 ? <>
                     {!appUser.mustChangePassword &&
-                        <>
+                        <nav>
                             <Link to={startPageFor(appUser.role)}>Startseite</Link>
+                            {appUser.role === 'MANUFACTURER' &&
+                                <>
+                                    <Link to="/manufacturer/models">Modelle</Link>
+                                    <Link to="/manufacturer/models/new">Neues Modell</Link>
+                                    <Link to="/manufacturer/passports">Pässe</Link>
+                                </>
+                            }
+                            {appUser.role === 'ADMIN' &&
+                                <>
+                                    <Link to="/admin/applications">Anträge</Link>
+                                    <Link to="/admin/authorities">Behörden</Link>
+                                    <Link to="/admin/users">Benutzer</Link>
+                                    <Link to="/admin/actions">Protokoll</Link>
+                                </>
+                            }
                             <Link to="/profil">Mein Profil</Link>
                             <Link to="/about">Über den Batteriepass</Link>
-                        </>
+                        </nav>
                     }
                     <button onClick={handleLogOut}>Abmelden</button>
                     <p>Angemeldet als {appUser.username} ({roleLabels[appUser.role]})</p>
@@ -136,16 +150,15 @@ export default function App() {
                     <Link to="/">Startseite</Link>
                     <Link to="/login">Anmelden</Link>
                     <Link to="/register">Registrieren</Link>
-                    <p>Gast</p>
                 </>
             }
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
 
             <Routes>
-
                 <Route path="/" element={
                                     appUser ? <Navigate to={startPageFor(appUser.role)} replace/> : <PublicPage/>
                                 }/>
+
                 <Route path="/about" element={
                                          appUser ? <><h1>Über den Batteriepass</h1><AboutPage/></> :
                                              <Navigate to="/" replace/>
@@ -175,6 +188,7 @@ export default function App() {
                                                appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
                                                    <Navigate to="/" replace/>
                                            }/>
+
                 <Route path="/admin/authorities" element={
                                                      appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
                                                          <Navigate to="/" replace/>
@@ -190,16 +204,19 @@ export default function App() {
                                                     <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
+
                 <Route path="/manufacturer/models/new" element={
                                                            appUser?.role === 'MANUFACTURER' ?
                                                                <ModelCreatePage/> :
                                                                <Navigate to="/" replace/>
                                                        }/>
+
                 <Route path="/manufacturer/models" element={
                                                        appUser?.role === 'MANUFACTURER' ?
                                                            <ModelListPage/> :
                                                            <Navigate to="/" replace/>
                                                    }/>
+
                 <Route path="/manufacturer/models/:id" element={
                                                            appUser?.role === 'MANUFACTURER' ?
                                                                <ModelEditPage/> :
@@ -211,6 +228,7 @@ export default function App() {
                                                               <PassportListPage/> :
                                                               <Navigate to="/" replace/>
                                                       }/>
+
                 <Route path="/manufacturer/passports/:id" element={
                                                               appUser?.role === 'MANUFACTURER' ?
                                                                   <PassportEditPage/> :
@@ -222,6 +240,7 @@ export default function App() {
                                                                              <PassportCreatePage/> :
                                                                              <Navigate to="/" replace/>
                                                                      }/>
+
                 <Route path="/recycler" element={
                                             appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
                                                 <Navigate to="/" replace/>
@@ -236,15 +255,18 @@ export default function App() {
                                           appUser ? <ProfilPage appUser={appUser}/> :
                                               <Navigate to="/" replace/>
                                       }/>
+
                 <Route path="/change-password" element={
                                                    appUser && appUser.role !== 'ADMIN'
                                                        ? <ChangePasswordPage appUser={appUser} setAppUser={setAppUser}/>
                                                        : <Navigate to="/" replace/>
                                                }/>
+
                 <Route path="/forgot-password"
                        element={
                            appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
                                <ForgotPasswordPage/>}/>
+
             </Routes>
         </>
     );

@@ -1,8 +1,7 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {AdminAction} from "../types/AdminActionType.ts";
-import {adminActionLabels} from "../labels/labels.ts";
-import {Link} from "react-router";
+import type {AdminAction} from "../../types/AdminActionType.ts";
+import {adminActionLabels} from "../../labels/labels.ts";
 
 export default function AdminActionPage() {
 
@@ -32,7 +31,7 @@ export default function AdminActionPage() {
             {adminActionList.length === 0 ? (
                 <p>Keine Aktionen</p>
             ) : (
-                <table>
+                <table className="wide">
                     <thead>
                     <tr>
                         <th>Benutzername</th>
@@ -54,8 +53,6 @@ export default function AdminActionPage() {
                 </table>
             )
             }
-            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
     );
-
 }

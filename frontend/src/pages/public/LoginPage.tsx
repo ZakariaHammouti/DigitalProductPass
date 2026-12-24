@@ -1,6 +1,6 @@
 import {useState} from "react";
 import axios from "axios";
-import type {AppUser} from '../types/AppUser.ts';
+import type {AppUser} from '../../types/AppUser.ts';
 import {Link} from "react-router";
 
 type LoginPageProps = { setAppUser: (user: AppUser) => void }
@@ -56,7 +56,7 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
 
     return (
         <>
-            <h1>Login Page</h1>
+            <h1>Anmelden</h1>
 
             {errorMessage &&
                 <p style={{color: 'red'}}>{errorMessage}</p>
