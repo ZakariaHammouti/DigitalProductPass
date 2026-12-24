@@ -122,11 +122,26 @@ export default function App() {
             {appUser
                 ? <>
                     {!appUser.mustChangePassword &&
-                        <>
+                        <nav>
                             <Link to={startPageFor(appUser.role)}>Startseite</Link>
+                            {appUser.role === 'MANUFACTURER' &&
+                                <>
+                                    <Link to="/manufacturer/models">Modelle</Link>
+                                    <Link to="/manufacturer/models/new">Neues Modell</Link>
+                                    <Link to="/manufacturer/passports">Pässe</Link>
+                                </>
+                            }
+                            {appUser.role === 'ADMIN' &&
+                                <>
+                                    <Link to="/admin/applications">Anträge</Link>
+                                    <Link to="/admin/authorities">Behörden</Link>
+                                    <Link to="/admin/users">Benutzer</Link>
+                                    <Link to="/admin/actions">Protokoll</Link>
+                                </>
+                            }
                             <Link to="/profil">Mein Profil</Link>
                             <Link to="/about">Über den Batteriepass</Link>
-                        </>
+                        </nav>
                     }
                     <button onClick={handleLogOut}>Abmelden</button>
                     <p>Angemeldet als {appUser.username} ({roleLabels[appUser.role]})</p>
@@ -142,10 +157,10 @@ export default function App() {
             {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
 
             <Routes>
-
                 <Route path="/" element={
                                     appUser ? <Navigate to={startPageFor(appUser.role)} replace/> : <PublicPage/>
                                 }/>
+
                 <Route path="/about" element={
                                          appUser ? <><h1>Über den Batteriepass</h1><AboutPage/></> :
                                              <Navigate to="/" replace/>
@@ -175,6 +190,7 @@ export default function App() {
                                                appUser?.role === 'ADMIN' ? <UserPage appUser={appUser}/> :
                                                    <Navigate to="/" replace/>
                                            }/>
+
                 <Route path="/admin/authorities" element={
                                                      appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
                                                          <Navigate to="/" replace/>
@@ -190,16 +206,19 @@ export default function App() {
                                                     <ManufacturerPage appUser={appUser}/> :
                                                     <Navigate to="/" replace/>
                                             }/>
+
                 <Route path="/manufacturer/models/new" element={
                                                            appUser?.role === 'MANUFACTURER' ?
                                                                <ModelCreatePage/> :
                                                                <Navigate to="/" replace/>
                                                        }/>
+
                 <Route path="/manufacturer/models" element={
                                                        appUser?.role === 'MANUFACTURER' ?
                                                            <ModelListPage/> :
                                                            <Navigate to="/" replace/>
                                                    }/>
+
                 <Route path="/manufacturer/models/:id" element={
                                                            appUser?.role === 'MANUFACTURER' ?
                                                                <ModelEditPage/> :
@@ -211,6 +230,7 @@ export default function App() {
                                                               <PassportListPage/> :
                                                               <Navigate to="/" replace/>
                                                       }/>
+
                 <Route path="/manufacturer/passports/:id" element={
                                                               appUser?.role === 'MANUFACTURER' ?
                                                                   <PassportEditPage/> :
@@ -222,6 +242,7 @@ export default function App() {
                                                                              <PassportCreatePage/> :
                                                                              <Navigate to="/" replace/>
                                                                      }/>
+
                 <Route path="/recycler" element={
                                             appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
                                                 <Navigate to="/" replace/>
@@ -236,15 +257,18 @@ export default function App() {
                                           appUser ? <ProfilPage appUser={appUser}/> :
                                               <Navigate to="/" replace/>
                                       }/>
+
                 <Route path="/change-password" element={
                                                    appUser && appUser.role !== 'ADMIN'
                                                        ? <ChangePasswordPage appUser={appUser} setAppUser={setAppUser}/>
                                                        : <Navigate to="/" replace/>
                                                }/>
+
                 <Route path="/forgot-password"
                        element={
                            appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
                                <ForgotPasswordPage/>}/>
+
             </Routes>
         </>
     );

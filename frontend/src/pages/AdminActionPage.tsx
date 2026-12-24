@@ -2,7 +2,6 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AdminAction} from "../types/AdminActionType.ts";
 import {adminActionLabels} from "../labels/labels.ts";
-import {Link} from "react-router";
 
 export default function AdminActionPage() {
 
@@ -54,7 +53,6 @@ export default function AdminActionPage() {
                 </table>
             )
             }
-            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
         </>
     );
 

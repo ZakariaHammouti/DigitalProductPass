@@ -2,7 +2,6 @@ import type {AppUser} from "../types/AppUser.ts";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {UserResponse} from "../types/UserResponse.ts";
-import {Link} from "react-router";
 import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
@@ -118,15 +117,13 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
             )
             }
 
-            {
-                toLock && (
-                    <dialog open>
-                        <p>Benutzer {toLock.username} wirklich sperren?</p>
-                        <button onClick={() => setToLock(null)}>Abbrechen</button>
-                        <button onClick={() => handleLock(toLock)}>Sperren</button>
-                    </dialog>
-                )}
-            <Link to="/admin">TestLink: Zurück zum Admin-Bereich</Link>
+            {toLock && (
+                <dialog open>
+                    <p>Benutzer {toLock.username} wirklich sperren?</p>
+                    <button onClick={() => setToLock(null)}>Abbrechen</button>
+                    <button onClick={() => handleLock(toLock)}>Sperren</button>
+                </dialog>)
+            }
         </>
     );
 }

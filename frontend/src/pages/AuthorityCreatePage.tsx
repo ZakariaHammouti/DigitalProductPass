@@ -94,8 +94,8 @@ export default function AuthorityCreatePage() {
                 {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
 
                 <button type="submit">Anlegen</button>
+                <Link to="/admin">Abbrechen</Link>
             </form>
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

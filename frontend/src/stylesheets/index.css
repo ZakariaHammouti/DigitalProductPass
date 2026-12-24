@@ -177,3 +177,40 @@ dialog {
     /* alles hinter dem Fenster abdunkeln */
     box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
 }
+
+/* Seitenleiste, nur auf Bildschirmen ab 768 Pixel Breite */
+@media (min-width: 768px) {
+    /* Seite mit Navigation: links Platz für die Leiste lassen */
+    body:has(nav) {
+        /* die Leiste richtet sich nach der Seite */
+        position: relative;
+        /* Platz links */
+        padding-left: 230px;
+    }
+
+    /* Die Leiste selbst */
+    nav {
+        /* steht frei neben dem Inhalt */
+        position: absolute;
+        /* Abstand von oben */
+        top: 24px;
+        /* Abstand von links */
+        left: 16px;
+        /* Breite der Leiste */
+        width: 190px;
+    }
+
+    /* Links in der Leiste */
+    nav a {
+        /* untereinander statt nebeneinander */
+        display: block;
+        /* kein Rahmen */
+        border: 0;
+    }
+
+    /* Link, über dem die Maus steht */
+    nav a:hover {
+        /* hellgrüner Hintergrund */
+        background: #dcfce7;
+    }
+}

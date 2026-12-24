@@ -145,6 +145,7 @@ export default function ModelCreatePage() {
                     ))}
                 </ul>
                 <button type="submit"> Modell erstellen</button>
+                <Link to="/manufacturer/models">Abbrechen</Link>
             </form>
         </>
     );

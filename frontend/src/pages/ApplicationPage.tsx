@@ -1,7 +1,6 @@
 import {useEffect, useState} from "react";
 import type {Application} from "../types/Application.ts";
 import axios from "axios";
-import {Link} from "react-router";
 import {roleLabels, vatCheckLabels, verificationLabels} from "../labels/labels.ts";
 import type {VatCheckStatus} from "../types/VatCheckStatus.ts";
 import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../labels/RegisterLinks.ts";
@@ -210,8 +209,6 @@ export default function ApplicationPage() {
                     <button onClick={() => setNewCode(null)}>Schließen</button>
                 </dialog>
             )}
-
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

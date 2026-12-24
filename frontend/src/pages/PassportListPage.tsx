@@ -62,7 +62,6 @@ export default function PassportListPage() {
                         </table>
                     )
             }
-            <Link to="/manufacturer">Zurück zu Hersteller-Seite</Link>
         </>
     );
 }

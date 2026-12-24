@@ -146,8 +146,8 @@ export default function RegisterPage() {
                 )}
 
                 <button type="submit">Registrieren</button>
+                <Link to="/">Abbrechen</Link>
             </form>
-            <Link to="/admin">TestLink: Link zu Admin-Seite</Link>
         </>
     );
 }

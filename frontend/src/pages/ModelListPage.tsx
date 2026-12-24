@@ -62,8 +62,6 @@ export default function ModelListPage() {
                         </table>
                     )
             }
-            <Link to="/manufacturer">Zurück zu Hersteller-Seite</Link>
-            <Link to="/manufacturer/models/new">Neues Modell erstellen</Link>
         </>
     );
 }
