@@ -64,23 +64,40 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             <h1> {passport.modelName} </h1>
             <p>Seriennummer: {passport.serialNumber}</p>
             <p>Status: {statusLabels[passport.status]}</p>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
-            <h2>Passdaten</h2>
-            {passport.fields.map(field =>
-                <p key={field.name}>{field.label}: {field.value}</p>
-            )}
 
-            <h2>Historie</h2>
-            {passport.history.map(event => (
-                <p key={event.timestamp}>
-                    {eventLabels[event.type]}: {new Date(event.timestamp).toLocaleString('de-DE')}
-                    {event.actor && ` (${event.actor})`}
-                </p>
-            ))}
+            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
 
             {isRecycler && passport.status !== 'WASTE' && <button
                 onClick={openWasteDialog}>Abfall melden
             </button>}
+
+            <h2>Passdaten</h2>
+            <table>
+                <tbody>
+                {passport.fields.map(field => (
+                    <tr key={field.name}>
+                        <th>{field.label}</th>
+                        <td>{field.value}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+
+            <h2>Historie</h2>
+            <table>
+                <tbody>
+                {passport.history.map(event => (
+                    <tr key={event.timestamp}>
+                        <th>{eventLabels[event.type]}</th>
+                        <td>
+                            {new Date(event.timestamp).toLocaleString('de-DE')}
+                            {event.actor && ` (${event.actor})`}
+                        </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+
             {
                 wasteDialog && (
                     <dialog open>
