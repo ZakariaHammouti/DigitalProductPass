@@ -48,7 +48,6 @@ export default function ModelEditPage() {
         try {
             await axios.put(`/api/models/${id}`, {name: modelName, data: modelData});
             setEdited(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;

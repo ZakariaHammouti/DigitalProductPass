@@ -45,7 +45,6 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         try {
             await axios.post(`/api/recycler/passports/${id}/waste`);
             await loadPassport(id);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 setErrorMessage(error.response?.data?.detail ?? "Fehler beim Abfall melden");

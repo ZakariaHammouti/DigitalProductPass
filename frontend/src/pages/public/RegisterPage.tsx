@@ -48,7 +48,6 @@ export default function RegisterPage() {
         try {
             await axios.post('/api/auth/register', newUser);
             setRegistered(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;

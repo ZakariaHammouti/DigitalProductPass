@@ -52,7 +52,6 @@ public class PassportService {
     public Passport createPassport(CreatePassportRequestDto requestDto,
                                    String username
     ) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         ProductModel model = productModelService.
@@ -179,7 +178,6 @@ public class PassportService {
     public void updatePassport(String id,
                                UpdatePassportRequestDto requestDto,
                                String username) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         Passport existingPassport = getOwnProductPassport(id, manufacturer);
@@ -233,7 +231,6 @@ public class PassportService {
         ProductModel modelToValidate = productModelService.getOwnProductModel(
                 passport.modelId(), manufacturer);
         ProductTemplate template = templateService.getTemplate(modelToValidate.productType());
-
         Map<String, List<String>> errors = new HashMap<>();
 
         errors.putAll(validationService.missingRequiredFields(template, FieldLevel.MODEL, modelToValidate.data()));

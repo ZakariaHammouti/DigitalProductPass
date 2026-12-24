@@ -71,7 +71,6 @@ export default function ModelCreatePage() {
         try {
             await axios.post('/api/models', productData);
             setCreated(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;

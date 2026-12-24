@@ -42,7 +42,6 @@ function startPageFor(role: string) {
 }
 
 export default function App() {
-
     const location = useLocation();
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
     const [logoutError, setLogoutError] = useState("");

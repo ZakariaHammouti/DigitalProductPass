@@ -47,7 +47,6 @@ class ProductModelControllerTest {
     @MockitoBean
     private DatasheetUploadRepository datasheetUploadRepository;
 
-
     private static final String VALID_MODEL = """
             {
               "name": "PowerCell X1",

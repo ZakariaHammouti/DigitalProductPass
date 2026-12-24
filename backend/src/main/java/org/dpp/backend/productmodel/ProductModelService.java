@@ -41,7 +41,6 @@ public class ProductModelService {
     }
 
     public void createProductModel(CreateProductModelRequestDto requestDto, String username) {
-
         AppUser manufacturer = userService.getUserByUsername(username);
 
         //Entwurf speichern, wenn keine Daten übermittelt werden,

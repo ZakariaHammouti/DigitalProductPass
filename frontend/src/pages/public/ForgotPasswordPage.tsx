@@ -66,7 +66,6 @@ export default function ForgotPasswordPage() {
                 email: email,
                 code: resetCode,
                 newPassword: newPassword
-
             });
             setStep('DONE');
         } catch (error) {
@@ -79,7 +78,6 @@ export default function ForgotPasswordPage() {
                 }
             }
         }
-
     }
 
     return (<>

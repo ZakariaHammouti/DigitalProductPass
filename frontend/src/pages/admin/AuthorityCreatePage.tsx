@@ -35,7 +35,6 @@ export default function AuthorityCreatePage() {
         try {
             await axios.post('/api/admin/authorities', newUser);
             setCreated(true);
-
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;
