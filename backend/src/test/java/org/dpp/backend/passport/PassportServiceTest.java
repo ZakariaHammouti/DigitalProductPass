@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -42,7 +43,8 @@ class PassportServiceTest {
             datasheetUploadRepository, passportRepository);
     private final PassportService passportService = new PassportService(
             passportRepository, productModelService, userService,
-            new TemplateService(), new ValidationService(), "http://localhost:5173");
+            new TemplateService(), new ValidationService(), "http://localhost:5173",
+            new CsvService());
 
     @BeforeEach
     void manufacturerAndModelExist() {
@@ -573,5 +575,100 @@ class PassportServiceTest {
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
         BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
         assertThat(new QRCodeReader().decode(bitmap).getText()).isEqualTo("http://localhost:5173/p/p1");
+    }
+
+    private byte[] csv(String... lines) {
+        return String.join("\n", lines).getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void importPassports_savesAllPassports() {
+        byte[] file = csv("Seriennummer;Herstellungsdatum;Herstellungsort",
+                "PCX1-0001;2026-12-01;Berlin",
+                "PCX1-0002;;");
+
+        int count = passportService.importPassports(file, "m1", "maker");
+
+        assertThat(count).isEqualTo(2);
+
+        ArgumentCaptor<List<Passport>> captor = ArgumentCaptor.captor();
+        verify(passportRepository).saveAll(captor.capture());
+        List<Passport> saved = captor.getValue();
+
+        assertThat(saved).hasSize(2);
+        assertThat(saved.getFirst().serialNumber()).isEqualTo("PCX1-0001");
+        assertThat(saved.getFirst().modelId()).isEqualTo("m1");
+        assertThat(saved.getFirst().published()).isFalse();
+        assertThat(saved.getFirst().data())
+                .containsEntry("manufacturingDate", "2026-12-01")
+                .containsEntry("manufacturingPlace", "Berlin");
+        assertThat(saved.get(1).data()).isEmpty();
+    }
+
+    @Test
+    void importPassports_throwsAllErrors_andSavesNothing() {
+        when(passportRepository.existsByModelIdAndSerialNumber("m1", "PCX1-0009")).thenReturn(true);
+        byte[] file = csv("Seriennummer;Herstellungsdatum",
+                "PCX1-0001;2026-12-01",
+                "PCX1-0001;2026-12-01",
+                "PCX1-0002;gestern",
+                ";2026-12-01",
+                "PCX1-0009;2026-12-01");
+
+        assertThatThrownBy(() -> passportService.importPassports(file, "m1", "maker"))
+                .isInstanceOfSatisfying(InvalidFieldValuesException.class, e ->
+                        assertThat(e.getErrors()).isEqualTo(Map.of(
+                                "Zeile 3", List.of("Seriennummer kommt in der Datei doppelt vor"),
+                                "Zeile 4", List.of("Muss ein Datum sein (JJJJ-MM-TT)"),
+                                "Zeile 5", List.of("Seriennummer darf nicht leer sein"),
+                                "Zeile 6", List.of("Seriennummer existiert bereits"))));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_throws_whenSerialNumberIsTooLong() {
+        byte[] file = csv("Seriennummer", "X".repeat(25));
+
+        assertThatThrownBy(() -> passportService.importPassports(file, "m1", "maker"))
+                .isInstanceOfSatisfying(InvalidFieldValuesException.class, e ->
+                        assertThat(e.getErrors()).isEqualTo(Map.of(
+                                "Zeile 2", List.of("Seriennummer darf höchstens 24 Zeichen lang sein"))));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_keepsSerialNumberError_whenDateIsAlsoWrong() {
+        byte[] file = csv("Seriennummer;Herstellungsdatum", ";gestern");
+
+        assertThatThrownBy(() -> passportService.importPassports(file, "m1", "maker"))
+                .isInstanceOfSatisfying(InvalidFieldValuesException.class, e ->
+                        assertThat(e.getErrors()).isEqualTo(Map.of(
+                                "Zeile 2", List.of("Seriennummer darf nicht leer sein"))));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_throws_whenColumnIsUnknown() {
+        byte[] file = csv("Seriennummer;Herstelungsdatum", "PCX1-0001;2026-12-01");
+
+        assertThatThrownBy(() -> passportService.importPassports(file, "m1", "maker"))
+                .isInstanceOfSatisfying(InvalidFieldValuesException.class, e ->
+                        assertThat(e.getErrors()).isEqualTo(Map.of(
+                                "Zeile 1", List.of("Unbekannte Spalte: Herstelungsdatum"))));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_throws_whenModelBelongsToOtherManufacturer() {
+        byte[] file = csv("Seriennummer", "PCX1-0001");
+
+        assertThatThrownBy(() -> passportService.importPassports(file, "m2", "maker"))
+                .isInstanceOf(ProductModelNotFoundException.class);
+
+        verify(passportRepository, never()).saveAll(any());
     }
 }

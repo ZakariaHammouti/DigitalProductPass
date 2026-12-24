@@ -1,11 +1,14 @@
 package org.dpp.backend.passport;
 
 import jakarta.validation.Valid;
+import org.dpp.backend.exceptions.InvalidCsvException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -76,5 +79,20 @@ public class PassportController {
     @GetMapping(value = "/{passportId}/qr", produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] getQrCode(@PathVariable String passportId, Authentication authentication) {
         return passportService.getQrCode(passportId, authentication.getName());
+    }
+
+    @PostMapping("/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    public int importPassports(@RequestParam("file") MultipartFile file,
+                               @RequestParam String modelId,
+                               Authentication authentication) {
+        try {
+            return passportService.importPassports(
+                    file.getBytes(),
+                    modelId,
+                    authentication.getName());
+        } catch (IOException e) {
+            throw new InvalidCsvException();
+        }
     }
 }

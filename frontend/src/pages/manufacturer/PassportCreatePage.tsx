@@ -13,6 +13,10 @@ export default function PassportCreatePage() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
     const [loading, setLoading] = useState<boolean>(true);
     const [created, setCreated] = useState<boolean>(false);
+    const [file, setFile] = useState<File | null>(null);
+    const [importError, setImportError] = useState<string>("");
+    const [importErrors, setImportErrors] = useState<Record<string, string[]>>({});
+    const [importMessage, setImportMessage] = useState<string>("");
 
     useEffect(() => {
         async function loadModel() {
@@ -64,6 +68,33 @@ export default function PassportCreatePage() {
         }
     }
 
+    async function handleImport() {
+        if (!file) {
+            return;
+        }
+        setImportError("");
+        setImportErrors({});
+
+        const formData = new FormData();
+
+        formData.append("file", file);
+        formData.append("modelId", id ?? "");
+        try {
+            const response =
+                await axios.post('/api/passports/import', formData);
+            setImportMessage(`${response.data} Pässe wurden angelegt.`);
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const backendErrors = error.response?.data?.errors;
+                if (backendErrors) {
+                    setImportErrors(backendErrors);
+                } else {
+                    setImportError(error.response?.data?.detail ?? "Fehler beim Importieren");
+                }
+            }
+        }
+    }
+
     if (created) {
         return (
             <>
@@ -102,10 +133,31 @@ export default function PassportCreatePage() {
                                 <button type="submit">Speichern</button>
                                 <Link to="/manufacturer/models">Abbrechen</Link>
                             </form>
-
+                            <h2>Mehrere Pässe importieren</h2>
+                            <form>
+                                <label>CSV-Datei mit einer Zeile pro Batterie
+                                    <input type="file" accept=".csv"
+                                           onChange={e => setFile(e.target.files?.[0] ?? null)}/>
+                                </label>
+                            </form>
+                            <button disabled={!file}
+                                    type="button" onClick={handleImport}>Importieren
+                            </button>
+                            {importError && <p style={{color: 'red'}}>{importError}</p>}
+                            <ul>
+                                {Object.entries(importErrors).map(([row, messages]) => (
+                                    <li key={row} style={{color: 'red'}}>{row}: {messages.join(", ")}</li>
+                                ))}
+                            </ul>
                         </>
                     )
             }
+            {importMessage && (
+                <dialog open>
+                    <p>{importMessage}</p>
+                    <Link to="/manufacturer">Schließen</Link>
+                </dialog>
+            )}
         </>
     );
 }
