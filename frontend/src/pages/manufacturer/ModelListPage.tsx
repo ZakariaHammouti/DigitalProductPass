@@ -1,13 +1,14 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {ProductModel} from "../../types/ProductModel.ts";
 import {Link} from "react-router";
 import {productTypeLabels} from "../../labels/labels.ts";
+import type {ProductModelOverview} from "../../types/ProductModelOverview.ts";
 
 export default function ModelListPage() {
-    const [models, setModels] = useState<ProductModel[]>([]);
+    const [models, setModels] = useState<ProductModelOverview[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
     const [loading, setLoading] = useState<boolean>(true);
+    const [toDelete, setToDelete] = useState<ProductModelOverview | null>(null);
 
     useEffect(() => {
         async function loadModels() {
@@ -26,6 +27,19 @@ export default function ModelListPage() {
         void loadModels();
     }, []);
 
+    async function handleDelete(model: ProductModelOverview) {
+        try {
+            await axios.delete(`/api/models/${model.id}`);
+            setModels(models.filter(p => p.id !== model.id));
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Modell konnte nicht gelöscht werden");
+            }
+        } finally {
+            setToDelete(null);
+        }
+    }
+
     return (
         <>
             <h1>Meine Modelle</h1>
@@ -43,7 +57,7 @@ export default function ModelListPage() {
                                 <th>Name</th>
                                 <th>Produktart</th>
                                 <th>Zuletzt geändert</th>
-                                <th>Aktionen</th>
+                                <th className="actions">Aktionen</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -56,6 +70,12 @@ export default function ModelListPage() {
                                         <Link
                                             to={`/manufacturer/models/${model.id}`}>{model.locked ? "Anzeigen" : "Bearbeiten"}</Link>
                                         <Link to={`/manufacturer/models/${model.id}/passports/new`}>Neuer Pass</Link>
+                                        <button disabled={model.hasPassports}
+                                                onClick={() => {
+                                                    setErrorMessage("");
+                                                    setToDelete(model);
+                                                }}>Löschen
+                                        </button>
                                     </td>
                                 </tr>
                             ))}
@@ -63,6 +83,13 @@ export default function ModelListPage() {
                         </table>
                     )
             }
+            {toDelete && (
+                <dialog open>
+                    <p>Modell {toDelete.name} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>
+                    <button onClick={() => setToDelete(null)}>Abbrechen</button>
+                    <button onClick={() => handleDelete(toDelete)}>Löschen</button>
+                </dialog>
+            )}
         </>
     );
 }

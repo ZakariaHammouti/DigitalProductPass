@@ -1,13 +1,13 @@
 import type {AppUser} from '../../types/AppUser.ts';
 import axios from "axios";
 import {useEffect, useState} from "react";
-import type {ProductModel} from "../../types/ProductModel.ts";
 import type {PassportOverview} from "../../types/PassportOverview.ts";
 import {passportStateLabels} from "../../labels/labels.ts";
+import type {ProductModelOverview} from "../../types/ProductModelOverview.ts";
 
 export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
 
-    const [models, setModels] = useState<ProductModel[]>([]);
+    const [models, setModels] = useState<ProductModelOverview[]>([]);
     const [passports, setPassports] = useState<PassportOverview[]>([]);
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(true);
