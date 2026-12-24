@@ -1,8 +1,8 @@
 import {Link} from "react-router";
 import axios from "axios";
 import {useState} from "react";
-import type {RegisterUser} from "../types/RegisterUser.ts";
-import {validateAccount} from "../utils/Validation.ts";
+import type {RegisterUser} from "../../types/RegisterUser.ts";
+import {validateAccount} from "../../utils/Validation.ts";
 
 export default function RegisterPage() {
 

@@ -1,7 +1,7 @@
 import {Link, useParams} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {CreatePassport} from "../types/CreatePassport.ts";
+import type {CreatePassport} from "../../types/CreatePassport.ts";
 
 export default function PassportCreatePage() {
 

@@ -1,9 +1,9 @@
 import {useState} from "react";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
+import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import axios from "axios";
 import {Link} from "react-router";
-import type {CreateProductModel} from "../types/CreateProductModel.ts";
-import type {DatasheetSuggestions} from "../types/DatasheetSuggestions.ts";
+import type {CreateProductModel} from "../../types/CreateProductModel.ts";
+import type {DatasheetSuggestions} from "../../types/DatasheetSuggestions.ts";
 
 export default function ModelCreatePage() {
 

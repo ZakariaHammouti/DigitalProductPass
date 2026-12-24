@@ -1,8 +1,8 @@
-import type {AppUser} from "../types/AppUser.ts";
+import type {AppUser} from "../../types/AppUser.ts";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {UserResponse} from "../types/UserResponse.ts";
-import {accountStatusLabels, roleLabels, verificationLabels} from "../labels/labels.ts";
+import type {UserResponse} from "../../types/UserResponse.ts";
+import {accountStatusLabels, roleLabels, verificationLabels} from "../../labels/labels.ts";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
 

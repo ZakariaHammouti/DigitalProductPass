@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {ProductModel} from "../types/ProductModel.ts";
+import type {ProductModel} from "../../types/ProductModel.ts";
 import {Link} from "react-router";
 
 export default function ModelListPage() {

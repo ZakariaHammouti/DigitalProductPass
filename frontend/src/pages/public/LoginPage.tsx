@@ -1,6 +1,6 @@
 import {useState} from "react";
 import axios from "axios";
-import type {AppUser} from '../types/AppUser.ts';
+import type {AppUser} from '../../types/AppUser.ts';
 import {Link} from "react-router";
 
 type LoginPageProps = { setAppUser: (user: AppUser) => void }

@@ -1,9 +1,9 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
 import {useParams} from "react-router";
-import type {PassportViewDto} from "../types/PassportViewDto.ts";
-import type {AppUser} from "../types/AppUser.ts";
-import {eventLabels, statusLabels} from "../labels/labels.ts";
+import type {PassportViewDto} from "../../types/PassportViewDto.ts";
+import type {AppUser} from "../../types/AppUser.ts";
+import {eventLabels, statusLabels} from "../../labels/labels.ts";
 
 export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 

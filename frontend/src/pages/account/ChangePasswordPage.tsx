@@ -1,7 +1,7 @@
-import type {AppUser} from '../types/AppUser.ts';
+import type {AppUser} from '../../types/AppUser.ts';
 import {Link} from "react-router";
 import {useState} from "react";
-import ChangePasswordForm from "../components/ChangePasswordForm.tsx";
+import ChangePasswordForm from "../../components/ChangePasswordForm.tsx";
 
 export default function ChangePasswordPage({appUser, setAppUser}: {
     appUser: AppUser;

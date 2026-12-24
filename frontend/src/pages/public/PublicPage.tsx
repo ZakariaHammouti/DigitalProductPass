@@ -1,4 +1,4 @@
-import PassSearch from "../components/PassSearch.tsx";
+import PassSearch from "../../components/PassSearch.tsx";
 import AboutPage from "./AboutPage.tsx";
 
 export default function PublicPage() {

@@ -1,9 +1,9 @@
-import type {AppUser} from '../types/AppUser.ts';
+import type {AppUser} from '../../types/AppUser.ts';
 import axios from "axios";
 import {useEffect, useState} from "react";
-import type {ProductModel} from "../types/ProductModel.ts";
-import type {PassportOverview} from "../types/PassportOverview.ts";
-import {passportStateLabels} from "../labels/labels.ts";
+import type {ProductModel} from "../../types/ProductModel.ts";
+import type {PassportOverview} from "../../types/PassportOverview.ts";
+import {passportStateLabels} from "../../labels/labels.ts";
 
 export default function ManufacturerPage({appUser}: { appUser: AppUser }) {
 

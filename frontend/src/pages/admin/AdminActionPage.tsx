@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import type {AdminAction} from "../types/AdminActionType.ts";
-import {adminActionLabels} from "../labels/labels.ts";
+import type {AdminAction} from "../../types/AdminActionType.ts";
+import {adminActionLabels} from "../../labels/labels.ts";
 
 export default function AdminActionPage() {
 

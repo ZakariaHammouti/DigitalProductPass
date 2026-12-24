@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
+import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import {Link, useParams} from "react-router";
 
 export default function ModelEditPage() {

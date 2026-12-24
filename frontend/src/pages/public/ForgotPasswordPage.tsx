@@ -1,7 +1,7 @@
 import {Link} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {PASSWORD_RULE} from "../utils/Validation.ts";
+import {PASSWORD_RULE} from "../../utils/Validation.ts";
 
 export default function ForgotPasswordPage() {
 

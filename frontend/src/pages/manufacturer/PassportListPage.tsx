@@ -1,8 +1,8 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
 import {Link} from "react-router";
-import type {PassportOverview} from "../types/PassportOverview.ts";
-import {passportStateLabels} from "../labels/labels.ts";
+import type {PassportOverview} from "../../types/PassportOverview.ts";
+import {passportStateLabels} from "../../labels/labels.ts";
 
 export default function PassportListPage() {
     const [passports, setPassports] = useState<PassportOverview[]>([]);

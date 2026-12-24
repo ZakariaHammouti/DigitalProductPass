@@ -1,9 +1,9 @@
 import {Link, useParams} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../templates/BatteryTemplate.ts";
-import type {UpdatePassport} from "../types/UpdatePassport.ts";
-import {passportStateLabels} from "../labels/labels.ts";
+import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
+import type {UpdatePassport} from "../../types/UpdatePassport.ts";
+import {passportStateLabels} from "../../labels/labels.ts";
 
 export default function PassportEditPage() {
     const [loadError, setLoadError] = useState<string>("");

@@ -1,9 +1,9 @@
 import {Link} from "react-router";
 import axios from "axios";
 import {useState} from "react";
-import type {CreateAuthority} from "../types/CreateAuthority.ts";
+import type {CreateAuthority} from "../../types/CreateAuthority.ts";
 
-import {validateAccount} from "../utils/Validation.ts";
+import {validateAccount} from "../../utils/Validation.ts";
 
 export default function AuthorityCreatePage() {
     const [errorMessage, setErrorMessage] = useState<string>("");
