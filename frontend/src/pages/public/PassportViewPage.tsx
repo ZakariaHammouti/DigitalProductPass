@@ -70,6 +70,9 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
                 onClick={openWasteDialog}>Abfall melden
             </button>}
 
+            <a href={`/api/view/passports/${id}`} download={`pass-${passport.serialNumber}.json`}>Als JSON
+                herunterladen</a>
+
             <h2>Passdaten</h2>
             <table>
                 <tbody>
