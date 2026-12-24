@@ -279,3 +279,8 @@ dialog {
     /* weißer Hintergrund, damit die Zeilen nicht durchscheinen */
     background: white;
 }
+
+/* Überschrift "Aktionen" mittig über den Knöpfen */
+.actions {
+    text-align: center;
+}

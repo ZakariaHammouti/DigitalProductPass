@@ -8,6 +8,7 @@ export default function PassportListPage() {
     const [passports, setPassports] = useState<PassportOverview[]>([]);
     const [errorMessage, setErrorMessage] = useState("");
     const [loading, setLoading] = useState<boolean>(true);
+    const [toDelete, setToDelete] = useState<PassportOverview | null>(null);
 
     useEffect(() => {
         async function loadPassports() {
@@ -26,6 +27,19 @@ export default function PassportListPage() {
         void loadPassports();
     }, []);
 
+    async function handleDelete(passport: PassportOverview) {
+        try {
+            await axios.delete(`/api/passports/${passport.id}`);
+            setPassports(passports.filter(p => p.id !== passport.id));
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setErrorMessage(error.response?.data?.detail ?? "Pass konnte nicht gelöscht werden");
+            }
+        } finally {
+            setToDelete(null);
+        }
+    }
+
     return (
         <>
             <h1>Meine Pässe</h1>
@@ -43,7 +57,7 @@ export default function PassportListPage() {
                                 <th>Seriennummer</th>
                                 <th>Status</th>
                                 <th>Zuletzt geändert</th>
-                                <th>Aktionen</th>
+                                <th className="actions">Aktionen</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -57,6 +71,12 @@ export default function PassportListPage() {
                                     <td>
                                         <Link
                                             to={`/manufacturer/passports/${passport.id}`}>{passport.state === "PUBLISHED" ? "Anzeigen" : "Bearbeiten"}</Link>
+                                        <button disabled={passport.state === "PUBLISHED"}
+                                                onClick={() => {
+                                                    setErrorMessage("");
+                                                    setToDelete(passport);
+                                                }}>Löschen
+                                        </button>
                                     </td>
                                 </tr>
                             ))}
@@ -64,6 +84,13 @@ export default function PassportListPage() {
                         </table>
                     )
             }
+            {toDelete && (
+                <dialog open>
+                    <p>Pass {toDelete.serialNumber} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>
+                    <button onClick={() => setToDelete(null)}>Abbrechen</button>
+                    <button onClick={() => handleDelete(toDelete)}>Löschen</button>
+                </dialog>
+            )}
         </>
     );
 }
