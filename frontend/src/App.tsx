@@ -41,10 +41,19 @@ function startPageFor(role: string) {
     }
 }
 
+function startsDark() {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme) {
+        return savedTheme === "dark";
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export default function App() {
     const location = useLocation();
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
     const [logoutError, setLogoutError] = useState("");
+    const [darkMode, setDarkMode] = useState<boolean>(startsDark);
 
     useEffect(() => {
         if (!appUser || appUser.role === 'ADMIN') return;
@@ -90,6 +99,15 @@ export default function App() {
         return () => axios.interceptors.response.eject(interceptorId);
     }, []);
 
+    useEffect(() => {
+        document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
+    }, [darkMode]);
+
+    function toggleDarkMode() {
+        localStorage.setItem("theme", darkMode ? "light" : "dark");
+        setDarkMode(!darkMode);
+    }
+
     async function handleLogOut() {
         setLogoutError("");
         try {
@@ -118,6 +136,9 @@ export default function App() {
 
     return (
         <>
+            <label className="switch">{darkMode ? "Hell" : "Dunkel"}
+                <input type="checkbox" role="switch" checked={darkMode} onChange={toggleDarkMode}/>
+            </label>
             {appUser
                 ? <>
                     {!appUser.mustChangePassword &&

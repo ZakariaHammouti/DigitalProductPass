@@ -17,7 +17,7 @@ body {
     /* Zeilenabstand: 1,5-mal die Schriftgröße */
     line-height: 1.5;
     /* Textfarbe Dunkelgrau */
-    color: #1f2937;
+    color: light-dark(#1f2937, #e5e7eb);
 }
 
 /* Große Überschrift einer Seite */
@@ -77,11 +77,11 @@ button {
 /* Knöpfe, die gerade nicht gedrückt werden können */
 button:disabled {
     /* hellgrauer Rahmen */
-    border-color: #e5e7eb;
+    border-color: light-dark(#e5e7eb, #374151);
     /* hellgrauer Hintergrund */
-    background: #e5e7eb;
+    background: light-dark(#e5e7eb, #374151);
     /* graue Schrift */
-    color: #6b7280;
+    color: light-dark(#6b7280, #9ca3af);
     /* Mauszeiger zeigt „nicht erlaubt“ */
     cursor: not-allowed;
 }
@@ -89,7 +89,7 @@ button:disabled {
 /* Nur Links: weiß mit grauem Rahmen */
 a {
     /* grauer statt grüner Rahmen */
-    border-color: #d1d5db;
+    border-color: light-dark(#d1d5db, #4b5563);
     /* gleiche Farbe wie der Text drumherum */
     color: inherit;
 }
@@ -105,7 +105,7 @@ p a {
     /* kein Rahmen */
     border: 0;
     /* grüne Schrift */
-    color: #15803d;
+    color: light-dark(#15803d, #4ade80);
 }
 
 /* Formulare */
@@ -133,7 +133,7 @@ input, select {
     /* Innenabstand: 7 oben und unten, 12 links und rechts */
     padding: 7px 12px;
     /* dünner grauer Rahmen */
-    border: 1px solid #d1d5db;
+    border: 1px solid light-dark(#d1d5db, #4b5563);
     /* runde Ecken */
     border-radius: 6px;
     /* gleiche Schrift wie der restliche Text */
@@ -159,7 +159,7 @@ th, td {
     /* Innenabstand: oben 8, rechts 12, unten 8, links 0 */
     padding: 8px 12px 8px 0;
     /* feine graue Linie unter jeder Zeile */
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid light-dark(#e5e7eb, #374151);
 }
 
 /* Links in Tabellen: alle gleich breit, damit sie untereinander stehen */
@@ -183,7 +183,7 @@ dialog {
     /* Innenabstand auf allen Seiten */
     padding: 24px;
     /* dünner grauer Rahmen */
-    border: 1px solid #d1d5db;
+    border: 1px solid light-dark(#d1d5db, #4b5563);
     /* runde Ecken */
     border-radius: 8px;
     /* alles hinter dem Fenster abdunkeln */
@@ -225,7 +225,7 @@ dialog {
     /* Link, über dem die Maus steht */
     nav a:hover {
         /* hellgrüner Hintergrund */
-        background: #dcfce7;
+        background: light-dark(#dcfce7, #14532d);
     }
 }
 
@@ -277,7 +277,7 @@ dialog {
     position: sticky;
     top: 0;
     /* weißer Hintergrund, damit die Zeilen nicht durchscheinen */
-    background: white;
+    background: Canvas;
     /* alle Überschriften auf gleicher Höhe */
     vertical-align: top;
 }
@@ -295,4 +295,58 @@ dialog {
 /* Suchfeld über den Listen, nicht breiter als nötig */
 .search {
     max-width: 300px;
+}
+
+/* Seite gibt es in hell und dunkel */
+:root {
+    color-scheme: light dark;
+}
+
+/* Schalter für hell und dunkel, oben rechts */
+.switch {
+    /* Text und Schalter nebeneinander, auf gleicher Höhe */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* nur so breit wie nötig und nach rechts geschoben */
+    width: fit-content;
+    margin: 0 0 0 auto;
+    cursor: pointer;
+}
+
+/* Die Bahn des Schalters */
+.switch input {
+    /* normales Kästchen ausblenden */
+    appearance: none;
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    /* aus: grau */
+    background: #9ca3af;
+    cursor: pointer;
+}
+
+/* Der runde Knopf darin */
+.switch input::before {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: white;
+    /* rutscht weich zur Seite */
+    transition: transform 0.2s;
+}
+
+/* an: grüne Bahn */
+.switch input:checked {
+    background: #15803d;
+}
+
+/* an: Knopf nach rechts */
+.switch input:checked::before {
+    transform: translateX(20px);
 }

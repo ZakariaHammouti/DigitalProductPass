@@ -21,7 +21,7 @@ export default function ChangePasswordPage({appUser, setAppUser}: {
             <h1>Passwort ändern</h1>
             {appUser.mustChangePassword && <p>Bitte ändere dein Startpasswort, um vollen Zugriff zu haben.</p>}
             {!successMessage && <ChangePasswordForm onSuccess={handleSuccess}/>}
-            {successMessage && <p style={{color: 'blue'}}>{successMessage}</p>}
+            {successMessage && <p style={{color: 'light-dark(blue, lightblue)'}}>{successMessage}</p>}
             {!appUser.mustChangePassword && <Link to="/profil">Zurück zum Profil</Link>}
         </>
     );

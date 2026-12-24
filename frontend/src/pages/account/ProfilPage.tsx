@@ -9,7 +9,7 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
     return (
         <>
             <h1>dein Profil</h1>
-            {location.state?.message && <p style={{color: 'blue'}}>{location.state.message}</p>}
+            {location.state?.message && <p style={{color: 'light-dark(blue, lightblue)'}}>{location.state.message}</p>}
             <h2>{appUser.username}</h2>
             <p>Benutzername: {appUser.username}</p>
             <p>E-Mail: {appUser.email ?? "–"}</p>

@@ -136,7 +136,7 @@ export default function ModelCreatePage() {
                                        onChange={e => setModelData({...modelData, [field.name]: e.target.value})}
                                 />
                             </label>
-                            {suggestions[field.name] !== undefined && <p style={{color: 'blue'}}>
+                            {suggestions[field.name] !== undefined && <p style={{color: 'light-dark(blue, lightblue)'}}>
                                 Vorschlag: {suggestions[field.name]}
                                 <button type="button" onClick={() => acceptSuggestion(field.name)}>übernehmen</button>
                             </p>}
