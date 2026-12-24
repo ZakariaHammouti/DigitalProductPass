@@ -56,6 +56,14 @@ public class ProductModelController {
         productModelService.updateProductModel(modelId, dto, authentication.getName());
     }
 
+    @DeleteMapping("/{modelId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProductModel(@PathVariable
+                                   String modelId,
+                                   Authentication authentication) {
+        productModelService.deleteProductModel(modelId, authentication.getName());
+    }
+
     @PostMapping(value = "/datasheet",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public DatasheetSuggestionsDto extract(@RequestParam("file") MultipartFile file,
