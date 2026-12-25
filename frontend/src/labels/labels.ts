@@ -15,6 +15,7 @@ export const eventLabels: Record<HistoryEventType, string> = {
     PRODUCED: "Angelegt",
     PUBLISHED: "Veröffentlicht",
     REPORTED_AS_WASTE: "Als Abfall gemeldet",
+    REFURBISHED: "Aufbereitet"
 };
 
 export const roleLabels: Record<AppUser['role'], string> = {

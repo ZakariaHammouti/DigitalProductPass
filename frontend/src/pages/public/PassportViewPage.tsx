@@ -1,10 +1,11 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {useParams} from "react-router";
+import {Link, useParams} from "react-router";
 import type {PassportViewDto} from "../../types/PassportViewDto.ts";
 import type {AppUser} from "../../types/AppUser.ts";
 import {eventLabels, statusLabels} from "../../labels/labels.ts";
 import {t} from "../../types/translations.ts";
+import FollowUpDialog from "../second-life/FollowUpDialog.tsx";
 
 export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 
@@ -13,9 +14,11 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
     const [loadError, setLoadError] = useState<string>("");
     const [wasteDialog, setWasteDialog] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string>("");
+    const [followUpDialog, setFollowUpDialog] = useState<boolean>(false);
     const {id} = useParams();
 
     const isRecycler = appUser?.role === 'RECYCLER';
+    const isSecondLife = appUser?.role === 'SECOND_LIFE';
 
     useEffect(() => {
         void loadPassport(id);
@@ -41,6 +44,10 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         setWasteDialog(true);
     }
 
+    function openFollowUpDialog() {
+        setFollowUpDialog(true);
+    }
+
     async function handleWaste() {
         setErrorMessage("");
         try {
@@ -55,6 +62,9 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         }
     }
 
+    const isOwnFollowUp = isSecondLife && passport.status === 'REFURBISHED'
+        && passport.manufacturerCompany === appUser?.company;
+
     return (
         <>
             {passport.manufacturerCompany && (
@@ -64,15 +74,26 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             <h1> {passport.modelName} </h1>
             <p>{t("Seriennummer")}: {passport.serialNumber}</p>
             <p>Status: {t(statusLabels[passport.status])}</p>
+            {passport.newUsage && <p>{t("Neue Verwendung")}: {passport.newUsage}</p>}
 
+            {passport.successorId && <p>{t("Diese Batterie wurde aufbereitet.")}</p>}
             {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
-            {isRecycler && passport.status !== 'WASTE' && <button
-                onClick={openWasteDialog}>{t("Abfall melden")}
-            </button>}
+            {isRecycler && passport.status !== 'WASTE' && !passport.successorId && (
+                <button onClick={openWasteDialog}>{t("Abfall melden")}</button>
+            )}
 
-            <a href={`/api/view/passports/${id}`} download={`pass-${passport.serialNumber}.json`}>{t("Als JSON herunterladen")}</a>
+            {isSecondLife && passport.status === 'ORIGINAL' && !passport.successorId && (
+                <button onClick={openFollowUpDialog}>{t("Folgepass anlegen")}</button>
+            )}
 
+            <a href={`/api/view/passports/${id}`}
+               download={`pass-${passport.serialNumber}.json`}>{t("Als JSON herunterladen")}</a>
+
+            {passport.predecessorId && <Link to={`/p/${passport.predecessorId}`}>{t("Zum alten Pass")}</Link>}
+            {passport.successorId && <Link to={`/p/${passport.successorId}`}>{t("Zum neuen Pass")}</Link>}
+            {isOwnFollowUp && <a href={`/api/second-life/passports/${id}/qr`}
+                                 download={`qr-${passport.serialNumber}.png`}>{t("QR-Code herunterladen")}</a>}
             <h2>{t("Passdaten")}</h2>
             <table>
                 <tbody>
@@ -99,17 +120,19 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
                 ))}
                 </tbody>
             </table>
-
+            {isOwnFollowUp && <img src={`/api/second-life/passports/${id}/qr`} alt="QR-Code" width={300}/>}
             {
                 wasteDialog && (
                     <dialog open>
                         <p>{t("Pass wirklich als Abfall melden? Das kann nicht rückgängig gemacht werden")}</p>
                         <button onClick={() => setWasteDialog(false)}>{t("Abbrechen")}</button>
-                        <button onClick={handleWaste}>{t("Abfall melden")}
-                        </button>
+                        <button onClick={handleWaste}>{t("Abfall melden")}</button>
                     </dialog>
                 )
             }
+
+            {followUpDialog && <FollowUpDialog passportId={passport.id}
+                                               onClose={() => setFollowUpDialog(false)}/>}
         </>
     );
 }

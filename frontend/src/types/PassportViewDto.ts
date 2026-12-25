@@ -12,7 +12,7 @@ export type ViewField = {
 
 export type PassportStatus = 'ORIGINAL' | 'REFURBISHED' | 'REPURPOSED' | 'WASTE'
 
-export type HistoryEventType = 'PRODUCED' | 'PUBLISHED' | 'REPORTED_AS_WASTE'
+export type HistoryEventType = 'PRODUCED' | 'PUBLISHED' | 'REPORTED_AS_WASTE' | 'REFURBISHED'
 
 export type PassportViewDto = {
     id: string;
@@ -22,4 +22,7 @@ export type PassportViewDto = {
     fields: ViewField[];
     status: PassportStatus;
     history: HistoryEvent[];
+    predecessorId: string | null;
+    newUsage: string | null;
+    successorId: string | null;
 }

@@ -393,6 +393,14 @@ const english: Record<string, string> = {
     "Datei enthält Fehler": "File contains errors",
     "Seriennummer kommt in der Datei doppelt vor": "Serial number appears twice in the file",
     "Seriennummer existiert bereits": "Serial number already exists",
+    "Folgepass anlegen": "Create follow-up passport",
+    "Neue Verwendung": "New usage",
+    "Zum alten Pass": "Go to the old passport",
+    "Zum neuen Pass": "Go to the new passport",
+    "Diese Batterie wurde aufbereitet.": "This battery has been refurbished.",
+    "Fehler beim Folgepass anlegen": "Creating the follow-up passport failed",
+    "Der neue Pass wird sofort veröffentlicht und kann nicht mehr geändert werden.":
+        "The new passport is published immediately and can no longer be changed.",
 };
 
 export function t(text: string) {
