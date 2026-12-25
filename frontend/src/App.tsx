@@ -58,6 +58,10 @@ export default function App() {
     const [language, setLanguage] = useState<string>(localStorage.getItem("language") ?? "de");
 
     useEffect(() => {
+        axios.defaults.headers.common["Accept-Language"] = language;
+    }, [language]);
+
+    useEffect(() => {
         if (!appUser || appUser.role === 'ADMIN') return;
 
         async function checkSession() {

@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.HtmlUtils;
@@ -57,8 +58,22 @@ public class MailService {
                 + "<p>Der Code gilt 15 Minuten.<br>"
                 + "Falls du das nicht warst, ignoriere diese E-Mail.</p>";
 
+        String subject = "Code für dein neues Passwort";
+
+        if (isEnglish()) {
+            subject = "Code for your new password";
+            text = "You requested a new password.\n\n"
+                    + "Your code: " + newCode + "\n\n"
+                    + "The code is valid for 15 minutes.\n"
+                    + "If this wasn't you, please ignore this email.";
+            html = "<p>You requested a new password.</p>"
+                    + "<p>Your code: <strong>" + newCode + "</strong></p>"
+                    + "<p>The code is valid for 15 minutes.<br>"
+                    + "If this wasn't you, please ignore this email.</p>";
+        }
+        
         try {
-            mailClient.send(user.email(), "Code für dein neues Passwort", text, html);
+            mailClient.send(user.email(), subject, text, html);
         } catch (RestClientException e) {
             log.warn("Code für neues Passwort konnte nicht gesendet werden: {}", e.getMessage());
         }
@@ -71,10 +86,24 @@ public class MailService {
         String html = "<p>Dein Passwort wurde geändert.</p>"
                 + "<p>Falls du das nicht warst, melde dich bitte sofort beim Betreiber.</p>";
 
+        String subject = "Dein Passwort wurde geändert";
+
+        if (isEnglish()) {
+            subject = "Your password has been changed";
+            text = "Your password has been changed.\n"
+                    + "If this wasn't you, please contact the operator immediately.";
+            html = "<p>Your password has been changed.</p>"
+                    + "<p>If this wasn't you, please contact the operator immediately.</p>";
+        }
+
         try {
-            mailClient.send(user.email(), "Dein Passwort wurde geändert", text, html);
+            mailClient.send(user.email(), subject, text, html);
         } catch (RestClientException e) {
             log.warn("Info zur Passwortänderung konnte nicht gesendet werden: {}", e.getMessage());
         }
+    }
+
+    private boolean isEnglish() {
+        return LocaleContextHolder.getLocale().getLanguage().equals("en");
     }
 }

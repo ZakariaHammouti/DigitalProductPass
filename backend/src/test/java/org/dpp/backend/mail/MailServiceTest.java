@@ -2,9 +2,14 @@ package org.dpp.backend.mail;
 
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.Role;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.client.RestClientException;
+
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -62,5 +67,35 @@ class MailServiceTest {
 
         verify(mailClient).send(eq("firma@test.de"), eq("Dein Passwort wurde geändert"),
                 any(), any());
+    }
+
+    @BeforeEach
+    void setGerman() {
+        LocaleContextHolder.setLocale(Locale.GERMAN);
+    }
+
+    @AfterEach
+    void resetLanguage() {
+        LocaleContextHolder.resetLocaleContext();
+    }
+
+    @Test
+    void sendPasswordResetCode_isEnglish_whenLanguageIsEnglish() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+        mailService.sendPasswordResetCode(manufacturer, "K7MPX4RA");
+
+        verify(mailClient).send(eq("firma@test.de"), eq("Code for your new password"),
+                contains("Your code: K7MPX4RA"), contains("K7MPX4RA"));
+    }
+
+    @Test
+    void sendPasswordChangedInfo_isEnglish_whenLanguageIsEnglish() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+        mailService.sendPasswordChangedInfo(manufacturer);
+
+        verify(mailClient).send(eq("firma@test.de"), eq("Your password has been changed"),
+                contains("contact the operator"), contains("contact the operator"));
     }
 }
