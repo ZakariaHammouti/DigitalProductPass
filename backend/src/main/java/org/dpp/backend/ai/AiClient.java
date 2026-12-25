@@ -49,7 +49,7 @@ public class AiClient {
                 "Übernimm nur Werte, die im Text stehen. Erfinde nichts.\n" +
                 "Lass Felder weg, die nicht im Text stehen.\n" +
                 "NUMBER-Felder als Zahl ohne Einheit, alle anderen als Text.\n" +
-                "Schreibe alle Texte auf Deutsch, auch wenn das Datenblatt in einer anderen Sprache ist.\n" +
+                "Übernimm Texte in der Sprache des Datenblatts. Übersetze nichts. \n" +
                 "Sicherheitshinweise sind nur Handlungsanweisungen (z. B. Lagerung, Transport, Umgang); " +
                 "Normen und Zertifikate gehören nicht dazu.\n" +
                 "Beschreibt das Datenblatt mehrere Varianten, nimm nur die Werte für " + modelName + ".";

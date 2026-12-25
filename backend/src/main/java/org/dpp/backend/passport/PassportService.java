@@ -321,18 +321,19 @@ public class PassportService {
 
         ProductTemplate template = templateService.getTemplate(model.productType());
 
-        List<String> labels = template.fields().stream()
+        List<TemplateField> itemFields = template.fields().stream()
                 .filter(field -> field.level() == FieldLevel.ITEM)
-                .map(TemplateField::label)
                 .toList();
+
         List<String> unknownColumns = new ArrayList<>();
 
         for (String header : rows.getFirst().keySet()) {
-            if (!header.equals("Seriennummer") && !labels.contains(header)) {
+            if (!header.equals("Seriennummer")
+                    && itemFields.stream().noneMatch(field -> isColumnFor(field, header))) {
                 unknownColumns.add("Unbekannte Spalte: " + header);
             }
         }
-        
+
         if (!unknownColumns.isEmpty()) {
             errors.put("Zeile 1", unknownColumns);
         }
@@ -362,15 +363,14 @@ public class PassportService {
 
             Map<String, Object> passportData = new HashMap<>();
 
-            for (TemplateField field : template.fields()) {
-                if (field.level() != FieldLevel.ITEM) {
-                    continue;
-                }
-                String value = rows.get(i).get(field.label());
-                if (value != null && !value.isEmpty()) {
-                    passportData.put(field.name(), value);
+            for (TemplateField field : itemFields) {
+                for (Map.Entry<String, String> column : rows.get(i).entrySet()) {
+                    if (isColumnFor(field, column.getKey()) && !column.getValue().isEmpty()) {
+                        passportData.put(field.name(), column.getValue());
+                    }
                 }
             }
+
             Map<String, List<String>> fieldErrors =
                     validationService.validationTypes(template, FieldLevel.ITEM, passportData);
 
@@ -399,5 +399,10 @@ public class PassportService {
 
         passportRepository.saveAll(passports);
         return rows.size();
+    }
+
+    private boolean isColumnFor(TemplateField field, String header) {
+        return header.equals(field.label())
+                || header.replace(" ", "").equalsIgnoreCase(field.name());
     }
 }

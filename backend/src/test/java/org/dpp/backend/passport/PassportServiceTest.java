@@ -671,4 +671,21 @@ class PassportServiceTest {
 
         verify(passportRepository, never()).saveAll(any());
     }
+
+    @Test
+    void importPassports_acceptsEnglishAndGermanColumns() {
+        byte[] file = csv("Serial number;Manufacturing date;Herstellungsort",
+                "PCX1-0001;2026-12-01;Berlin");
+
+        passportService.importPassports(file, "m1", "maker");
+
+        ArgumentCaptor<List<Passport>> captor = ArgumentCaptor.captor();
+        verify(passportRepository).saveAll(captor.capture());
+        Passport saved = captor.getValue().getFirst();
+
+        assertThat(saved.serialNumber()).isEqualTo("PCX1-0001");
+        assertThat(saved.data())
+                .containsEntry("manufacturingDate", "2026-12-01")
+                .containsEntry("manufacturingPlace", "Berlin");
+    }
 }

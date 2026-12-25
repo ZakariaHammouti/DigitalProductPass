@@ -22,6 +22,13 @@ public class CsvService {
         String[] headers = lines.getFirst().split(";", -1);
         List<Map<String, String>> rows = new ArrayList<>();
 
+        for (int i = 0; i < headers.length; i++) {
+            headers[i] = headers[i].trim();
+            if (headers[i].replace(" ", "").equalsIgnoreCase("serialNumber")) {
+                headers[i] = "Seriennummer";
+            }
+        }
+        
         if (!Arrays.asList(headers).contains("Seriennummer")) {
             throw new InvalidCsvException();
         }

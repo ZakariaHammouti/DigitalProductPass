@@ -58,4 +58,10 @@ class CsvServiceTest {
         assertThatThrownBy(() -> csvService.readRows(bytes("Seriennummer;Herstellungsort\nA1")))
                 .isInstanceOf(InvalidCsvException.class);
     }
+
+    @Test
+    void readRows_acceptsEnglishSerialNumberColumn() {
+        List<Map<String, String>> rows = csvService.readRows(bytes("Serial Number\nA1"));
+        assertThat(rows).containsExactly(Map.of("Seriennummer", "A1"));
+    }
 }
