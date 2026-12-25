@@ -136,7 +136,7 @@ export default function PassportCreatePage() {
                             </form>
                             <h2>{t("Mehrere Pässe importieren")}</h2>
                             <form>
-                                <label>{t("CSV-Datei mit einer Zeile pro Batterie")}
+                                <label>{t("CSV-Datei mit einer Zeile pro Produkt")}
                                     <input type="file" accept=".csv"
                                            onChange={e => setFile(e.target.files?.[0] ?? null)}/>
                                 </label>
@@ -147,7 +147,8 @@ export default function PassportCreatePage() {
                             {importError && <p style={{color: 'red'}}>{t(importError)}</p>}
                             <ul>
                                 {Object.entries(importErrors).map(([row, messages]) => (
-                                    <li key={row} style={{color: 'red'}}>{t(row)}: {messages.map(message => t(message)).join(", ")}</li>
+                                    <li key={row}
+                                        style={{color: 'red'}}>{t(row)}: {messages.map(message => t(message)).join(", ")}</li>
                                 ))}
                             </ul>
                         </>

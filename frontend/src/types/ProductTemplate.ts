@@ -1,5 +1,7 @@
+import type {ProductType} from "./ProductType.ts";
+
 export type ProductTemplate = {
-    productType: 'BATTERY';
+    productType: ProductType;
     fields: {
         name: string;
         type: 'TEXT' | 'NUMBER' | 'DATE';

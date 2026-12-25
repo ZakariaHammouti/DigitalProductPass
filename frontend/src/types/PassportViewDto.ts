@@ -1,3 +1,5 @@
+import type {ProductType} from "./ProductType.ts";
+
 export type HistoryEvent = {
     type: HistoryEventType;
     timestamp: string;
@@ -25,4 +27,5 @@ export type PassportViewDto = {
     predecessorId: string | null;
     newUsage: string | null;
     successorId: string | null;
+    productType: ProductType;
 }

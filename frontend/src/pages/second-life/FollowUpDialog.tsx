@@ -1,23 +1,41 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import axios from "axios";
 import {useNavigate} from "react-router";
-import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import type {CreateFollowUpPassport} from "../../types/CreateFollowUpPassport.ts";
 import {t} from "../../types/translations.ts";
+import type {ProductTemplate} from "../../types/ProductTemplate.ts";
+import type {ProductType} from "../../types/ProductType.ts";
 
 type Props = {
     passportId: string;
+    productType: ProductType;
     onClose: () => void;
 }
 
-export default function FollowUpDialog({passportId, onClose}: Props) {
+export default function FollowUpDialog({passportId, productType, onClose}: Props) {
     const [serialNumber, setSerialNumber] = useState<string>("");
     const [newUsage, setNewUsage] = useState<string>("");
     const [data, setData] = useState<Record<string, string>>({});
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
     const [errorMessage, setErrorMessage] = useState<string>("");
     const navigate = useNavigate();
-    const itemFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'ITEM');
+    const [productTemplate, setProductTemplate] = useState<ProductTemplate>();
+    const itemFields = productTemplate?.fields.filter(field => field.level === 'ITEM') ?? [];
+
+    useEffect(() => {
+        async function loadTemplates() {
+            try {
+                const response = await axios.get(`/api/templates/${productType}`);
+                setProductTemplate(response.data);
+            } catch (error) {
+                if (axios.isAxiosError(error)) {
+                    setErrorMessage(error.response?.data?.detail ?? "Templates konnten nicht geladen werden");
+                }
+            }
+        }
+
+        void loadTemplates();
+    }, [productType]);
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();

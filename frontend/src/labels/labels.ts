@@ -59,5 +59,8 @@ export const adminActionLabels: Record<AdminActionType, string> = {
 };
 
 export const productTypeLabels: Record<string, string> = {
-    BATTERY: "Batterie"
+    BATTERY: "Batterie",
+    TEXTILE: "Textilien",
+    TIRE: "Reifen",
+    FURNITURE: "Möbel",
 };

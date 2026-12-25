@@ -76,7 +76,7 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             <p>Status: {t(statusLabels[passport.status])}</p>
             {passport.newUsage && <p>{t("Neue Verwendung")}: {passport.newUsage}</p>}
 
-            {passport.successorId && <p>{t("Diese Batterie wurde aufbereitet.")}</p>}
+            {passport.successorId && <p>{t("Dieses Produkt wurde aufbereitet.")}</p>}
             {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
             {isRecycler && passport.status !== 'WASTE' && !passport.successorId && (
@@ -131,7 +131,7 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
                 )
             }
 
-            {followUpDialog && <FollowUpDialog passportId={passport.id}
+            {followUpDialog && <FollowUpDialog passportId={passport.id} productType={passport.productType}
                                                onClose={() => setFollowUpDialog(false)}/>}
         </>
     );

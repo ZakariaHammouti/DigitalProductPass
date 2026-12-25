@@ -85,6 +85,17 @@ const english: Record<string, string> = {
     "Herstellungsort": "Manufacturing place",
     "Prüfberichte": "Test reports",
 
+    // Felder aus den Templates für Textil, Reifen und Möbel
+    "Material": "Material",
+    "CO₂-Fußabdruck (kg)": "Carbon footprint (kg)",
+    "Pflegehinweise": "Care instructions",
+    "Recyclinghinweise": "Recycling instructions",
+    "Reifengröße": "Tire size",
+    "Kraftstoffeffizienzklasse": "Fuel efficiency class",
+    "Nasshaftungsklasse": "Wet grip class",
+    "Rollgeräusch (dB)": "Rolling noise (dB)",
+    "Maße": "Dimensions",
+
     // Öffentliche Startseite und Passsuche
     "Digitaler Produkt-Pass": "Digital Product Passport",
     "Pass-ID": "Passport ID",
@@ -203,7 +214,6 @@ const english: Record<string, string> = {
     "Zu meinen Modellen": "Go to my models",
     "Fehler beim Erstellen des Modells": "Creating the model failed",
     "Datenblatt (PDF)": "Datasheet (PDF)",
-    "PDF Datenblatt": "PDF datasheet",
     "Datenblatt wird ausgewertet …": "Reading datasheet …",
     "Vorschläge aus Datenblatt": "Suggestions from datasheet",
     "Fehler beim Auswerten des Datenblatts": "Reading the datasheet failed",
@@ -227,7 +237,7 @@ const english: Record<string, string> = {
     "Pass {name} wurde gespeichert": "Passport {name} has been saved",
     "Fehler beim Anlegen des Passes": "Creating the passport failed",
     "Mehrere Pässe importieren": "Import several passports",
-    "CSV-Datei mit einer Zeile pro Batterie": "CSV file with one row per battery",
+    "CSV-Datei mit einer Zeile pro Produkt": "CSV file with one row per product",
     "Importieren": "Import",
     "{count} Pässe wurden angelegt.": "{count} passports have been created.",
     "Fehler beim Importieren": "Import failed",
@@ -397,10 +407,15 @@ const english: Record<string, string> = {
     "Neue Verwendung": "New usage",
     "Zum alten Pass": "Go to the old passport",
     "Zum neuen Pass": "Go to the new passport",
-    "Diese Batterie wurde aufbereitet.": "This battery has been refurbished.",
+    "Dieses Produkt wurde aufbereitet.": "This product has been refurbished.",
     "Fehler beim Folgepass anlegen": "Creating the follow-up passport failed",
     "Der neue Pass wird sofort veröffentlicht und kann nicht mehr geändert werden.":
         "The new passport is published immediately and can no longer be changed.",
+    "Produktgruppe": "Product group",
+    "Textilien": "Textiles",
+    "Reifen": "Tires",
+    "Möbel": "Furniture",
+    "Templates konnten nicht geladen werden": "Templates could not be loaded",
 };
 
 export function t(text: string) {
