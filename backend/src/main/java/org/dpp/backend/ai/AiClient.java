@@ -43,7 +43,7 @@ public class AiClient {
                         + field.type() + ")")
                 .collect(Collectors.joining("\n"));
 
-        String prompt = "Du liest Werte aus einem Batterie-Datenblatt für das Modell " + modelName + ".\n" +
+        String prompt = "Du liest Werte aus einem Datenblatt für das Modell " + modelName + ".\n" +
                 "Antworte nur mit einem JSON-Objekt. Verwende als Schlüssel genau diese Feldnamen:\n" +
                 fieldList + "\n" +
                 "Übernimm nur Werte, die im Text stehen. Erfinde nichts.\n" +

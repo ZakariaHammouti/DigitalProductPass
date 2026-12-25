@@ -95,7 +95,8 @@ public class PassportViewService {
                 passport.newUsage(),
                 passportRepository.findByPredecessorId(passport.id())
                         .map(Passport::id)
-                        .orElse(null)
+                        .orElse(null),
+                productModel.productType()
         );
     }
 }

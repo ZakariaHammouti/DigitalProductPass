@@ -52,4 +52,13 @@ class TemplateServiceTest {
         assertThatThrownBy(() -> templateService.getTemplate(null))
                 .isInstanceOf(ProductTypeNotFoundException.class);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEXTILE", "TIRE", "FURNITURE"})
+    void getTemplate_loadsOtherProductTypes(String productType) {
+        ProductTemplate template = templateService.getTemplate(productType);
+
+        assertThat(template.productType()).isEqualTo(productType);
+        assertThat(template.fields()).hasSize(8);
+    }
 }

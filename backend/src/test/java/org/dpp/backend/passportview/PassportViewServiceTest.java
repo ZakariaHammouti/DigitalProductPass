@@ -161,4 +161,11 @@ class PassportViewServiceTest {
 
         assertThat(view.successorId()).isNull();
     }
+
+    @Test
+    void getPassportView_showsProductType() {
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.productType()).isEqualTo("BATTERY");
+    }
 }

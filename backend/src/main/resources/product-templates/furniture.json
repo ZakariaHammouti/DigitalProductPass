@@ -1,0 +1,97 @@
+{
+  "productType": "FURNITURE",
+  "fields": [
+    {
+      "name": "material",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Material",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "dimensions",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Maße",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "recycledContent",
+      "type": "NUMBER",
+      "required": true,
+      "level": "MODEL",
+      "label": "Recyclinganteil (%)",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "co2FootprintKg",
+      "type": "NUMBER",
+      "required": true,
+      "level": "MODEL",
+      "label": "CO₂-Fußabdruck (kg)",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "disassemblyInstructions",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Demontageanleitung",
+      "visibility": [
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "manufacturingDate",
+      "type": "DATE",
+      "required": true,
+      "level": "ITEM",
+      "label": "Herstellungsdatum",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "manufacturingPlace",
+      "type": "TEXT",
+      "required": false,
+      "level": "ITEM",
+      "label": "Herstellungsort",
+      "visibility": [
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "testReports",
+      "type": "TEXT",
+      "required": true,
+      "level": "ITEM",
+      "label": "Prüfberichte",
+      "visibility": [
+        "AUTHORITY"
+      ]
+    }
+  ]
+}

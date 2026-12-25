@@ -1,0 +1,97 @@
+{
+  "productType": "TIRE",
+  "fields": [
+    {
+      "name": "tireSize",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Reifengröße",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "fuelEfficiencyClass",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Kraftstoffeffizienzklasse",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "wetGripClass",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Nasshaftungsklasse",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "rollingNoiseDb",
+      "type": "NUMBER",
+      "required": true,
+      "level": "MODEL",
+      "label": "Rollgeräusch (dB)",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "recyclingInstructions",
+      "type": "TEXT",
+      "required": true,
+      "level": "MODEL",
+      "label": "Recyclinghinweise",
+      "visibility": [
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "manufacturingDate",
+      "type": "DATE",
+      "required": true,
+      "level": "ITEM",
+      "label": "Herstellungsdatum",
+      "visibility": [
+        "PUBLIC",
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "manufacturingPlace",
+      "type": "TEXT",
+      "required": false,
+      "level": "ITEM",
+      "label": "Herstellungsort",
+      "visibility": [
+        "RECYCLER",
+        "AUTHORITY"
+      ]
+    },
+    {
+      "name": "testReports",
+      "type": "TEXT",
+      "required": true,
+      "level": "ITEM",
+      "label": "Prüfberichte",
+      "visibility": [
+        "AUTHORITY"
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ public record PassportViewDto(
         List<HistoryEvent> history,
         String predecessorId,
         String newUsage,
-        String successorId
+        String successorId,
+        String productType
 ) {
 }
