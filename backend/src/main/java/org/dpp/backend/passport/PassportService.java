@@ -8,10 +8,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import org.dpp.backend.exceptions.*;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelService;
-import org.dpp.backend.template.FieldLevel;
-import org.dpp.backend.template.ProductTemplate;
-import org.dpp.backend.template.TemplateService;
-import org.dpp.backend.template.ValidationService;
+import org.dpp.backend.template.*;
 import org.dpp.backend.user.AppUser;
 import org.dpp.backend.user.UserService;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,18 +32,21 @@ public class PassportService {
     private final TemplateService templateService;
     private final ValidationService validationService;
     private final String publicBaseUrl;
+    private final CsvService csvService;
 
     public PassportService(PassportRepository passportRepository,
                            ProductModelService productModelService, UserService userService,
                            TemplateService templateService,
                            ValidationService validationService,
-                           @Value("${app.public-base-url}") String publicBaseUrl) {
+                           @Value("${app.public-base-url}") String publicBaseUrl,
+                           CsvService csvService) {
         this.passportRepository = passportRepository;
         this.productModelService = productModelService;
         this.userService = userService;
         this.templateService = templateService;
         this.validationService = validationService;
         this.publicBaseUrl = publicBaseUrl;
+        this.csvService = csvService;
     }
 
     public Passport createPassport(CreatePassportRequestDto requestDto,
@@ -306,5 +306,103 @@ public class PassportService {
         passportRepository.save(changedPassport);
 
         return changedPassport;
+    }
+
+    public int importPassports(byte[] data, String modelId, String username) {
+
+        AppUser manufacturer = userService.getUserByUsername(username);
+        ProductModel model = productModelService.getOwnProductModel(modelId,
+                manufacturer);
+
+        List<Map<String, String>> rows = csvService.readRows(data);
+        Map<String, List<String>> errors = new LinkedHashMap<>();
+        Set<String> serialNumbers = new HashSet<>();
+        List<Passport> passports = new ArrayList<>();
+
+        ProductTemplate template = templateService.getTemplate(model.productType());
+
+        List<TemplateField> itemFields = template.fields().stream()
+                .filter(field -> field.level() == FieldLevel.ITEM)
+                .toList();
+
+        List<String> unknownColumns = new ArrayList<>();
+
+        for (String header : rows.getFirst().keySet()) {
+            if (!header.equals("Seriennummer")
+                    && itemFields.stream().noneMatch(field -> isColumnFor(field, header))) {
+                unknownColumns.add("Unbekannte Spalte: " + header);
+            }
+        }
+
+        if (!unknownColumns.isEmpty()) {
+            errors.put("Zeile 1", unknownColumns);
+        }
+
+        Instant now = Instant.now();
+        HistoryEvent historyEvent = new HistoryEvent(
+                HistoryEventType.PRODUCED,
+                now,
+                manufacturer.company()
+        );
+        List<HistoryEvent> historyEvents = new ArrayList<>();
+        historyEvents.add(historyEvent);
+
+        for (int i = 0; i < rows.size(); i++) {
+            String serialNumber = rows.get(i).get("Seriennummer");
+            String rowName = "Zeile " + (i + 2);
+
+            if (serialNumber.isEmpty()) {
+                errors.put(rowName, List.of("Seriennummer darf nicht leer sein"));
+            } else if (serialNumber.length() > 24) {
+                errors.put(rowName, List.of("Seriennummer darf höchstens 24 Zeichen lang sein"));
+            } else if (!serialNumbers.add(serialNumber)) {
+                errors.put(rowName, List.of("Seriennummer kommt in der Datei doppelt vor"));
+            } else if (passportRepository.existsByModelIdAndSerialNumber(model.id(), serialNumber)) {
+                errors.put(rowName, List.of("Seriennummer existiert bereits"));
+            }
+
+            Map<String, Object> passportData = new HashMap<>();
+
+            for (TemplateField field : itemFields) {
+                for (Map.Entry<String, String> column : rows.get(i).entrySet()) {
+                    if (isColumnFor(field, column.getKey()) && !column.getValue().isEmpty()) {
+                        passportData.put(field.name(), column.getValue());
+                    }
+                }
+            }
+
+            Map<String, List<String>> fieldErrors =
+                    validationService.validationTypes(template, FieldLevel.ITEM, passportData);
+
+            for (List<String> messages : fieldErrors.values()) {
+                errors.putIfAbsent(rowName, messages);
+            }
+
+            Passport passport = Passport.builder()
+                    .id(UUID.randomUUID().toString())
+                    .modelId(model.id())
+                    .manufacturerId(model.manufacturerId())
+                    .serialNumber(serialNumber)
+                    .status(PassportStatus.ORIGINAL)
+                    .published(false)
+                    .data(passportData)
+                    .history(historyEvents)
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build();
+
+            passports.add(passport);
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Datei enthält Fehler", errors);
+        }
+
+        passportRepository.saveAll(passports);
+        return rows.size();
+    }
+
+    private boolean isColumnFor(TemplateField field, String header) {
+        return header.equals(field.label())
+                || header.replace(" ", "").equalsIgnoreCase(field.name());
     }
 }

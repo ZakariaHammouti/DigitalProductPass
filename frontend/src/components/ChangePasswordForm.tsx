@@ -1,6 +1,7 @@
 import {useState} from "react";
 import axios from "axios";
 import {PASSWORD_RULE} from "../utils/Validation.ts";
+import {t} from "../types/translations.ts";
 
 export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void }) {
 
@@ -54,29 +55,29 @@ export default function ChangePasswordForm({onSuccess}: { onSuccess: () => void 
     return (
         <>
             <form onSubmit={handleSubmit}>
-                <label>Aktuelles Passwort:
+                <label>{t("Aktuelles Passwort")}:
                     <input autoComplete="current-password" value={currentPassword}
                            onChange={event => setCurrentPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {fieldErrors.currentPassword &&
-                    <p style={{color: 'red'}}>{fieldErrors.currentPassword.join(" ")}</p>}
-                <label>Neues Passwort:
+                    <p style={{color: 'red'}}>{fieldErrors.currentPassword.map(message => t(message)).join(" ")}</p>}
+                <label>{t("Neues Passwort")}:
                     <input autoComplete="new-password" value={newPassword}
                            onChange={event => setNewPassword(event.target.value)}
                            type="password"/>
                 </label>
-                {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
-                <label>Neues Passwort wiederholen:
+                {fieldErrors.newPassword && <p style={{color: 'red'}}>{fieldErrors.newPassword.map(message => t(message)).join(" ")}</p>}
+                <label>{t("Neues Passwort wiederholen")}:
                     <input autoComplete="new-password" value={repeatPassword}
                            onChange={event => setRepeatPassword(event.target.value)}
                            type="password"/>
                 </label>
                 {errorMessage &&
-                    <p style={{color: 'red'}}>{errorMessage}</p>
+                    <p style={{color: 'red'}}>{t(errorMessage)}</p>
                 }
 
-                <button type="submit">Passwort ändern</button>
+                <button type="submit">{t("Passwort ändern")}</button>
             </form>
         </>
     );

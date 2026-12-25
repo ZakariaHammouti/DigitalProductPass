@@ -78,7 +78,8 @@ class ProductModelControllerTest {
                         .with(user("maker").roles("MANUFACTURER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_MODEL))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty());
 
         verify(productModelRepository).save(any(ProductModel.class));
     }

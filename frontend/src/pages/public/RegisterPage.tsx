@@ -3,6 +3,7 @@ import axios from "axios";
 import {useState} from "react";
 import type {RegisterUser} from "../../types/RegisterUser.ts";
 import {validateAccount} from "../../utils/Validation.ts";
+import {t} from "../../types/translations.ts";
 
 export default function RegisterPage() {
 
@@ -63,89 +64,87 @@ export default function RegisterPage() {
     if (registered) {
         return (
             <>
-                <h2>Antrag eingegangen</h2>
-                <p>Dein Antrag wird geprüft.
-                    Sobald ein Admin ihn freigibt,
-                    kannst du dich anmelden.</p>
-                <Link to="/">Zur Startseite</Link>
+                <h2>{t("Antrag eingegangen")}</h2>
+                <p>{t("Dein Antrag wird geprüft. Sobald ein Admin ihn freigibt, kannst du dich anmelden.")}</p>
+                <Link to="/">{t("Zur Startseite")}</Link>
             </>
         );
     }
 
     return (
         <>
-            <h1>Registrieren</h1>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            <h1>{t("Registrieren")}</h1>
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
             <form noValidate className={"registration-form"} onSubmit={handleSubmit}>
                 <label>
-                    Benutzername
+                    {t("Benutzername")}
                     <input required autoComplete="username" value={userName}
                            onChange={event => setUserName(event.target.value)}/>
                 </label>
-                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.join(" ")}</p>}
+                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    Passwort
+                    {t("Passwort")}
                     <input required autoComplete="new-password" value={password}
                            onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
-                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.join(" ")}</p>}
+                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    E-Mail
+                    {t("E-Mail")}
                     <input required autoComplete="email" value={email}
                            onChange={event => setEmail(event.target.value)} type="email"/>
                 </label>
-                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.join(" ")}</p>}
+                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    Firma
+                    {t("Firma")}
                     <input required autoComplete="organization" value={company}
                            onChange={event => setCompany(event.target.value)}/>
                 </label>
-                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
+                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
                 <label>
-                    USt-IdNr.
+                    {t("USt-IdNr.")}
                     <input required autoComplete="off" value={vatId}
                            onChange={event => setVatId(event.target.value.toUpperCase().replace(/\s/g, ""))}/>
                 </label>
-                {fieldErrors.vatId && <p style={{color: 'red'}}>{fieldErrors.vatId.join(" ")}</p>}
+                {fieldErrors.vatId && <p style={{color: 'red'}}>{fieldErrors.vatId.map(message => t(message)).join(" ")}</p>}
                 <label>
-                    Handelsregisternummer
+                    {t("Handelsregisternummer")}
                     <input required autoComplete="off" value={commercialRegisterNumber}
                            onChange={event => setCommercialRegisterNumber(event.target.value)}/>
                 </label>
                 {fieldErrors.commercialRegisterNumber &&
-                    <p style={{color: 'red'}}>{fieldErrors.commercialRegisterNumber.join(" ")}</p>}
+                    <p style={{color: 'red'}}>{fieldErrors.commercialRegisterNumber.map(message => t(message)).join(" ")}</p>}
                 <label>
-                    Registergericht
+                    {t("Registergericht")}
                     <input required autoComplete="off" value={registerCourt}
                            onChange={event => setRegisterCourt(event.target.value)}/>
                 </label>
-                {fieldErrors.registerCourt && <p style={{color: 'red'}}>{fieldErrors.registerCourt.join(" ")}</p>}
+                {fieldErrors.registerCourt && <p style={{color: 'red'}}>{fieldErrors.registerCourt.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    Rolle
+                    {t("Rolle")}
                     <select value={role} onChange={event =>
                         setRole(event.target.value as RegisterUser['role'])}>
-                        <option value="" disabled>Bitte Rolle wählen</option>
-                        <option value="MANUFACTURER">Hersteller</option>
+                        <option value="" disabled>{t("Bitte Rolle wählen")}</option>
+                        <option value="MANUFACTURER">{t("Hersteller")}</option>
                         <option value="RECYCLER">Recycler</option>
                     </select>
                 </label>
-                {fieldErrors.role && <p style={{color: 'red'}}>{fieldErrors.role.join(" ")}</p>}
+                {fieldErrors.role && <p style={{color: 'red'}}>{fieldErrors.role.map(message => t(message)).join(" ")}</p>}
 
                 {role === 'MANUFACTURER' && (
                     <label>
-                        EAR-Nummer
+                        {t("EAR-Nummer")}
                         <input required autoComplete="off" value={earNumber}
                                onChange={event => setEarNumber(event.target.value)}/>
                     </label>
                 )}
 
-                <button type="submit">Registrieren</button>
-                <Link to="/">Abbrechen</Link>
+                <button type="submit">{t("Registrieren")}</button>
+                <Link to="/">{t("Abbrechen")}</Link>
             </form>
         </>
     );

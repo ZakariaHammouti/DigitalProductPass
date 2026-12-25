@@ -2,6 +2,7 @@ import {useState} from "react";
 import axios from "axios";
 import type {AppUser} from '../../types/AppUser.ts';
 import {Link} from "react-router";
+import {t} from "../../types/translations.ts";
 
 type LoginPageProps = { setAppUser: (user: AppUser) => void }
 
@@ -56,18 +57,18 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
 
     return (
         <>
-            <h1>Anmelden</h1>
+            <h1>{t("Anmelden")}</h1>
 
             {errorMessage &&
-                <p style={{color: 'red'}}>{errorMessage}</p>
+                <p style={{color: 'red'}}>{t(errorMessage)}</p>
             }
 
             <form onSubmit={handleSubmit}>
-                <label>Benutzername:
+                <label>{t("Benutzername")}:
                     <input autoComplete="username" value={userName}
                            onChange={event => setUserName(event.target.value)}/>
                 </label>
-                <label>Passwort:
+                <label>{t("Passwort")}:
                     <input autoComplete="current-password" value={password}
                            onChange={event => setPassword(event.target.value)}
                            type="password"/>
@@ -77,16 +78,16 @@ export default function LoginPage({setAppUser}: LoginPageProps) {
 
             {pending && (
                 <form onSubmit={handleActivate}>
-                    <p>Du hast einen Aktivierungscode per Brief erhalten? Gib ihn hier ein.</p>
-                    <label>Aktivierungscode:
+                    <p>{t("Du hast einen Aktivierungscode per Brief erhalten? Gib ihn hier ein.")}</p>
+                    <label>{t("Aktivierungscode")}:
                         <input autoComplete="one-time-code" value={activationCode}
                                onChange={event => setActivationCode(event.target.value)}/>
                     </label>
-                    <button type="submit">Konto aktivieren</button>
+                    <button type="submit">{t("Konto aktivieren")}</button>
                 </form>
             )}
-            <Link to="/forgot-password">Passwort vergessen?</Link>
-            <Link to="/">Zurück zur Startseite</Link>
+            <Link to="/forgot-password">{t("Passwort vergessen?")}</Link>
+            <Link to="/">{t("Zurück zur Startseite")}</Link>
         </>
     );
 }

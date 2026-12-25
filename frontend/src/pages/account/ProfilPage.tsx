@@ -1,6 +1,7 @@
 import type {AppUser} from '../../types/AppUser.ts';
 import {accountStatusLabels, roleLabels, verificationLabels} from "../../labels/labels.ts";
 import {Link, useLocation} from "react-router";
+import {t} from "../../types/translations.ts";
 
 export default function ProfilPage({appUser}: { appUser: AppUser }) {
 
@@ -8,17 +9,17 @@ export default function ProfilPage({appUser}: { appUser: AppUser }) {
 
     return (
         <>
-            <h1>dein Profil</h1>
-            {location.state?.message && <p style={{color: 'blue'}}>{location.state.message}</p>}
+            <h1>{t("dein Profil")}</h1>
+            {location.state?.message && <p style={{color: 'light-dark(blue, lightblue)'}}>{t(location.state.message)}</p>}
             <h2>{appUser.username}</h2>
-            <p>Benutzername: {appUser.username}</p>
-            <p>E-Mail: {appUser.email ?? "–"}</p>
-            <p>Firma: {appUser.company ?? "–"}</p>
-            <p>Rolle: {roleLabels[appUser.role]}</p>
-            <p>Kontostatus: {accountStatusLabels[appUser.accountStatus]}</p>
-            <p>Verifizierung: {verificationLabels[appUser.verificationStatus]}</p>
+            <p>{t("Benutzername")}: {appUser.username}</p>
+            <p>{t("E-Mail")}: {appUser.email ?? "–"}</p>
+            <p>{t("Firma")}: {appUser.company ?? "–"}</p>
+            <p>{t("Rolle")}: {t(roleLabels[appUser.role])}</p>
+            <p>{t("Kontostatus")}: {t(accountStatusLabels[appUser.accountStatus])}</p>
+            <p>{t("Verifizierung")}: {t(verificationLabels[appUser.verificationStatus])}</p>
 
-            {appUser.role !== "ADMIN" && <Link to="/change-password">Passwort ändern</Link>}
+            {appUser.role !== "ADMIN" && <Link to="/change-password">{t("Passwort ändern")}</Link>}
         </>
     );
 }

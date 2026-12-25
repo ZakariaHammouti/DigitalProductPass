@@ -4,6 +4,7 @@ import axios from "axios";
 import {roleLabels, vatCheckLabels, verificationLabels} from "../../labels/labels.ts";
 import type {VatCheckStatus} from "../../types/VatCheckStatus.ts";
 import {EAR_URL, HANDELSREGISTER_URL, VIES_URL} from "../../labels/RegisterLinks.ts";
+import {t} from "../../types/translations.ts";
 
 export default function ApplicationPage() {
 
@@ -44,7 +45,8 @@ export default function ApplicationPage() {
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const reason = error.response?.data?.detail ?? "Server nicht erreichbar";
-                setErrorMessage(`Antrag von ${application.username} konnte nicht abgelehnt werden: ${reason}`);
+                setErrorMessage(t("Antrag von {name} konnte nicht abgelehnt werden").replace("{name}", application.username) +
+                    `: ${t(reason)}`);
             }
         } finally {
             setToReject(null);
@@ -93,42 +95,42 @@ export default function ApplicationPage() {
             return "Code abgelaufen";
         }
 
-        return `Gültig bis ${expiresAt.toLocaleDateString('de-DE')}`;
+        return `${t("Gültig bis")} ${expiresAt.toLocaleDateString('de-DE')}`;
     }
 
     return (
         <>
-            <h1> Offene Anträge</h1>
-            {errorMessage && <p>{errorMessage}</p>}
+            <h1> {t("Offene Anträge")}</h1>
+            {errorMessage && <p>{t(errorMessage)}</p>}
 
             {loading ? (
-                <p>Lade Anträge …</p>
+                <p>{t("Lade Anträge …")}</p>
             ) : applications.length === 0 ? (
-                <p>Keine offenen Anträge</p>
+                <p>{t("Keine offenen Anträge")}</p>
             ) : (
                 <table className="wide">
                     <thead>
                     <tr>
-                        <th>Benutzername</th>
-                        <th>E-Mail</th>
-                        <th>Firma</th>
+                        <th>{t("Benutzername")}</th>
+                        <th>{t("E-Mail")}</th>
+                        <th>{t("Firma")}</th>
                         <th>
-                            <label>Rolle
+                            <label>{t("Rolle")}
                                 <select value={roleFilter}
                                         onChange={e => setRoleFilter(e.target.value)}>
-                                    <option value="">Alle</option>
-                                    <option value="MANUFACTURER">Hersteller</option>
+                                    <option value="">{t("Alle")}</option>
+                                    <option value="MANUFACTURER">{t("Hersteller")}</option>
                                     <option value="RECYCLER">Recycler</option>
                                 </select>
                             </label>
                         </th>
-                        <th>Verifizierung</th>
-                        <th>Datum</th>
-                        <th>USt-IdNr.</th>
-                        <th>Handelsregister</th>
-                        <th>EAR-Nummer</th>
-                        <th>Aktivierungscode</th>
-                        <th>Aktion</th>
+                        <th>{t("Verifizierung")}</th>
+                        <th>{t("Datum")}</th>
+                        <th>{t("USt-IdNr.")}</th>
+                        <th>{t("Handelsregister")}</th>
+                        <th>{t("EAR-Nummer")}</th>
+                        <th>{t("Aktivierungscode")}</th>
+                        <th>{t("Aktion")}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -137,19 +139,19 @@ export default function ApplicationPage() {
                             <td>{application.username}</td>
                             <td>{application.email}</td>
                             <td>{application.company}</td>
-                            <td>{roleLabels[application.role]}</td>
-                            <td>{verificationLabels[application.verificationStatus]}</td>
+                            <td>{t(roleLabels[application.role])}</td>
+                            <td>{t(verificationLabels[application.verificationStatus])}</td>
                             <td>{new Date(application.createdAt).toLocaleString('de-DE')}</td>
                             <td>{application.vatId}</td>
                             <td>{application.commercialRegisterNumber}, {application.registerCourt}</td>
                             <td>{application.earNumber ?? "–"}</td>
-                            <td>{codeState(application)}</td>
+                            <td>{t(codeState(application))}</td>
                             <td>
-                                <button onClick={() => setToCheck(application)}>Prüfen</button>
+                                <button onClick={() => setToCheck(application)}>{t("Prüfen")}</button>
                                 <button onClick={() => {
                                     setErrorMessage("");
                                     setToReject(application);
-                                }}>Ablehnen
+                                }}>{t("Ablehnen")}
                                 </button>
                             </td>
                         </tr>
@@ -158,67 +160,65 @@ export default function ApplicationPage() {
                 </table>
             )
             }
-            {applications.length > 0 && filteredApplications.length === 0 && <p>Keine Anträge gefunden</p>}
+            {applications.length > 0 && filteredApplications.length === 0 && <p>{t("Keine Anträge gefunden")}</p>}
             {toReject && (
                 <dialog open>
-                    <p>Antrag von {toReject.username} ablehnen? Das Konto wird dabei gelöscht,
-                        Benutzername und E-Mail werden wieder frei.</p>
-                    <button onClick={() => setToReject(null)}>Abbrechen</button>
-                    <button onClick={() => handleReject(toReject)}>Ablehnen</button>
+                    <p>{t("Antrag von {name} ablehnen? Das Konto wird dabei gelöscht, Benutzername und E-Mail werden wieder frei.")
+                        .replace("{name}", toReject.username)}</p>
+                    <button onClick={() => setToReject(null)}>{t("Abbrechen")}</button>
+                    <button onClick={() => handleReject(toReject)}>{t("Ablehnen")}</button>
                 </dialog>
             )}
 
             {toCheck && (
                 <dialog open>
-                    <h2>Antrag prüfen: {toCheck.company}</h2>
+                    <h2>{t("Antrag prüfen")}: {toCheck.company}</h2>
 
                     <p>
-                        USt-IdNr.: {toCheck.vatId}{" "}
-                        <button onClick={() => handleVatCheck(toCheck)}>Bei VIES prüfen</button>
+                        {t("USt-IdNr.")}: {toCheck.vatId}{" "}
+                        <button onClick={() => handleVatCheck(toCheck)}>{t("Bei VIES prüfen")}</button>
                         {" "}
-                        {vatStatus && vatCheckLabels[vatStatus]}{" "}
-                        <a href={VIES_URL} target="_blank" rel="noopener noreferrer">VIES öffnen</a>
+                        {vatStatus && t(vatCheckLabels[vatStatus])}{" "}
+                        <a href={VIES_URL} target="_blank" rel="noopener noreferrer">{t("VIES öffnen")}</a>
                     </p>
 
                     <p>
-                        Handelsregister: {toCheck.commercialRegisterNumber}, {toCheck.registerCourt}{" "}
-                        <a href={HANDELSREGISTER_URL} target="_blank" rel="noopener noreferrer">Handelsregister
-                            öffnen</a>
+                        {t("Handelsregister")}: {toCheck.commercialRegisterNumber}, {toCheck.registerCourt}{" "}
+                        <a href={HANDELSREGISTER_URL} target="_blank" rel="noopener noreferrer">{t("Handelsregister öffnen")}</a>
                     </p>
-                    <p>Unter „Normale Suche“ suchen und die Geschäftsanschrift für den Brief übernehmen.</p>
+                    <p>{t("Unter „Normale Suche“ suchen und die Geschäftsanschrift für den Brief übernehmen.")}</p>
 
                     {toCheck.role === 'MANUFACTURER' && (
                         <>
                             <p>
-                                EAR-Nummer: {toCheck.earNumber}{" "}
-                                <a href={EAR_URL} target="_blank" rel="noopener noreferrer">EAR-Verzeichnis öffnen</a>
+                                {t("EAR-Nummer")}: {toCheck.earNumber}{" "}
+                                <a href={EAR_URL} target="_blank" rel="noopener noreferrer">{t("EAR-Verzeichnis öffnen")}</a>
                             </p>
-                            <p>Im Verzeichnis der Batteriehersteller nach der Nummer oder dem Firmennamen suchen.</p>
+                            <p>{t("Im Verzeichnis der Batteriehersteller nach der Nummer oder dem Firmennamen suchen.")}</p>
                         </>
                     )}
 
                     {toCheck.activationAttempts >= 5 && (
-                        <p>Achtung: 5 Fehlversuche. Erst nach Rücksprache mit dem Bewerber einen neuen Code
-                            erzeugen.</p>
+                        <p>{t("Achtung: 5 Fehlversuche. Erst nach Rücksprache mit dem Bewerber einen neuen Code erzeugen.")}</p>
                     )}
                     <button
                         onClick={() => handleCreateCode(toCheck)}>
-                        Code erzeugen
+                        {t("Code erzeugen")}
                     </button>
                     <button onClick={() => {
                         setToCheck(null);
                         setVatStatus(null);
                     }}>
-                        Schließen
+                        {t("Schließen")}
                     </button>
                 </dialog>
             )}
 
             {newCode && (
                 <dialog open>
-                    <p>Aktivierungscode: <strong>{newCode}</strong></p>
-                    <p>Nur jetzt sichtbar – bitte in den Brief übernehmen.</p>
-                    <button onClick={() => setNewCode(null)}>Schließen</button>
+                    <p>{t("Aktivierungscode")}: <strong>{newCode}</strong></p>
+                    <p>{t("Nur jetzt sichtbar – bitte in den Brief übernehmen.")}</p>
+                    <button onClick={() => setNewCode(null)}>{t("Schließen")}</button>
                 </dialog>
             )}
         </>

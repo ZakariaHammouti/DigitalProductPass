@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -541,5 +542,69 @@ class PassportControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(passportRepository, never()).delete(any());
+    }
+
+    @Test
+    void importPassports_returns201WithCount() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "paesse.csv", "text/csv",
+                "Seriennummer\nPCX1-0001\nPCX1-0002".getBytes());
+
+        mockMvc.perform(multipart("/api/passports/import")
+                        .file(file)
+                        .param("modelId", "m1")
+                        .with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isCreated())
+                .andExpect(content().string("2"));
+
+        verify(passportRepository).saveAll(any());
+    }
+
+    @Test
+    void importPassports_returns400WithErrors_whenSerialNumberIsDuplicate() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "paesse.csv", "text/csv",
+                "Seriennummer\nPCX1-0001\nPCX1-0001".getBytes());
+
+        mockMvc.perform(multipart("/api/passports/import")
+                        .file(file)
+                        .param("modelId", "m1")
+                        .with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['Zeile 3'][0]")
+                        .value("Seriennummer kommt in der Datei doppelt vor"));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_returns400_whenFileIsNoCsv() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "notiz.txt", "text/plain",
+                "keine csv".getBytes());
+
+        mockMvc.perform(multipart("/api/passports/import")
+                        .file(file)
+                        .param("modelId", "m1")
+                        .with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Datei ist keine lesbare CSV-Datei"));
+
+        verify(passportRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void importPassports_returns403_whenRecycler() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "paesse.csv", "text/csv",
+                "Seriennummer\nPCX1-0001".getBytes());
+
+        mockMvc.perform(multipart("/api/passports/import")
+                        .file(file)
+                        .param("modelId", "m1")
+                        .with(csrf())
+                        .with(user("testuser").roles("RECYCLER")))
+                .andExpect(status().isForbidden());
+
+        verify(passportRepository, never()).saveAll(any());
     }
 }

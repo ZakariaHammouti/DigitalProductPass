@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {useNavigate} from "react-router";
+import {t} from "../types/translations.ts";
 
 export default function PassSearch() {
 
@@ -13,13 +14,13 @@ export default function PassSearch() {
 
     return (
         <form onSubmit={handleSubmit}>
-            <label>Pass-ID
+            <label>{t("Pass-ID")}
                 <input type="text"
                        value={passportId}
                        onChange={e => setPassportId(e.target.value)}
                        required/>
             </label>
-            <button type="submit">Pass anzeigen</button>
+            <button type="submit">{t("Pass anzeigen")}</button>
         </form>
     );
 }

@@ -25,6 +25,7 @@ import {roleLabels} from "./labels/labels.ts";
 import ChangePasswordPage from "./pages/account/ChangePasswordPage.tsx";
 import AdminActionPage from "./pages/admin/AdminActionPage.tsx";
 import ForgotPasswordPage from "./pages/public/ForgotPasswordPage.tsx";
+import {t} from "./types/translations.ts";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -41,10 +42,24 @@ function startPageFor(role: string) {
     }
 }
 
+function startsDark() {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme) {
+        return savedTheme === "dark";
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export default function App() {
     const location = useLocation();
     const [appUser, setAppUser] = useState<AppUser | null | undefined>(undefined);
     const [logoutError, setLogoutError] = useState("");
+    const [darkMode, setDarkMode] = useState<boolean>(startsDark);
+    const [language, setLanguage] = useState<string>(localStorage.getItem("language") ?? "de");
+
+    useEffect(() => {
+        axios.defaults.headers.common["Accept-Language"] = language;
+    }, [language]);
 
     useEffect(() => {
         if (!appUser || appUser.role === 'ADMIN') return;
@@ -90,6 +105,21 @@ export default function App() {
         return () => axios.interceptors.response.eject(interceptorId);
     }, []);
 
+    useEffect(() => {
+        document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
+    }, [darkMode]);
+
+    function toggleDarkMode() {
+        localStorage.setItem("theme", darkMode ? "light" : "dark");
+        setDarkMode(!darkMode);
+    }
+
+    function toggleLanguage() {
+        const newLanguage = language === "en" ? "de" : "en";
+        localStorage.setItem("language", newLanguage);
+        setLanguage(newLanguage);
+    }
+
     async function handleLogOut() {
         setLogoutError("");
         try {
@@ -108,7 +138,7 @@ export default function App() {
     }
 
     if (appUser === undefined) {
-        return <p>Lade...</p>;
+        return <p>{t("Lade...")}</p>;
     }
 
     if (appUser?.mustChangePassword &&
@@ -118,41 +148,50 @@ export default function App() {
 
     return (
         <>
+            <header className="switches">
+                <label className="switch">{darkMode ? t("Hell") : t("Dunkel")}
+                    <input type="checkbox" role="switch" checked={darkMode} onChange={toggleDarkMode}/>
+                </label>
+                <label className="switch">English
+                    <input type="checkbox" role="switch" checked={language === "en"} onChange={toggleLanguage}/>
+                </label>
+            </header>
+
             {appUser
                 ? <>
                     {!appUser.mustChangePassword &&
                         <nav>
-                            <Link to={startPageFor(appUser.role)}>Startseite</Link>
+                            <Link to={startPageFor(appUser.role)}>{t("Startseite")}</Link>
                             {appUser.role === 'MANUFACTURER' &&
                                 <>
-                                    <Link to="/manufacturer/models">Modelle</Link>
-                                    <Link to="/manufacturer/models/new">Neues Modell</Link>
-                                    <Link to="/manufacturer/passports">Pässe</Link>
+                                    <Link to="/manufacturer/models">{t("Modelle")}</Link>
+                                    <Link to="/manufacturer/models/new">{t("Neues Modell")}</Link>
+                                    <Link to="/manufacturer/passports">{t("Pässe")}</Link>
                                 </>
                             }
                             {appUser.role === 'ADMIN' &&
                                 <>
-                                    <Link to="/admin/applications">Anträge</Link>
-                                    <Link to="/admin/authorities">Behörden</Link>
-                                    <Link to="/admin/users">Benutzer</Link>
-                                    <Link to="/admin/actions">Protokoll</Link>
+                                    <Link to="/admin/applications">{t("Anträge")}</Link>
+                                    <Link to="/admin/authorities">{t("Behörden")}</Link>
+                                    <Link to="/admin/users">{t("Benutzer")}</Link>
+                                    <Link to="/admin/actions">{t("Protokoll")}</Link>
                                 </>
                             }
-                            <Link to="/profil">Mein Profil</Link>
-                            <Link to="/about">Über den Batteriepass</Link>
+                            <Link to="/profil">{t("Mein Profil")}</Link>
+                            <Link to="/about">{t("Über den Batteriepass")}</Link>
                         </nav>
                     }
-                    <button onClick={handleLogOut}>Abmelden</button>
-                    <p>Angemeldet als {appUser.username} ({roleLabels[appUser.role]})</p>
+                    <button onClick={handleLogOut}>{t("Abmelden")}</button>
+                    <p>{t("Angemeldet als")} {appUser.username} ({t(roleLabels[appUser.role])})</p>
                     {appUser.company && <p>{appUser.company}</p>}
                 </>
                 : <>
-                    <Link to="/">Startseite</Link>
-                    <Link to="/login">Anmelden</Link>
-                    <Link to="/register">Registrieren</Link>
+                    <Link to="/">{t("Startseite")}</Link>
+                    <Link to="/login">{t("Anmelden")}</Link>
+                    <Link to="/register">{t("Registrieren")}</Link>
                 </>
             }
-            {logoutError && <p style={{color: 'red'}}>{logoutError}</p>}
+            {logoutError && <p style={{color: 'red'}}>{t(logoutError)}</p>}
 
             <Routes>
                 <Route path="/" element={
@@ -160,7 +199,7 @@ export default function App() {
                                 }/>
 
                 <Route path="/about" element={
-                                         appUser ? <><h1>Über den Batteriepass</h1><AboutPage/></> :
+                                         appUser ? <><h1>{t("Über den Batteriepass")}</h1><AboutPage/></> :
                                              <Navigate to="/" replace/>
                                      }/>
                 <Route path="/p/:id" element={<PassportViewPage appUser={appUser}/>}/>

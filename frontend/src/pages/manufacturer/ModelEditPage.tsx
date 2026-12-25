@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import {Link, useParams} from "react-router";
+import {t} from "../../types/translations.ts";
 
 export default function ModelEditPage() {
 
@@ -63,40 +64,39 @@ export default function ModelEditPage() {
     if (edited) {
         return (
             <>
-                <h2>Modell {modelName} wurde gespeichert</h2>
-                <Link to="/manufacturer/models">Zu meinen Modellen</Link>
+                <h2>{t("Modell {name} wurde gespeichert").replace("{name}", modelName)}</h2>
+                <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
             </>
         );
     }
 
     return (
         <>
-            <h1>{editingLocked ? "Modell anzeigen" : "Modell bearbeiten"}</h1>
+            <h1>{editingLocked ? t("Modell anzeigen") : t("Modell bearbeiten")}</h1>
 
-            {loading ? <p>Lade Modell …</p> : loadError
+            {loading ? <p>{t("Lade Modell …")}</p> : loadError
                 ? (
                     <>
-                        <p style={{color: 'red'}}>{loadError}</p>
-                        <Link to="/manufacturer/models">Zu meinen Modellen</Link>
+                        <p style={{color: 'red'}}>{t(loadError)}</p>
+                        <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
                     </>
                 )
                 : (
                     <>
-                        {editingLocked && <p>Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich.
-                            Bitte erstelle ein neues Modell.</p>}
-                        {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+                        {editingLocked && <p>{t("Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich. Bitte erstelle ein neues Modell.")}</p>}
+                        {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
                         <form onSubmit={handleSubmit}>
                             <ul>
                                 <li>
-                                    <label>Modellname:
+                                    <label>{t("Modellname")}:
                                         <input disabled={editingLocked} value={modelName}
                                                onChange={e => setModelName(e.target.value)}/>
                                     </label>
-                                    {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.join(" ")}</p>}
+                                    {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
                                 </li>
                                 {modelFields.map(field => (
                                     <li key={field.name}>
-                                        <label>{field.label}:
+                                        <label>{t(field.label)}:
                                             <input disabled={editingLocked} type={field.type.toLowerCase()}
                                                    value={modelData[field.name] || ""}
                                                    onChange={e => setModelData({
@@ -105,12 +105,12 @@ export default function ModelEditPage() {
                                                    })}/>
                                         </label>
                                         {fieldErrors[field.name] &&
-                                            <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
+                                            <p style={{color: 'red'}}>{fieldErrors[field.name].map(message => t(message)).join(" ")}</p>}
                                     </li>
                                 ))}
                             </ul>
-                            <button disabled={editingLocked} type="submit">Speichern</button>
-                            <Link to="/manufacturer/models">{editingLocked ? "Zurück" : "Abbrechen"}</Link>
+                            <button disabled={editingLocked} type="submit">{t("Speichern")}</button>
+                            <Link to="/manufacturer/models">{editingLocked ? t("Zurück") : t("Abbrechen")}</Link>
                         </form>
                     </>
                 )
