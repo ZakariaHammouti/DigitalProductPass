@@ -2,6 +2,7 @@ import {Link, useParams} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import type {CreatePassport} from "../../types/CreatePassport.ts";
+import {t} from "../../types/translations.ts";
 
 export default function PassportCreatePage() {
 
@@ -82,7 +83,7 @@ export default function PassportCreatePage() {
         try {
             const response =
                 await axios.post('/api/passports/import', formData);
-            setImportMessage(`${response.data} Pässe wurden angelegt.`);
+            setImportMessage(t("{count} Pässe wurden angelegt.").replace("{count}", String(response.data)));
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 const backendErrors = error.response?.data?.errors;
@@ -98,8 +99,8 @@ export default function PassportCreatePage() {
     if (created) {
         return (
             <>
-                <h2>Pass {serialNumber} wurde angelegt</h2>
-                <Link to="/manufacturer/models">Zu meinen Modellen</Link>
+                <h2>{t("Pass {name} wurde angelegt").replace("{name}", serialNumber)}</h2>
+                <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
             </>
         );
     }
@@ -107,46 +108,46 @@ export default function PassportCreatePage() {
     return (
         <>
             {loading
-                ? <p>Lade Modell …</p>
+                ? <p>{t("Lade Modell …")}</p>
                 : loadError
                     ? (
                         <>
-                            <p style={{color: 'red'}}>{loadError}</p>
-                            <Link to="/manufacturer/models">Zu meinen Modellen</Link>
+                            <p style={{color: 'red'}}>{t(loadError)}</p>
+                            <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
                         </>
                     )
                     : (
                         <>
-                            <h1>Neuer Pass für {modelName}</h1>
-                            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+                            <h1>{t("Neuer Pass für {name}").replace("{name}", modelName)}</h1>
+                            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
                             <form onSubmit={handleSubmit}>
                                 <ul>
                                     <li>
-                                        <label>Seriennummer:
+                                        <label>{t("Seriennummer")}:
                                             <input value={serialNumber}
                                                    onChange={e => setSerialNumber(e.target.value)}/>
                                         </label>
                                         {fieldErrors.serialNumber &&
-                                            <p style={{color: 'red'}}>{fieldErrors.serialNumber.join(" ")}</p>}
+                                            <p style={{color: 'red'}}>{fieldErrors.serialNumber.map(message => t(message)).join(" ")}</p>}
                                     </li>
                                 </ul>
-                                <button type="submit">Speichern</button>
-                                <Link to="/manufacturer/models">Abbrechen</Link>
+                                <button type="submit">{t("Speichern")}</button>
+                                <Link to="/manufacturer/models">{t("Abbrechen")}</Link>
                             </form>
-                            <h2>Mehrere Pässe importieren</h2>
+                            <h2>{t("Mehrere Pässe importieren")}</h2>
                             <form>
-                                <label>CSV-Datei mit einer Zeile pro Batterie
+                                <label>{t("CSV-Datei mit einer Zeile pro Batterie")}
                                     <input type="file" accept=".csv"
                                            onChange={e => setFile(e.target.files?.[0] ?? null)}/>
                                 </label>
                             </form>
                             <button disabled={!file}
-                                    type="button" onClick={handleImport}>Importieren
+                                    type="button" onClick={handleImport}>{t("Importieren")}
                             </button>
-                            {importError && <p style={{color: 'red'}}>{importError}</p>}
+                            {importError && <p style={{color: 'red'}}>{t(importError)}</p>}
                             <ul>
                                 {Object.entries(importErrors).map(([row, messages]) => (
-                                    <li key={row} style={{color: 'red'}}>{row}: {messages.join(", ")}</li>
+                                    <li key={row} style={{color: 'red'}}>{t(row)}: {messages.map(message => t(message)).join(", ")}</li>
                                 ))}
                             </ul>
                         </>
@@ -155,7 +156,7 @@ export default function PassportCreatePage() {
             {importMessage && (
                 <dialog open>
                     <p>{importMessage}</p>
-                    <Link to="/manufacturer">Schließen</Link>
+                    <Link to="/manufacturer">{t("Schließen")}</Link>
                 </dialog>
             )}
         </>

@@ -3,6 +3,7 @@ import axios from "axios";
 import {Link} from "react-router";
 import {productTypeLabels} from "../../labels/labels.ts";
 import type {ProductModelOverview} from "../../types/ProductModelOverview.ts";
+import {t} from "../../types/translations.ts";
 
 export default function ModelListPage() {
     const [models, setModels] = useState<ProductModelOverview[]>([]);
@@ -45,13 +46,13 @@ export default function ModelListPage() {
 
     return (
         <>
-            <h1>Meine Modelle</h1>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            <h1>{t("Meine Modelle")}</h1>
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
             {loading
-                ? <p>Lade Modelle …</p>
+                ? <p>{t("Lade Modelle …")}</p>
                 : models.length === 0
-                    ? <p>Keine Modelle vorhanden</p>
+                    ? <p>{t("Keine Modelle vorhanden")}</p>
                     :
                     (
                         <table className="wide">
@@ -63,26 +64,26 @@ export default function ModelListPage() {
                                                onChange={e => setSearch(e.target.value)}/>
                                     </label>
                                 </th>
-                                <th>Produktart</th>
-                                <th>Zuletzt geändert</th>
-                                <th className="actions">Aktionen</th>
+                                <th>{t("Produktart")}</th>
+                                <th>{t("Zuletzt geändert")}</th>
+                                <th className="actions">{t("Aktionen")}</th>
                             </tr>
                             </thead>
                             <tbody>
                             {filteredModels.map(model => (
                                 <tr key={model.id}>
                                     <td>{model.name}</td>
-                                    <td>{productTypeLabels[model.productType] ?? model.productType}</td>
+                                    <td>{t(productTypeLabels[model.productType] ?? model.productType)}</td>
                                     <td>{new Date(model.updatedAt).toLocaleString('de-DE')}</td>
                                     <td>
                                         <Link
-                                            to={`/manufacturer/models/${model.id}`}>{model.locked ? "Anzeigen" : "Bearbeiten"}</Link>
-                                        <Link to={`/manufacturer/models/${model.id}/passports/new`}>Neuer Pass</Link>
+                                            to={`/manufacturer/models/${model.id}`}>{model.locked ? t("Anzeigen") : t("Bearbeiten")}</Link>
+                                        <Link to={`/manufacturer/models/${model.id}/passports/new`}>{t("Neuer Pass")}</Link>
                                         <button disabled={model.hasPassports}
                                                 onClick={() => {
                                                     setErrorMessage("");
                                                     setToDelete(model);
-                                                }}>Löschen
+                                                }}>{t("Löschen")}
                                         </button>
                                     </td>
                                 </tr>
@@ -91,12 +92,13 @@ export default function ModelListPage() {
                         </table>
                     )
             }
-            {models.length > 0 && filteredModels.length === 0 && <p>Keine Modelle gefunden</p>}
+            {models.length > 0 && filteredModels.length === 0 && <p>{t("Keine Modelle gefunden")}</p>}
             {toDelete && (
                 <dialog open>
-                    <p>Modell {toDelete.name} wirklich löschen? Das kann nicht rückgängig gemacht werden.</p>
-                    <button onClick={() => setToDelete(null)}>Abbrechen</button>
-                    <button onClick={() => handleDelete(toDelete)}>Löschen</button>
+                    <p>{t("Modell {name} wirklich löschen? Das kann nicht rückgängig gemacht werden.")
+                        .replace("{name}", toDelete.name)}</p>
+                    <button onClick={() => setToDelete(null)}>{t("Abbrechen")}</button>
+                    <button onClick={() => handleDelete(toDelete)}>{t("Löschen")}</button>
                 </dialog>
             )}
         </>

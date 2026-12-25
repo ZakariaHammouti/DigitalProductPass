@@ -350,3 +350,21 @@ dialog {
 .switch input:checked::before {
     transform: translateX(20px);
 }
+
+/* Beide Schalter nebeneinander, oben rechts */
+.switches {
+    display: flex;
+    justify-content: flex-end;
+    /* Abstand zwischen den Schaltern */
+    gap: 24px;
+}
+
+/* Ein Schalter mit seinem Text */
+.switch {
+    /* Text und Schalter nebeneinander, auf gleicher Höhe */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+}

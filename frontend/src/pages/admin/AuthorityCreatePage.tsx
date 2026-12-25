@@ -4,6 +4,7 @@ import {useState} from "react";
 import type {CreateAuthority} from "../../types/CreateAuthority.ts";
 
 import {validateAccount} from "../../utils/Validation.ts";
+import {t} from "../../types/translations.ts";
 
 export default function AuthorityCreatePage() {
     const [errorMessage, setErrorMessage] = useState<string>("");
@@ -50,50 +51,50 @@ export default function AuthorityCreatePage() {
     if (created) {
         return (
             <>
-                <h2>Behörde-Konto für {company} angelegt</h2>
-                <p>Anmelden ist ab jetzt möglich</p>
-                <Link to="/admin">Zur Admin-Seite</Link>
+                <h2>{t("Behörde-Konto für {name} angelegt").replace("{name}", company)}</h2>
+                <p>{t("Anmelden ist ab jetzt möglich")}</p>
+                <Link to="/admin">{t("Zur Admin-Seite")}</Link>
             </>
         );
     }
 
     return (
         <>
-            <h1>Behörde anlegen</h1>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            <h1>{t("Behörde anlegen")}</h1>
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
             <form noValidate className={"authority-registration-form"} onSubmit={handleSubmit}>
                 <label>
-                    Benutzername
+                    {t("Benutzername")}
                     <input required autoComplete="off" value={userName}
                            onChange={event => setUserName(event.target.value)}/>
                 </label>
-                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.join(" ")}</p>}
+                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    Passwort
+                    {t("Passwort")}
                     <input required autoComplete="new-password" value={password}
                            onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
-                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.join(" ")}</p>}
+                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    E-Mail
+                    {t("E-Mail")}
                     <input required autoComplete="off" value={email} onChange={event => setEmail(event.target.value)}
                            type="email"/>
                 </label>
-                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.join(" ")}</p>}
+                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
 
                 <label>
-                    Behördenname
+                    {t("Behördenname")}
                     <input required autoComplete="off" value={company}
                            onChange={event => setCompany(event.target.value)}/>
                 </label>
-                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.join(" ")}</p>}
+                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
 
-                <button type="submit">Anlegen</button>
-                <Link to="/admin">Abbrechen</Link>
+                <button type="submit">{t("Anlegen")}</button>
+                <Link to="/admin">{t("Abbrechen")}</Link>
             </form>
         </>
     );

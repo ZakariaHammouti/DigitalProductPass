@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {AdminAction} from "../../types/AdminActionType.ts";
 import {adminActionLabels} from "../../labels/labels.ts";
+import {t} from "../../types/translations.ts";
 
 export default function AdminActionPage() {
 
@@ -26,18 +27,18 @@ export default function AdminActionPage() {
 
     return (
         <>
-            <h1>Protokoll</h1>
-            {errorMessage && <p>{errorMessage}</p>}
+            <h1>{t("Protokoll")}</h1>
+            {errorMessage && <p>{t(errorMessage)}</p>}
             {adminActionList.length === 0 ? (
-                <p>Keine Aktionen</p>
+                <p>{t("Keine Aktionen")}</p>
             ) : (
                 <table className="wide">
                     <thead>
                     <tr>
-                        <th>Benutzername</th>
-                        <th>Firma</th>
-                        <th>Aktion</th>
-                        <th>Datum</th>
+                        <th>{t("Benutzername")}</th>
+                        <th>{t("Firma")}</th>
+                        <th>{t("Aktion")}</th>
+                        <th>{t("Datum")}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -45,7 +46,7 @@ export default function AdminActionPage() {
                         <tr key={adminAction.id}>
                             <td>{adminAction.targetUsername}</td>
                             <td>{adminAction.targetCompany ?? "-"}</td>
-                            <td>{adminActionLabels[adminAction.type]}</td>
+                            <td>{t(adminActionLabels[adminAction.type])}</td>
                             <td>{new Date(adminAction.createdAt).toLocaleString('de-DE')}</td>
                         </tr>
                     ))}

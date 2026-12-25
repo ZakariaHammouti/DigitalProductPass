@@ -4,6 +4,7 @@ import axios from "axios";
 import {Link} from "react-router";
 import type {CreateProductModel} from "../../types/CreateProductModel.ts";
 import type {DatasheetSuggestions} from "../../types/DatasheetSuggestions.ts";
+import {t} from "../../types/translations.ts";
 
 export default function ModelCreatePage() {
 
@@ -88,10 +89,10 @@ export default function ModelCreatePage() {
     if (created) {
         return (
             <>
-                <h2>Modell erstellt</h2>
-                <p>Das Modell wurde erfolgreich erstellt</p>
-                <Link to={`/manufacturer/models/${modelId}/passports/new`}>Pass für dieses Modell anlegen</Link>
-                <Link to="/manufacturer/models">Zu meinen Modellen</Link>
+                <h2>{t("Modell erstellt")}</h2>
+                <p>{t("Das Modell wurde erfolgreich erstellt")}</p>
+                <Link to={`/manufacturer/models/${modelId}/passports/new`}>{t("Pass für dieses Modell anlegen")}</Link>
+                <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
             </>
         );
     }
@@ -102,52 +103,52 @@ export default function ModelCreatePage() {
 
     return (
         <>
-            <h1>Neues Modell erstellen</h1>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            <h1>{t("Neues Modell erstellen")}</h1>
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
             <form onSubmit={handleSubmit}>
                 <ul>
                     <li>
-                        <label>Modellname:
+                        <label>{t("Modellname")}:
                             <input value={modelName} onChange={
                                                          e => setModelName(e.target.value)}/>
                         </label>
-                        {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.join(" ")}</p>}
+                        {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
                     </li>
 
                     <li>
-                        <label>Datenblatt (PDF)
+                        <label>{t("Datenblatt (PDF)")}
                             <input type="file" accept="application/pdf"
                                    onChange={e => setFile(e.target.files?.[0] ?? null)}/>
                         </label>
                         <button disabled={!file || modelName.trim() === "" || extracting}
-                                type="button" onClick={handleExtract}>PDF Datenblatt
-                            {extracting ? " Datenblatt wird ausgewertet …" : " Vorschläge aus Datenblatt"}
+                                type="button" onClick={handleExtract}>{t("PDF Datenblatt")}
+                            {extracting ? ` ${t("Datenblatt wird ausgewertet …")}` : ` ${t("Vorschläge aus Datenblatt")}`}
                         </button>
-                        {datasheetError && <p style={{color: 'red'}}>{datasheetError}</p>}
-                        {datasheetMessage && <p>{datasheetMessage}</p>}
+                        {datasheetError && <p style={{color: 'red'}}>{t(datasheetError)}</p>}
+                        {datasheetMessage && <p>{t(datasheetMessage)}</p>}
 
                     </li>
 
                     {modelFields.map(field => (
                         <li key={field.name}>
-                            <label>{field.label}:
+                            <label>{t(field.label)}:
                                 <input type={field.type.toLowerCase()}
                                        value={modelData[field.name] || ""}
                                        onChange={e => setModelData({...modelData, [field.name]: e.target.value})}
                                 />
                             </label>
                             {suggestions[field.name] !== undefined && <p style={{color: 'light-dark(blue, lightblue)'}}>
-                                Vorschlag: {suggestions[field.name]}
-                                <button type="button" onClick={() => acceptSuggestion(field.name)}>übernehmen</button>
+                                {t("Vorschlag")}: {suggestions[field.name]}
+                                <button type="button" onClick={() => acceptSuggestion(field.name)}>{t("übernehmen")}</button>
                             </p>}
 
                             {fieldErrors[field.name] &&
-                                <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
+                                <p style={{color: 'red'}}>{fieldErrors[field.name].map(message => t(message)).join(" ")}</p>}
                         </li>
                     ))}
                 </ul>
-                <button type="submit"> Modell erstellen</button>
-                <Link to="/manufacturer/models">Abbrechen</Link>
+                <button type="submit"> {t("Modell erstellen")}</button>
+                <Link to="/manufacturer/models">{t("Abbrechen")}</Link>
             </form>
         </>
     );

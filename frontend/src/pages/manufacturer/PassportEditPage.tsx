@@ -4,6 +4,7 @@ import axios from "axios";
 import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import type {UpdatePassport} from "../../types/UpdatePassport.ts";
 import {passportStateLabels} from "../../labels/labels.ts";
+import {t} from "../../types/translations.ts";
 
 export default function PassportEditPage() {
     const [loadError, setLoadError] = useState<string>("");
@@ -126,38 +127,38 @@ export default function PassportEditPage() {
 
     return (
         <>
-            <h1>{published ? "Pass anzeigen" : "Pass bearbeiten"}</h1>
+            <h1>{published ? t("Pass anzeigen") : t("Pass bearbeiten")}</h1>
             {loading
-                ? <p>Lade Pass …</p>
+                ? <p>{t("Lade Pass …")}</p>
                 : loadError
                     ? (
                         <>
-                            <p style={{color: 'red'}}>{loadError}</p>
-                            <Link to="/manufacturer/passports">Zu meinen Pässen</Link>
+                            <p style={{color: 'red'}}>{t(loadError)}</p>
+                            <Link to="/manufacturer/passports">{t("Zu meinen Pässen")}</Link>
                         </>
                     )
                     : (
                         <>
-                            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+                            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
                             {
-                                saved && (<p>Pass {serialNumber} wurde gespeichert</p>)
+                                saved && (<p>{t("Pass {name} wurde gespeichert").replace("{name}", serialNumber)}</p>)
                             }
                             <form onSubmit={handleSubmit}>
                                 <ul>
                                     <li>
-                                        <strong>Seriennummer:</strong>
+                                        <strong>{t("Seriennummer")}:</strong>
                                         <p>{serialNumber}</p>
                                     </li>
                                     {modelFields.map(field => (
                                         <li key={field.name}>
-                                            <p>{field.label}</p>
+                                            <p>{t(field.label)}</p>
                                             <p>{modelData[field.name] || "–"}</p>
 
                                         </li>
                                     ))}
                                     {itemFields.map(field => (
                                         <li key={field.name}>
-                                            <label>{field.label}:
+                                            <label>{t(field.label)}:
                                                 <input disabled={published} type={field.type.toLowerCase()}
                                                        value={passportData[field.name] || ""}
                                                        onChange={e => setPassportData({
@@ -166,56 +167,53 @@ export default function PassportEditPage() {
                                                        })}/>
                                             </label>
                                             {fieldErrors[field.name] &&
-                                                <p style={{color: 'red'}}>{fieldErrors[field.name].join(" ")}</p>}
+                                                <p style={{color: 'red'}}>{fieldErrors[field.name].map(message => t(message)).join(" ")}</p>}
                                         </li>
                                     ))}
                                 </ul>
-                                <button disabled={published || !passportDataChanged || saving} type="submit">Speichern
+                                <button disabled={published || !passportDataChanged || saving} type="submit">{t("Speichern")}
                                 </button>
 
-                                <Link to="/manufacturer/passports">{published ? "Zurück" : "Abbrechen"}</Link>
+                                <Link to="/manufacturer/passports">{published ? t("Zurück") : t("Abbrechen")}</Link>
 
                             </form>
-                            <p>Zustand: {passportStateLabels[published ? 'PUBLISHED' : complete ? 'DRAFT' :
-                                'INCOMPLETE']}</p>
-                            {published && <p>Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.</p>}
+                            <p>{t("Zustand")}: {t(passportStateLabels[published ? 'PUBLISHED' : complete ? 'DRAFT' :
+                                'INCOMPLETE'])}</p>
+                            {published && <p>{t("Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.")}</p>}
 
                             {published && <img src={`/api/passports/${id}/qr`}
                                                alt="QR-Code" width={300}/>
                             }
-                            {published && <a href={`/api/passports/${id}/qr`} download={`qr-${serialNumber}.png`}>QR-Code
-                                herunterladen</a>}
+                            {published && <a href={`/api/passports/${id}/qr`} download={`qr-${serialNumber}.png`}>{t("QR-Code herunterladen")}</a>}
 
                             <ul style={{color: 'red'}}>
                                 {BATTERY_TEMPLATE.fields
                                     .filter(field => validationErrors[field.name])
                                     .map(field => (
                                         <li key={field.name}>
-                                            {field.label}: {validationErrors[field.name].join(" ")}
-                                            {field.level === 'MODEL' && " (im Modell ausfüllen)"}
+                                            {t(field.label)}: {validationErrors[field.name].map(message => t(message)).join(" ")}
+                                            {field.level === 'MODEL' && ` ${t("(im Modell ausfüllen)")}`}
                                         </li>
                                     ))}
                             </ul>
 
                             <button disabled={!complete || published}
-                                    onClick={publish}>Veröffentlichen
+                                    onClick={publish}>{t("Veröffentlichen")}
                             </button>
                             {
                                 !modelLocked &&
-                                <Link to={`/manufacturer/models/${modelId}`}>Modell bearbeiten</Link>
+                                <Link to={`/manufacturer/models/${modelId}`}>{t("Modell bearbeiten")}</Link>
                             }
                             {
                                 !published &&
-                                <p>Achtung: Ungespeicherte Änderungen am Pass gehen beim Verlassen der Seite
-                                    verloren</p>
+                                <p>{t("Achtung: Ungespeicherte Änderungen am Pass gehen beim Verlassen der Seite verloren")}</p>
                             }
                             {
                                 publishingDialog && (
                                     <dialog open>
-                                        <p>Pass wirklich veröffentlichen? Danach können Pass und Modell
-                                            nicht mehr bearbeitet werden.</p>
-                                        <button onClick={() => setPublishingDialog(false)}>Abbrechen</button>
-                                        <button onClick={handlePublish}>Veröffentlichen
+                                        <p>{t("Pass wirklich veröffentlichen? Danach können Pass und Modell nicht mehr bearbeitet werden.")}</p>
+                                        <button onClick={() => setPublishingDialog(false)}>{t("Abbrechen")}</button>
+                                        <button onClick={handlePublish}>{t("Veröffentlichen")}
                                         </button>
                                     </dialog>
                                 )

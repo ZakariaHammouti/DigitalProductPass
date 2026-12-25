@@ -2,6 +2,7 @@ import {Link} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
 import {PASSWORD_RULE} from "../../utils/Validation.ts";
+import {t} from "../../types/translations.ts";
 
 export default function ForgotPasswordPage() {
 
@@ -81,56 +82,56 @@ export default function ForgotPasswordPage() {
     }
 
     return (<>
-            <h1>Passwort vergessen</h1>
+            <h1>{t("Passwort vergessen")}</h1>
             {step === 'REQUEST' &&
                 <form onSubmit={handleSubmitRequest}>
-                    <label>E-Mail
+                    <label>{t("E-Mail")}
                         <input autoComplete="email" type="email"
                                value={email}
                                onChange={e => setMail(e.target.value)}
                                required/>
                     </label>
-                    <button type="submit">Code anfordern</button>
+                    <button type="submit">{t("Code anfordern")}</button>
                 </form>
             }
             {step === 'RESET' && (
                 <form onSubmit={handleSubmitReset}>
-                    <p>Falls ein Konto existiert, wurde ein Code gesendet. Er gilt 15 Minuten.</p>
+                    <p>{t("Falls ein Konto existiert, wurde ein Code gesendet. Er gilt 15 Minuten.")}</p>
                     <label>Code
                         <input autoComplete="one-time-code" type="text"
                                value={resetCode}
                                onChange={e => setResetCode(e.target.value)}
                                required/>
                     </label>
-                    <label>Neues Passwort
+                    <label>{t("Neues Passwort")}
                         <input autoComplete="new-password" type="password"
                                value={newPassword}
                                onChange={e => setNewPassword(e.target.value)}
                                required/>
                     </label>
                     {fieldErrors.newPassword &&
-                        <p style={{color: 'red'}}>{fieldErrors.newPassword.join(" ")}</p>}
+                        <p style={{color: 'red'}}>{fieldErrors.newPassword.map(message => t(message)).join(" ")}</p>}
 
-                    <label>Neues Passwort wiederholen
+                    <label>{t("Neues Passwort wiederholen")}
                         <input autoComplete="new-password" type="password"
                                value={repeatPassword}
                                onChange={e => setRepeatPassword(e.target.value)}
                                required/>
                     </label>
 
-                    <button type="submit">Passwort speichern</button>
+                    <button type="submit">{t("Passwort speichern")}</button>
                     <button type="button" disabled={!resetAllowed} onClick={requestCode}>
-                        Neuen Code anfordern
+                        {t("Neuen Code anfordern")}
                     </button>
                 </form>
             )}
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
             {
                 step === 'DONE' && (
                     <>
-                        <p>Passwort geändert. Du kannst dich jetzt anmelden.</p>
-                        <Link to="/login">Zurück zur Anmeldeseite</Link>
+                        <p>{t("Passwort geändert. Du kannst dich jetzt anmelden.")}</p>
+                        <Link to="/login">{t("Zurück zur Anmeldeseite")}</Link>
                     </>
                 )
             }

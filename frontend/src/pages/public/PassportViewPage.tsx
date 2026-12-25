@@ -4,6 +4,7 @@ import {useParams} from "react-router";
 import type {PassportViewDto} from "../../types/PassportViewDto.ts";
 import type {AppUser} from "../../types/AppUser.ts";
 import {eventLabels, statusLabels} from "../../labels/labels.ts";
+import {t} from "../../types/translations.ts";
 
 export default function PassportViewPage({appUser}: { appUser: AppUser | null }) {
 
@@ -33,8 +34,8 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
         }
     }
 
-    if (loading) return <p>Lade Pass …</p>;
-    if (loadError || !passport) return <p>{loadError}</p>;
+    if (loading) return <p>{t("Lade Pass …")}</p>;
+    if (loadError || !passport) return <p>{t(loadError)}</p>;
 
     function openWasteDialog() {
         setWasteDialog(true);
@@ -57,40 +58,39 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
     return (
         <>
             {passport.manufacturerCompany && (
-                <p>Hersteller: {passport.manufacturerCompany} - geprüft</p>
+                <p>{t("Hersteller")}: {passport.manufacturerCompany} - {t("geprüft")}</p>
             )}
 
             <h1> {passport.modelName} </h1>
-            <p>Seriennummer: {passport.serialNumber}</p>
-            <p>Status: {statusLabels[passport.status]}</p>
+            <p>{t("Seriennummer")}: {passport.serialNumber}</p>
+            <p>Status: {t(statusLabels[passport.status])}</p>
 
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
+            {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
 
             {isRecycler && passport.status !== 'WASTE' && <button
-                onClick={openWasteDialog}>Abfall melden
+                onClick={openWasteDialog}>{t("Abfall melden")}
             </button>}
 
-            <a href={`/api/view/passports/${id}`} download={`pass-${passport.serialNumber}.json`}>Als JSON
-                herunterladen</a>
+            <a href={`/api/view/passports/${id}`} download={`pass-${passport.serialNumber}.json`}>{t("Als JSON herunterladen")}</a>
 
-            <h2>Passdaten</h2>
+            <h2>{t("Passdaten")}</h2>
             <table>
                 <tbody>
                 {passport.fields.map(field => (
                     <tr key={field.name}>
-                        <th>{field.label}</th>
+                        <th>{t(field.label)}</th>
                         <td>{field.value}</td>
                     </tr>
                 ))}
                 </tbody>
             </table>
 
-            <h2>Historie</h2>
+            <h2>{t("Historie")}</h2>
             <table>
                 <tbody>
                 {passport.history.map(event => (
                     <tr key={event.timestamp}>
-                        <th>{eventLabels[event.type]}</th>
+                        <th>{t(eventLabels[event.type])}</th>
                         <td>
                             {new Date(event.timestamp).toLocaleString('de-DE')}
                             {event.actor && ` (${event.actor})`}
@@ -103,10 +103,9 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             {
                 wasteDialog && (
                     <dialog open>
-                        <p>Pass wirklich als Abfall melden?
-                            Das kann nicht rückgängig gemacht werden</p>
-                        <button onClick={() => setWasteDialog(false)}>Abbrechen</button>
-                        <button onClick={handleWaste}>Abfall melden
+                        <p>{t("Pass wirklich als Abfall melden? Das kann nicht rückgängig gemacht werden")}</p>
+                        <button onClick={() => setWasteDialog(false)}>{t("Abbrechen")}</button>
+                        <button onClick={handleWaste}>{t("Abfall melden")}
                         </button>
                     </dialog>
                 )

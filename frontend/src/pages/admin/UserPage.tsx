@@ -3,6 +3,7 @@ import {useEffect, useState} from "react";
 import axios from "axios";
 import type {UserResponse} from "../../types/UserResponse.ts";
 import {accountStatusLabels, roleLabels, verificationLabels} from "../../labels/labels.ts";
+import {t} from "../../types/translations.ts";
 
 export default function UserPage({appUser}: { appUser: AppUser }) {
 
@@ -71,64 +72,64 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
 
     return (
         <>
-            <h1>Benutzerliste</h1>
-            {errorMessage && <p>{errorMessage}</p>}
+            <h1>{t("Benutzerliste")}</h1>
+            {errorMessage && <p>{t(errorMessage)}</p>}
             {loading ? (
-                <p>Lade Benutzer …</p>
+                <p>{t("Lade Benutzer …")}</p>
             ) : userResponseList.length === 0 ? (
-                <p>Keine Benutzer</p>
+                <p>{t("Keine Benutzer")}</p>
             ) : (
                 <table className="wide">
                     <thead>
                     <tr>
                         <th>
-                            <label>Benutzername
+                            <label>{t("Benutzername")}
                                 <input className="search" value={search}
                                        onChange={e => setSearch(e.target.value)}/>
                             </label>
                         </th>
                         <th>
-                            <label>Rolle
+                            <label>{t("Rolle")}
                                 <select value={roleFilter}
                                         onChange={e => setRoleFilter(e.target.value)}>
-                                    <option value="">Alle</option>
+                                    <option value="">{t("Alle")}</option>
                                     <option value="ADMIN">Admin</option>
-                                    <option value="MANUFACTURER">Hersteller</option>
+                                    <option value="MANUFACTURER">{t("Hersteller")}</option>
                                     <option value="RECYCLER">Recycler</option>
-                                    <option value="AUTHORITY">Behörde</option>
+                                    <option value="AUTHORITY">{t("Behörde")}</option>
                                 </select>
                             </label>
                         </th>
-                        <th>Verifizierung</th>
-                        <th>Firma</th>
-                        <th>E-Mail</th>
-                        <th>Kontostatus</th>
-                        <th>Zuletzt angemeldet</th>
-                        <th>Aktion</th>
+                        <th>{t("Verifizierung")}</th>
+                        <th>{t("Firma")}</th>
+                        <th>{t("E-Mail")}</th>
+                        <th>{t("Kontostatus")}</th>
+                        <th>{t("Zuletzt angemeldet")}</th>
+                        <th>{t("Aktion")}</th>
                     </tr>
                     </thead>
                     <tbody>
                     {filteredUsers.map(userResponse => (
                         <tr key={userResponse.id}>
                             <td>{userResponse.username}</td>
-                            <td>{roleLabels[userResponse.role]}</td>
-                            <td>{verificationLabels[userResponse.verificationStatus]}</td>
+                            <td>{t(roleLabels[userResponse.role])}</td>
+                            <td>{t(verificationLabels[userResponse.verificationStatus])}</td>
                             <td>{userResponse.company ?? "-"}</td>
                             <td>{userResponse.email ?? "-"}</td>
-                            <td>{accountStatusLabels[userResponse.accountStatus]}</td>
+                            <td>{t(accountStatusLabels[userResponse.accountStatus])}</td>
 
                             <td>{userResponse.lastLoginAt ?
-                                new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : "Noch nie"}
+                                new Date(userResponse.lastLoginAt).toLocaleString('de-DE') : t("Noch nie")}
                             </td>
                             <td>
                                 {userResponse.accountStatus === 'ACTIVE' && userResponse.username !== appUser.username && (
                                     <button onClick={() => {
                                         setErrorMessage("");
                                         setToLock(userResponse);
-                                    }}>Sperren</button>
+                                    }}>{t("Sperren")}</button>
                                 )}
                                 {userResponse.accountStatus === 'LOCKED' && (
-                                    <button onClick={() => handleUnlock(userResponse)}>Entsperren</button>
+                                    <button onClick={() => handleUnlock(userResponse)}>{t("Entsperren")}</button>
                                 )}
                             </td>
                         </tr>
@@ -137,12 +138,12 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                 </table>
             )
             }
-            {userResponseList.length > 0 && filteredUsers.length === 0 && <p>Keine Benutzer gefunden</p>}
+            {userResponseList.length > 0 && filteredUsers.length === 0 && <p>{t("Keine Benutzer gefunden")}</p>}
             {toLock && (
                 <dialog open>
-                    <p>Benutzer {toLock.username} wirklich sperren?</p>
-                    <button onClick={() => setToLock(null)}>Abbrechen</button>
-                    <button onClick={() => handleLock(toLock)}>Sperren</button>
+                    <p>{t("Benutzer {name} wirklich sperren?").replace("{name}", toLock.username)}</p>
+                    <button onClick={() => setToLock(null)}>{t("Abbrechen")}</button>
+                    <button onClick={() => handleLock(toLock)}>{t("Sperren")}</button>
                 </dialog>)
             }
         </>
