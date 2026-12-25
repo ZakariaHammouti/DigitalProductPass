@@ -65,6 +65,7 @@ class PassportServiceTest {
                 .data(Map.of("chemistry", "LFP", "capacityKWh", "75"))
                 .build();
         when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel));
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(ownModel));
     }
 
     @Test
@@ -566,7 +567,7 @@ class PassportServiceTest {
                 .manufacturerId("u1")
                 .name("Lithium Ionen Akku PowerCell X200 Industrial mit sehr langem Namen")
                 .build();
-        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(model));
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(model));
         Passport published = existingPassport().toBuilder().published(true).build();
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
 

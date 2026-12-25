@@ -108,9 +108,7 @@ public class PassportService {
         }
 
         String url = publicBaseUrl + "/p/" + passport.id();
-
-        ProductModel model = productModelService.getOwnProductModel(passport.modelId(), username);
-
+        ProductModel model = productModelService.getProductModel(passport.modelId());
         try {
             BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
             BufferedImage image = new BufferedImage(300, 400, BufferedImage.TYPE_INT_RGB);
@@ -290,7 +288,7 @@ public class PassportService {
         if (passportRepository.findByPredecessorId(passportId).isPresent()) {
             throw new StatusChangeNotAllowedException();
         }
-        
+
         AppUser recycler = userService.getUserByUsername(username);
 
         List<HistoryEvent> listHistoryEvent =

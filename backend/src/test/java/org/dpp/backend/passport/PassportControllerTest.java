@@ -70,6 +70,7 @@ class PassportControllerTest {
                 .name("PowerCell X1")
                 .productType("BATTERY")
                 .build();
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(ownModel));
         when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel));
     }
 

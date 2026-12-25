@@ -21,9 +21,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -107,5 +107,19 @@ class SecondLifePassportControllerTest {
         mockMvc.perform(post("/api/second-life/passports/p1/follow-up").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getQrCode_returns200WithPng_whenSecondLife() throws Exception {
+        Passport followUp = Passport.builder()
+                .id("p2").modelId("m1").serialNumber("RB-0001").published(true).build();
+        when(passportRepository.findByIdAndManufacturerId(any(), any())).thenReturn(Optional.of(followUp));
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(
+                ProductModel.builder().id("m1").name("HomeCell 10").build()));
+
+        mockMvc.perform(get("/api/second-life/passports/p2/qr")
+                        .with(user("refurbisher").roles("SECOND_LIFE")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
     }
 }
