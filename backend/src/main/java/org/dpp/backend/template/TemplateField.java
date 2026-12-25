@@ -8,6 +8,8 @@ public record TemplateField(
         boolean required,
         FieldLevel level,
         String label,
-        List<Visibility> visibility
+        List<Visibility> visibility,
+        Integer min,
+        Integer max
 ) {
 }

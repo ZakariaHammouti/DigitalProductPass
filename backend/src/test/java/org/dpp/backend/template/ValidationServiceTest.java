@@ -1,6 +1,9 @@
 package org.dpp.backend.template;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
 import java.util.List;
@@ -204,5 +207,31 @@ class ValidationServiceTest {
                 validationService.validationTypes(template, FieldLevel.MODEL, null);
 
         assertThat(errors).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "20.5", "100"})
+    void validationTypes_acceptsRecycledContentWithinRange(String value) {
+        Map<String, Object> data = Map.of("recycledContent", value);
+
+        assertThat(validationService.validationTypes(template, FieldLevel.MODEL, data)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"BATTERY,100.1", "BATTERY,-1", "TEXTILE,101", "FURNITURE,101"})
+    void validationTypes_returnsError_whenRecycledContentIsOutOfRange(String productType, String value) {
+        ProductTemplate productTemplate = new TemplateService().getTemplate(productType);
+
+        Map<String, List<String>> errors = validationService.validationTypes(
+                productTemplate, FieldLevel.MODEL, Map.of("recycledContent", value));
+
+        assertThat(errors.get("recycledContent")).containsExactly("Muss zwischen 0 und 100 liegen");
+    }
+
+    @Test
+    void validationTypes_acceptsLargeNumber_whenFieldHasNoRange() {
+        Map<String, Object> data = Map.of("capacityKWh", "500");
+
+        assertThat(validationService.validationTypes(template, FieldLevel.MODEL, data)).isEmpty();
     }
 }

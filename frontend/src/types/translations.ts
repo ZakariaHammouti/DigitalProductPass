@@ -390,6 +390,7 @@ const english: Record<string, string> = {
     "Gehört nicht zum Modell": "Does not belong to the model",
     "Gehört nicht zum Pass": "Does not belong to the passport",
     "Muss eine Zahl sein": "Must be a number",
+    "Muss zwischen 0 und 100 liegen": "Must be between 0 and 100",
     "Muss ein Datum sein (JJJJ-MM-TT)": "Must be a date (YYYY-MM-DD)",
     "Pflichtfeld fehlt": "Required field is missing",
 
