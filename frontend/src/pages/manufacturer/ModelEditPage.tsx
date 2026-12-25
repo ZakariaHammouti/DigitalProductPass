@@ -1,8 +1,9 @@
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import {Link, useParams} from "react-router";
 import {t} from "../../types/translations.ts";
+import type {ProductTemplate} from "../../types/ProductTemplate.ts";
+import ModelImageUpload from "./ModelImageUpload.tsx";
 
 export default function ModelEditPage() {
 
@@ -14,16 +15,19 @@ export default function ModelEditPage() {
     const [loadError, setLoadError] = useState<string>("");
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
     const [loading, setLoading] = useState<boolean>(true);
-    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL');
+    const [productTemplate, setProductTemplate] = useState<ProductTemplate>();
+    const modelFields = productTemplate?.fields.filter(field => field.level === 'MODEL') ?? [];
     const {id} = useParams();
 
     useEffect(() => {
         async function loadModel() {
             try {
-                const response = await axios.get(`/api/models/${id}`);
-                setModelName(response.data.name);
-                setModelData(response.data.data);
-                setEditingLocked(response.data.locked);
+                const modelResponse = await axios.get(`/api/models/${id}`);
+                setModelName(modelResponse.data.name);
+                setModelData(modelResponse.data.data);
+                setEditingLocked(modelResponse.data.locked);
+                const templateResponse = await axios.get(`/api/templates/${modelResponse.data.productType}`);
+                setProductTemplate(templateResponse.data);
             } catch (error) {
                 if (axios.isAxiosError(error)) {
                     setLoadError(error.response?.data?.detail ?? "Fehler beim Laden");
@@ -83,7 +87,8 @@ export default function ModelEditPage() {
                 )
                 : (
                     <>
-                        {editingLocked && <p>{t("Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich. Bitte erstelle ein neues Modell.")}</p>}
+                        {editingLocked &&
+                            <p>{t("Modellbearbeitung nach Veröffentlichung der Pässe nicht möglich. Bitte erstelle ein neues Modell.")}</p>}
                         {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
                         <form onSubmit={handleSubmit}>
                             <ul>
@@ -92,7 +97,8 @@ export default function ModelEditPage() {
                                         <input disabled={editingLocked} value={modelName}
                                                onChange={e => setModelName(e.target.value)}/>
                                     </label>
-                                    {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
+                                    {fieldErrors.name &&
+                                        <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
                                 </li>
                                 {modelFields.map(field => (
                                     <li key={field.name}>
@@ -108,6 +114,10 @@ export default function ModelEditPage() {
                                             <p style={{color: 'red'}}>{fieldErrors[field.name].map(message => t(message)).join(" ")}</p>}
                                     </li>
                                 ))}
+                                <li>
+                                    {id && <ModelImageUpload modelId={id} modelName={modelName}
+                                                             editingLocked={editingLocked}/>}
+                                </li>
                             </ul>
                             <button disabled={editingLocked} type="submit">{t("Speichern")}</button>
                             <Link to="/manufacturer/models">{editingLocked ? t("Zurück") : t("Abbrechen")}</Link>

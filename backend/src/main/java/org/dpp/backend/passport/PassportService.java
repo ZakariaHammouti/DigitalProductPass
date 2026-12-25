@@ -108,9 +108,7 @@ public class PassportService {
         }
 
         String url = publicBaseUrl + "/p/" + passport.id();
-
-        ProductModel model = productModelService.getOwnProductModel(passport.modelId(), username);
-
+        ProductModel model = productModelService.getProductModel(passport.modelId());
         try {
             BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
             BufferedImage image = new BufferedImage(300, 400, BufferedImage.TYPE_INT_RGB);
@@ -287,6 +285,10 @@ public class PassportService {
             throw new StatusChangeNotAllowedException();
         }
 
+        if (passportRepository.findByPredecessorId(passportId).isPresent()) {
+            throw new StatusChangeNotAllowedException();
+        }
+
         AppUser recycler = userService.getUserByUsername(username);
 
         List<HistoryEvent> listHistoryEvent =
@@ -404,5 +406,72 @@ public class PassportService {
     private boolean isColumnFor(TemplateField field, String header) {
         return header.equals(field.label())
                 || header.replace(" ", "").equalsIgnoreCase(field.name());
+    }
+
+    public Passport createFollowUpPassport(CreateFollowUpPassportRequestDto dto,
+                                           String passportId,
+                                           String username) {
+        Passport oldPassPort = passportRepository.findById(passportId).
+                orElseThrow(PassportNotFoundException::new);
+
+        if (passportRepository.findByPredecessorId(passportId).isPresent()) {
+            throw new StatusChangeNotAllowedException();
+        }
+
+        if (!oldPassPort.published()) {
+            throw new PassportNotFoundException();
+        }
+
+        if (!oldPassPort.status().canChangeTo(PassportStatus.REFURBISHED)) {
+            throw new StatusChangeNotAllowedException();
+        }
+
+        Map<String, Object> data = dto.data();
+
+        if (passportRepository.existsByModelIdAndSerialNumber(oldPassPort.modelId(), dto.serialNumber())) {
+            throw new SerialNumberAlreadyExistsException();
+        }
+
+        ProductModel model = productModelService.
+                getProductModel(oldPassPort.modelId());
+
+        ProductTemplate template = templateService.getTemplate(model.productType());
+
+        Map<String, List<String>> errors = new HashMap<>();
+        errors.putAll(validationService.missingRequiredFields(template, FieldLevel.ITEM, data));
+        errors.putAll(validationService.validationTypes(template, FieldLevel.ITEM, data));
+
+        if (!errors.isEmpty()) {
+            throw new InvalidFieldValuesException("Eingaben sind ungültig", errors);
+        }
+
+        AppUser refurbisher = userService.getUserByUsername(username);
+
+        Instant now = Instant.now();
+
+        List<HistoryEvent> historyEvents = List.of(
+                new HistoryEvent(
+                        HistoryEventType.REFURBISHED,
+                        now,
+                        refurbisher.company()
+                )
+        );
+
+        Passport followUpPassport = Passport.builder()
+                .id(UUID.randomUUID().toString())
+                .modelId(oldPassPort.modelId())
+                .manufacturerId(refurbisher.id())
+                .serialNumber(dto.serialNumber())
+                .status(PassportStatus.REFURBISHED)
+                .published(true)
+                .data(data)
+                .history(historyEvents)
+                .createdAt(now)
+                .updatedAt(now)
+                .predecessorId(passportId)
+                .newUsage(dto.newUsage())
+                .build();
+
+        return passportRepository.save(followUpPassport);
     }
 }

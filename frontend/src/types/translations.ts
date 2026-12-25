@@ -47,6 +47,7 @@ const english: Record<string, string> = {
 
     // Rollen, Zustände und Ereignisse (labels.ts)
     "Hersteller": "Manufacturer",
+    "Aufbereiter/Umnutzer": "Refurbisher/Repurposer",
     "Behörde": "Authority",
     "Aufbereitet": "Refurbished",
     "Umgenutzt": "Repurposed",
@@ -84,6 +85,17 @@ const english: Record<string, string> = {
     "Herstellungsort": "Manufacturing place",
     "Prüfberichte": "Test reports",
 
+    // Felder aus den Templates für Textil, Reifen und Möbel
+    "Material": "Material",
+    "CO₂-Fußabdruck (kg)": "Carbon footprint (kg)",
+    "Pflegehinweise": "Care instructions",
+    "Recyclinghinweise": "Recycling instructions",
+    "Reifengröße": "Tire size",
+    "Kraftstoffeffizienzklasse": "Fuel efficiency class",
+    "Nasshaftungsklasse": "Wet grip class",
+    "Rollgeräusch (dB)": "Rolling noise (dB)",
+    "Maße": "Dimensions",
+
     // Öffentliche Startseite und Passsuche
     "Digitaler Produkt-Pass": "Digital Product Passport",
     "Pass-ID": "Passport ID",
@@ -111,6 +123,8 @@ const english: Record<string, string> = {
         "Chemistry, capacity, carbon footprint, recycled content, manufacturing date, status and history",
     "zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können eine Batterie als Abfall melden":
         "additionally composition, dismantling instructions, safety instructions and manufacturing place; can report a battery as waste",
+    "zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können einen Folgepass anlegen":
+        "additionally composition, dismantling instructions, safety instructions and manufacturing place; can create a follow-up passport",
     "alle Angaben, zusätzlich Prüfberichte": "all information, including test reports",
 
     // Passansicht
@@ -200,7 +214,6 @@ const english: Record<string, string> = {
     "Zu meinen Modellen": "Go to my models",
     "Fehler beim Erstellen des Modells": "Creating the model failed",
     "Datenblatt (PDF)": "Datasheet (PDF)",
-    "PDF Datenblatt": "PDF datasheet",
     "Datenblatt wird ausgewertet …": "Reading datasheet …",
     "Vorschläge aus Datenblatt": "Suggestions from datasheet",
     "Fehler beim Auswerten des Datenblatts": "Reading the datasheet failed",
@@ -224,7 +237,7 @@ const english: Record<string, string> = {
     "Pass {name} wurde gespeichert": "Passport {name} has been saved",
     "Fehler beim Anlegen des Passes": "Creating the passport failed",
     "Mehrere Pässe importieren": "Import several passports",
-    "CSV-Datei mit einer Zeile pro Batterie": "CSV file with one row per battery",
+    "CSV-Datei mit einer Zeile pro Produkt": "CSV file with one row per product",
     "Importieren": "Import",
     "{count} Pässe wurden angelegt.": "{count} passports have been created.",
     "Fehler beim Importieren": "Import failed",
@@ -323,8 +336,8 @@ const english: Record<string, string> = {
     "Zu viele Fehlversuche – bitte beim Admin melden": "Too many failed attempts – please contact the admin",
     "Dieser Benutzername ist bereits vergeben": "This username is already taken",
     "Diese E-Mail ist bereits vergeben": "This email is already taken",
-    "Registrierung nur als Hersteller oder Recycler möglich":
-        "Registration is only possible as manufacturer or recycler",
+    "Registrierung nur als Hersteller, Recycler oder Aufbereiter/Umnutzer möglich":
+        "Registration is only possible as manufacturer, recycler or refurbisher/repurposer",
     "EAR-Nummer ist für Hersteller Pflicht": "EAR number is required for manufacturers",
     "Benutzer nicht gefunden": "User not found",
     "Antrag wurde bereits bearbeitet": "Application has already been processed",
@@ -355,6 +368,8 @@ const english: Record<string, string> = {
     "Modellname darf nicht leer sein": "Model name must not be empty",
     "Produkttyp darf nicht leer sein": "Product type must not be empty",
     "Seriennummer darf nicht leer sein": "Serial number must not be empty",
+    "Neue Verwendung darf nicht leer sein": "New usage must not be empty",
+    "Daten dürfen nicht fehlen": "Data must not be missing",
     "Seriennummer darf höchstens 24 Zeichen lang sein": "Serial number must not be longer than 24 characters",
 
     // Meldungen vom Backend: Modelle und Pässe
@@ -388,6 +403,25 @@ const english: Record<string, string> = {
     "Datei enthält Fehler": "File contains errors",
     "Seriennummer kommt in der Datei doppelt vor": "Serial number appears twice in the file",
     "Seriennummer existiert bereits": "Serial number already exists",
+    "Folgepass anlegen": "Create follow-up passport",
+    "Neue Verwendung": "New usage",
+    "Zum alten Pass": "Go to the old passport",
+    "Zum neuen Pass": "Go to the new passport",
+    "Dieses Produkt wurde aufbereitet.": "This product has been refurbished.",
+    "Fehler beim Folgepass anlegen": "Creating the follow-up passport failed",
+    "Der neue Pass wird sofort veröffentlicht und kann nicht mehr geändert werden.":
+        "The new passport is published immediately and can no longer be changed.",
+    "Produktgruppe": "Product group",
+    "Textilien": "Textiles",
+    "Reifen": "Tires",
+    "Möbel": "Furniture",
+    "Templates konnten nicht geladen werden": "Templates could not be loaded",
+    "Nur JPG oder PNG bis 2 MB erlaubt": "Only JPG or PNG up to 2 MB allowed",
+    "Bild nicht gefunden": "Image not found",
+    "Foto (JPG oder PNG, max. 2 MB)": "Photo (JPG or PNG, max. 2 MB)",
+    "Foto hochladen": "Upload photo",
+    "Foto gespeichert": "Photo saved",
+    "Fehler beim Hochladen des Fotos": "Uploading the photo failed",
 };
 
 export function t(text: string) {

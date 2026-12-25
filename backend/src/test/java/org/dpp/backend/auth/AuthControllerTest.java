@@ -532,13 +532,13 @@ class AuthControllerTest {
                                 }
                                 """.formatted(role)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Registrierung nur als Hersteller oder Recycler möglich"));
+                .andExpect(jsonPath("$.detail").value("Registrierung nur als Hersteller, Recycler oder Aufbereiter/Umnutzer möglich"));
 
         verify(userRepository, never()).save(any());
     }
 
     @ParameterizedTest
-    @EnumSource(value = Role.class, names = {"MANUFACTURER", "RECYCLER"})
+    @EnumSource(value = Role.class, names = {"MANUFACTURER", "RECYCLER", "SECOND_LIFE"})
     void register_returns201_whenRoleIsAllowed(Role role) throws Exception {
         mockMvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

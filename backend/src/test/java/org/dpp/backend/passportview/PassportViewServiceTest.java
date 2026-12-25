@@ -1,10 +1,12 @@
 package org.dpp.backend.passportview;
 
+import org.dpp.backend.exceptions.ImageNotFoundException;
 import org.dpp.backend.exceptions.PassportNotFoundException;
 import org.dpp.backend.passport.HistoryEvent;
 import org.dpp.backend.passport.HistoryEventType;
 import org.dpp.backend.passport.Passport;
 import org.dpp.backend.passport.PassportRepository;
+import org.dpp.backend.productmodel.ModelImageRepository;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.template.TemplateService;
@@ -29,8 +31,10 @@ class PassportViewServiceTest {
     private final PassportRepository passportRepository = mock(PassportRepository.class);
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
+    private final ModelImageRepository modelImageRepository = mock(ModelImageRepository.class);
     private final PassportViewService passportViewService = new PassportViewService(
-            productModelRepository, passportRepository, new TemplateService(), userRepository);
+            productModelRepository, passportRepository, new TemplateService(), userRepository,
+            modelImageRepository);
 
     private Passport publishedPassport;
 
@@ -139,5 +143,62 @@ class PassportViewServiceTest {
         PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
 
         assertThat(view.manufacturerCompany()).isNull();
+    }
+
+    @Test
+    void getPassportView_showsPredecessorUsageAndSuccessor() {
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(
+                publishedPassport.toBuilder().predecessorId("p0").newUsage("Hausspeicher").build()));
+        when(passportRepository.findByPredecessorId("p1"))
+                .thenReturn(Optional.of(Passport.builder().id("p2").build()));
+
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.predecessorId()).isEqualTo("p0");
+        assertThat(view.newUsage()).isEqualTo("Hausspeicher");
+        assertThat(view.successorId()).isEqualTo("p2");
+    }
+
+    @Test
+    void getPassportView_hasNoSuccessor_whenNoneExists() {
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.successorId()).isNull();
+    }
+
+    @Test
+    void getPassportView_showsProductType() {
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.productType()).isEqualTo("BATTERY");
+    }
+
+    @Test
+    void getPassportView_hasImage_whenModelHasImage() {
+        when(modelImageRepository.existsById("m1")).thenReturn(true);
+
+        assertThat(passportViewService.getPassportView("p1", Visibility.PUBLIC).hasImage()).isTrue();
+    }
+
+    @Test
+    void getPassportView_hasNoImage_whenModelHasNone() {
+        assertThat(passportViewService.getPassportView("p1", Visibility.PUBLIC).hasImage()).isFalse();
+    }
+
+    @Test
+    void getImage_throwsNotFound_whenNotPublished() {
+        when(passportRepository.findById("p1"))
+                .thenReturn(Optional.of(publishedPassport.toBuilder().published(false).build()));
+
+        assertThatThrownBy(() -> passportViewService.getImage("p1"))
+                .isInstanceOf(PassportNotFoundException.class);
+    }
+
+    @Test
+    void getImage_throwsNotFound_whenModelHasNoImage() {
+        when(modelImageRepository.findById("m1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> passportViewService.getImage("p1"))
+                .isInstanceOf(ImageNotFoundException.class);
     }
 }

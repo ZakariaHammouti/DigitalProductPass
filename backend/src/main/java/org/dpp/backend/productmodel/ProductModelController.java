@@ -3,9 +3,11 @@ package org.dpp.backend.productmodel;
 import jakarta.validation.Valid;
 import org.dpp.backend.aisuggestions.AiExtractionService;
 import org.dpp.backend.aisuggestions.DatasheetSuggestionsDto;
+import org.dpp.backend.exceptions.InvalidImageException;
 import org.dpp.backend.exceptions.InvalidPdfException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -80,5 +82,28 @@ public class ProductModelController {
         } catch (IOException e) {
             throw new InvalidPdfException();
         }
+    }
+
+    @PostMapping(value = "/{modelId}/image",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveImage(@PathVariable String modelId,
+                          @RequestParam("file") MultipartFile file,
+                          Authentication authentication) {
+        try {
+            productModelService.saveImage(modelId, file.getBytes(), authentication.getName());
+        } catch (IOException e) {
+            throw new InvalidImageException();
+        }
+    }
+
+    @GetMapping("/{modelId}/image")
+    public ResponseEntity<byte[]> getOwnImage(@PathVariable String modelId,
+                                              Authentication authentication) {
+        ModelImage image = productModelService.getOwnImage(modelId, authentication.getName());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .body(image.content().getData());
     }
 }

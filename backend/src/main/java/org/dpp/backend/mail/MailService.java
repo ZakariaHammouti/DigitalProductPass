@@ -2,7 +2,6 @@ package org.dpp.backend.mail;
 
 import lombok.extern.slf4j.Slf4j;
 import org.dpp.backend.user.AppUser;
-import org.dpp.backend.user.Role;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,12 @@ public class MailService {
 
     public void notifyAdminAboutApplication(AppUser user) {
 
-        String role = user.role() == Role.MANUFACTURER ? "Hersteller" : "Recycler";
+        String role = switch (user.role()) {
+            case MANUFACTURER -> "Hersteller";
+            case RECYCLER -> "Recycler";
+            case SECOND_LIFE -> "Aufbereiter/Umnutzer";
+            default -> user.role().name();
+        };
 
         String text = "Es gibt einen neuen Registrierungsantrag.\n\n"
                 + "Firma: " + user.company() + "\n"
@@ -71,7 +75,7 @@ public class MailService {
                     + "<p>The code is valid for 15 minutes.<br>"
                     + "If this wasn't you, please ignore this email.</p>";
         }
-        
+
         try {
             mailClient.send(user.email(), subject, text, html);
         } catch (RestClientException e) {

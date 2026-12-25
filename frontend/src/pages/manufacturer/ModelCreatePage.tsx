@@ -1,10 +1,12 @@
-import {useState} from "react";
-import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
+import {useEffect, useState} from "react";
 import axios from "axios";
 import {Link} from "react-router";
 import type {CreateProductModel} from "../../types/CreateProductModel.ts";
 import type {DatasheetSuggestions} from "../../types/DatasheetSuggestions.ts";
 import {t} from "../../types/translations.ts";
+import type {ProductType} from "../../types/ProductType.ts";
+import type {ProductTemplate} from "../../types/ProductTemplate.ts";
+import ModelImageUpload from "./ModelImageUpload.tsx";
 
 export default function ModelCreatePage() {
 
@@ -20,7 +22,36 @@ export default function ModelCreatePage() {
     const [datasheetMessage, setDatasheetMessage] = useState<string>("");
     const [extracting, setExtracting] = useState<boolean>(false);
     const [datasheetError, setDatasheetError] = useState<string>("");
-    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL');
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imageError, setImageError] = useState<string>("");
+    const [productType, setProductType] = useState<ProductType>("BATTERY");
+    const [productTemplate, setProductTemplate] = useState<ProductTemplate>();
+    const modelFields = productTemplate?.fields.filter(field => field.level === 'MODEL') ?? [];
+
+    useEffect(() => {
+        async function loadTemplates() {
+            try {
+                const response = await axios.get(`/api/templates/${productType}`);
+                setProductTemplate(response.data);
+            } catch (error) {
+                if (axios.isAxiosError(error)) {
+                    setErrorMessage(error.response?.data?.detail ?? "Templates konnten nicht geladen werden");
+                }
+            }
+        }
+
+        void loadTemplates();
+    }, [productType]);
+
+    function handleProductTypeChange(productType: ProductType) {
+        setProductType(productType);
+        setModelData({});
+        setSuggestions({});
+        setUploadId(undefined);
+        setFieldErrors({});
+        setDatasheetMessage("");
+        setDatasheetError("");
+    }
 
     async function handleExtract() {
         if (!file) {
@@ -35,7 +66,7 @@ export default function ModelCreatePage() {
 
         formData.append("file", file);
         formData.append("modelName", modelName);
-        formData.append("productType", BATTERY_TEMPLATE.productType);
+        formData.append("productType", productType);
 
         try {
             const response =
@@ -60,7 +91,7 @@ export default function ModelCreatePage() {
 
         const productData: CreateProductModel = {
             name: modelName,
-            productType: BATTERY_TEMPLATE.productType,
+            productType: productType,
             data: modelData,
             uploadId: uploadId
         };
@@ -73,6 +104,7 @@ export default function ModelCreatePage() {
         try {
             const response = await axios.post('/api/models', productData);
             setModelId(response.data.id);
+            await uploadImage(response.data.id);
             setCreated(true);
         } catch (error) {
             if (axios.isAxiosError(error)) {
@@ -86,11 +118,30 @@ export default function ModelCreatePage() {
         }
     }
 
+    async function uploadImage(newModelId: string) {
+        if (!imageFile) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append("file", imageFile);
+
+        try {
+            await axios.post(`/api/models/${newModelId}/image`, formData);
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setImageError(error.response?.data?.detail ?? "Fehler beim Hochladen des Fotos");
+            }
+        }
+    }
+
     if (created) {
         return (
             <>
+                {imageError && <p style={{color: 'red'}}>{t(imageError)}</p>}
+
                 <h2>{t("Modell erstellt")}</h2>
                 <p>{t("Das Modell wurde erfolgreich erstellt")}</p>
+                <ModelImageUpload modelId={modelId} modelName={modelName} editingLocked={true}/>
                 <Link to={`/manufacturer/models/${modelId}/passports/new`}>{t("Pass für dieses Modell anlegen")}</Link>
                 <Link to="/manufacturer/models">{t("Zu meinen Modellen")}</Link>
             </>
@@ -106,13 +157,23 @@ export default function ModelCreatePage() {
             <h1>{t("Neues Modell erstellen")}</h1>
             {errorMessage && <p style={{color: 'red'}}>{t(errorMessage)}</p>}
             <form onSubmit={handleSubmit}>
+                <label>{t("Produktgruppe")}:
+                    <select value={productType}
+                            onChange={e => handleProductTypeChange(e.target.value as ProductType)}>
+                        <option value="BATTERY">{t("Batterie")}</option>
+                        <option value="TEXTILE">{t("Textilien")}</option>
+                        <option value="TIRE">{t("Reifen")}</option>
+                        <option value="FURNITURE">{t("Möbel")}</option>
+                    </select>
+                </label>
                 <ul>
                     <li>
                         <label>{t("Modellname")}:
                             <input value={modelName} onChange={
                                                          e => setModelName(e.target.value)}/>
                         </label>
-                        {fieldErrors.name && <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
+                        {fieldErrors.name &&
+                            <p style={{color: 'red'}}>{fieldErrors.name.map(message => t(message)).join(" ")}</p>}
                     </li>
 
                     <li>
@@ -121,14 +182,19 @@ export default function ModelCreatePage() {
                                    onChange={e => setFile(e.target.files?.[0] ?? null)}/>
                         </label>
                         <button disabled={!file || modelName.trim() === "" || extracting}
-                                type="button" onClick={handleExtract}>{t("PDF Datenblatt")}
-                            {extracting ? ` ${t("Datenblatt wird ausgewertet …")}` : ` ${t("Vorschläge aus Datenblatt")}`}
+                                type="button" onClick={handleExtract}>
+                            {extracting ? t("Datenblatt wird ausgewertet …") : t("Vorschläge aus Datenblatt")}
                         </button>
                         {datasheetError && <p style={{color: 'red'}}>{t(datasheetError)}</p>}
                         {datasheetMessage && <p>{t(datasheetMessage)}</p>}
 
                     </li>
-
+                    <li>
+                        <label>{t("Foto (JPG oder PNG, max. 2 MB)")}
+                            <input type="file" accept="image/jpeg,image/png"
+                                   onChange={e => setImageFile(e.target.files?.[0] ?? null)}/>
+                        </label>
+                    </li>
                     {modelFields.map(field => (
                         <li key={field.name}>
                             <label>{t(field.label)}:
@@ -139,7 +205,8 @@ export default function ModelCreatePage() {
                             </label>
                             {suggestions[field.name] !== undefined && <p style={{color: 'light-dark(blue, lightblue)'}}>
                                 {t("Vorschlag")}: {suggestions[field.name]}
-                                <button type="button" onClick={() => acceptSuggestion(field.name)}>{t("übernehmen")}</button>
+                                <button type="button"
+                                        onClick={() => acceptSuggestion(field.name)}>{t("übernehmen")}</button>
                             </p>}
 
                             {fieldErrors[field.name] &&

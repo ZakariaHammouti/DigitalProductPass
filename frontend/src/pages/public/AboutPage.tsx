@@ -9,7 +9,8 @@ export default function AboutPage() {
                 <p>{t("Jede Batterie hat eine Geschichte: woraus sie besteht, wie viel CO₂ bei ihrer Herstellung entstanden ist, wie man sie sicher zerlegt und was am Ende mit ihr passiert. Der digitale Batteriepass macht diese Informationen für jede einzelne Batterie abrufbar, einfach per QR-Code.")}</p>
 
                 <p> {t("Grundlage ist die")} <a href="https://eur-lex.europa.eu/eli/reg/2023/1542/oj" target="_blank"
-                                         rel="noopener noreferrer">{t("EU-Batterieverordnung (EU) 2023/1542")}</a>{t(". Ab dem 18. Februar 2027 brauchen unter anderem Batterien für Elektrofahrzeuge, Industriebatterien mit mehr als 2 kWh und Batterien für leichte Verkehrsmittel wie E-Bikes einen digitalen Pass.")}</p>
+                                                rel="noopener noreferrer">{t("EU-Batterieverordnung (EU) 2023/1542")}</a>{t(". Ab dem 18. Februar 2027 brauchen unter anderem Batterien für Elektrofahrzeuge, Industriebatterien mit mehr als 2 kWh und Batterien für leichte Verkehrsmittel wie E-Bikes einen digitalen Pass.")}
+                </p>
 
                 <h2>{t("So funktioniert es")}</h2>
                 <ul>
@@ -39,6 +40,11 @@ export default function AboutPage() {
                     <tr>
                         <td>Recycler</td>
                         <td>{t("zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können eine Batterie als Abfall melden")}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>{t("Aufbereiter/Umnutzer")}</td>
+                        <td>{t("zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können einen Folgepass anlegen")}
                         </td>
                     </tr>
                     <tr>

@@ -9,8 +9,10 @@ public interface PassportRepository extends MongoRepository<Passport, String> {
     boolean existsByModelIdAndSerialNumber(String modelId, String serialNumber);
 
     List<Passport> findAllByManufacturerId(String id);
-    
+
     boolean existsByModelId(String modelId);
+
+    Optional<Passport> findByPredecessorId(String predecessorId);
 
     Optional<Passport> findByIdAndManufacturerId(String id, String manufacturerId);
 }

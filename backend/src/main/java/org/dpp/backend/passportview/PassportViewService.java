@@ -1,10 +1,13 @@
 package org.dpp.backend.passportview;
 
+import org.dpp.backend.exceptions.ImageNotFoundException;
 import org.dpp.backend.exceptions.PassportNotFoundException;
 import org.dpp.backend.exceptions.ProductModelNotFoundException;
 import org.dpp.backend.passport.HistoryEvent;
 import org.dpp.backend.passport.Passport;
 import org.dpp.backend.passport.PassportRepository;
+import org.dpp.backend.productmodel.ModelImage;
+import org.dpp.backend.productmodel.ModelImageRepository;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.template.*;
@@ -22,15 +25,18 @@ public class PassportViewService {
     private final PassportRepository passportRepository;
     private final TemplateService templateService;
     private final UserRepository userRepository;
+    private final ModelImageRepository modelImageRepository;
 
     public PassportViewService(ProductModelRepository productModelRepository,
                                PassportRepository passportRepository,
                                TemplateService templateService,
-                               UserRepository userRepository) {
+                               UserRepository userRepository,
+                               ModelImageRepository modelImageRepository) {
         this.productModelRepository = productModelRepository;
         this.passportRepository = passportRepository;
         this.templateService = templateService;
         this.userRepository = userRepository;
+        this.modelImageRepository = modelImageRepository;
     }
 
     public PassportViewDto getPassportView(String id,
@@ -90,7 +96,27 @@ public class PassportViewService {
                 manufacturerCompany,
                 passport.status(),
                 fields,
-                history
+                history,
+                passport.predecessorId(),
+                passport.newUsage(),
+                passportRepository.findByPredecessorId(passport.id())
+                        .map(Passport::id)
+                        .orElse(null),
+                productModel.productType(),
+                modelImageRepository.existsById(passport.modelId())
         );
+    }
+
+    public ModelImage getImage(String passportId) {
+        Passport passport = passportRepository.findById(passportId).
+                orElseThrow(PassportNotFoundException::new);
+
+        if (!passport.published()) {
+            throw new PassportNotFoundException();
+        }
+
+        return modelImageRepository
+                .findById(passport.modelId()).
+                orElseThrow(ImageNotFoundException::new);
     }
 }

@@ -6,6 +6,7 @@ import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.exceptions.*;
+import org.dpp.backend.productmodel.ModelImageRepository;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.productmodel.ProductModelService;
@@ -36,11 +37,12 @@ class PassportServiceTest {
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
     private final DatasheetUploadRepository datasheetUploadRepository = mock(DatasheetUploadRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
+    private final ModelImageRepository modelImageRepository = mock(ModelImageRepository.class);
 
     private final UserService userService = new UserService(userRepository);
     private final ProductModelService productModelService = new ProductModelService(
             productModelRepository, userService, new ValidationService(), new TemplateService(),
-            datasheetUploadRepository, passportRepository);
+            datasheetUploadRepository, passportRepository, modelImageRepository);
     private final PassportService passportService = new PassportService(
             passportRepository, productModelService, userService,
             new TemplateService(), new ValidationService(), "http://localhost:5173",
@@ -65,6 +67,7 @@ class PassportServiceTest {
                 .data(Map.of("chemistry", "LFP", "capacityKWh", "75"))
                 .build();
         when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel));
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(ownModel));
     }
 
     @Test
@@ -566,7 +569,7 @@ class PassportServiceTest {
                 .manufacturerId("u1")
                 .name("Lithium Ionen Akku PowerCell X200 Industrial mit sehr langem Namen")
                 .build();
-        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(model));
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(model));
         Passport published = existingPassport().toBuilder().published(true).build();
         when(passportRepository.findByIdAndManufacturerId("p1", "u1")).thenReturn(Optional.of(published));
 
@@ -687,5 +690,125 @@ class PassportServiceTest {
         assertThat(saved.data())
                 .containsEntry("manufacturingDate", "2026-12-01")
                 .containsEntry("manufacturingPlace", "Berlin");
+    }
+
+    private void refurbisherAndPublishedPassportExist() {
+        AppUser refurbisher = AppUser.builder()
+                .id("s1")
+                .username("refurbisher")
+                .company("ReBattery GmbH")
+                .role(Role.SECOND_LIFE)
+                .accountStatus(AccountStatus.ACTIVE)
+                .build();
+        when(userRepository.findByUsername("refurbisher")).thenReturn(Optional.of(refurbisher));
+
+        ProductModel model = ProductModel.builder().id("m1").productType("BATTERY").build();
+        when(productModelRepository.findById("m1")).thenReturn(Optional.of(model));
+
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(published));
+    }
+
+    private CreateFollowUpPassportRequestDto followUpDto(Map<String, Object> data) {
+        return new CreateFollowUpPassportRequestDto("Hausspeicher", "RB-0001", data);
+    }
+
+    private final Map<String, Object> followUpData = Map.of(
+            "manufacturingDate", "2026-12-25",
+            "manufacturingPlace", "Köln",
+            "testReports", "Isolation bestanden");
+
+    @Test
+    void createFollowUpPassport_savesPublishedRefurbishedPassport() {
+        refurbisherAndPublishedPassportExist();
+
+        passportService.createFollowUpPassport(followUpDto(followUpData), "p1", "refurbisher");
+
+        ArgumentCaptor<Passport> captor = ArgumentCaptor.forClass(Passport.class);
+        verify(passportRepository).save(captor.capture());
+        Passport saved = captor.getValue();
+
+        assertThat(saved.id()).isNotEqualTo("p1");
+        assertThat(saved.modelId()).isEqualTo("m1");
+        assertThat(saved.manufacturerId()).isEqualTo("s1");
+        assertThat(saved.serialNumber()).isEqualTo("RB-0001");
+        assertThat(saved.status()).isEqualTo(PassportStatus.REFURBISHED);
+        assertThat(saved.published()).isTrue();
+        assertThat(saved.data()).isEqualTo(followUpData);
+        assertThat(saved.predecessorId()).isEqualTo("p1");
+        assertThat(saved.newUsage()).isEqualTo("Hausspeicher");
+        assertThat(saved.history()).hasSize(1);
+        assertThat(saved.history().getFirst().type()).isEqualTo(HistoryEventType.REFURBISHED);
+        assertThat(saved.history().getFirst().actor()).isEqualTo("ReBattery GmbH");
+    }
+
+    @Test
+    void createFollowUpPassport_throws_whenSuccessorExists() {
+        refurbisherAndPublishedPassportExist();
+        when(passportRepository.findByPredecessorId("p1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.createFollowUpPassport(followUpDto(followUpData), "p1", "refurbisher"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void createFollowUpPassport_throws_whenOldPassportIsWaste() {
+        refurbisherAndPublishedPassportExist();
+        Passport waste = existingPassport().toBuilder().published(true).status(PassportStatus.WASTE).build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(waste));
+
+        assertThatThrownBy(() -> passportService.createFollowUpPassport(followUpDto(followUpData), "p1", "refurbisher"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void createFollowUpPassport_throws_whenOldPassportIsNotPublished() {
+        refurbisherAndPublishedPassportExist();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.createFollowUpPassport(followUpDto(followUpData), "p1", "refurbisher"))
+                .isInstanceOf(PassportNotFoundException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void createFollowUpPassport_throws_whenSerialNumberExists() {
+        refurbisherAndPublishedPassportExist();
+        when(passportRepository.existsByModelIdAndSerialNumber("m1", "RB-0001")).thenReturn(true);
+
+        assertThatThrownBy(() -> passportService.createFollowUpPassport(followUpDto(followUpData), "p1", "refurbisher"))
+                .isInstanceOf(SerialNumberAlreadyExistsException.class);
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void createFollowUpPassport_throws_whenDataIsWrongOrMissing() {
+        refurbisherAndPublishedPassportExist();
+
+        assertThatThrownBy(() -> passportService.createFollowUpPassport(
+                followUpDto(Map.of("manufacturingDate", "gestern")), "p1", "refurbisher"))
+                .isInstanceOfSatisfying(InvalidFieldValuesException.class, e ->
+                        assertThat(e.getErrors()).containsOnlyKeys("manufacturingDate", "testReports"));
+
+        verify(passportRepository, never()).save(any());
+    }
+
+    @Test
+    void reportWaste_throws_whenSuccessorExists() {
+        recyclerExists();
+        Passport published = existingPassport().toBuilder().published(true).build();
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(published));
+        when(passportRepository.findByPredecessorId("p1")).thenReturn(Optional.of(existingPassport()));
+
+        assertThatThrownBy(() -> passportService.reportWaste("p1", "recycler"))
+                .isInstanceOf(StatusChangeNotAllowedException.class);
+
+        verify(passportRepository, never()).save(any());
     }
 }

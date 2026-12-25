@@ -1,10 +1,10 @@
 import {Link, useParams} from "react-router";
 import {useEffect, useState} from "react";
 import axios from "axios";
-import {BATTERY_TEMPLATE} from "../../templates/BatteryTemplate.ts";
 import type {UpdatePassport} from "../../types/UpdatePassport.ts";
 import {passportStateLabels} from "../../labels/labels.ts";
 import {t} from "../../types/translations.ts";
+import type {ProductTemplate} from "../../types/ProductTemplate.ts";
 
 export default function PassportEditPage() {
     const [loadError, setLoadError] = useState<string>("");
@@ -13,8 +13,6 @@ export default function PassportEditPage() {
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [passportData, setPassportData] = useState<Record<string, string>>({});
     const [lastSavedPassportData, setLastSavedPassportData] = useState<Record<string, string>>({});
-    const modelFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'MODEL');
-    const itemFields = BATTERY_TEMPLATE.fields.filter(field => field.level === 'ITEM');
     const [modelData, setModelData] = useState<Record<string, string>>({});
     const {id} = useParams();
     const [saving, setSaving] = useState<boolean>(false);
@@ -22,11 +20,12 @@ export default function PassportEditPage() {
     const [serialNumber, setSerialNumber] = useState<string>("");
     const [modelId, setModelId] = useState<string>("");
     const [publishingDialog, setPublishingDialog] = useState<boolean>(false);
-
     const [published, setPublished] = useState<boolean>(false);
     const [modelLocked, setModelLocked] = useState<boolean>(false);
-
     const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({});
+    const [productTemplate, setProductTemplate] = useState<ProductTemplate>();
+    const modelFields = productTemplate?.fields.filter(field => field.level === 'MODEL') ?? [];
+    const itemFields = productTemplate?.fields.filter(field => field.level === 'ITEM') ?? [];
 
     useEffect(() => {
         async function loadPassport() {
@@ -41,7 +40,8 @@ export default function PassportEditPage() {
                 const modelResponse = await axios.get(`/api/models/${passportResponse.data.modelId}`);
                 setModelData(modelResponse.data.data);
                 setModelLocked(modelResponse.data.locked);
-
+                const templateResponse = await axios.get(`/api/templates/${modelResponse.data.productType}`);
+                setProductTemplate(templateResponse.data);
                 const validationResponse = await axios.get(`/api/passports/${id}/validation`);
                 setValidationErrors(validationResponse.data);
             } catch (error) {
@@ -171,7 +171,8 @@ export default function PassportEditPage() {
                                         </li>
                                     ))}
                                 </ul>
-                                <button disabled={published || !passportDataChanged || saving} type="submit">{t("Speichern")}
+                                <button disabled={published || !passportDataChanged || saving}
+                                        type="submit">{t("Speichern")}
                                 </button>
 
                                 <Link to="/manufacturer/passports">{published ? t("Zurück") : t("Abbrechen")}</Link>
@@ -179,15 +180,17 @@ export default function PassportEditPage() {
                             </form>
                             <p>{t("Zustand")}: {t(passportStateLabels[published ? 'PUBLISHED' : complete ? 'DRAFT' :
                                 'INCOMPLETE'])}</p>
-                            {published && <p>{t("Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.")}</p>}
+                            {published &&
+                                <p>{t("Pass wurde veröffentlicht und kann nicht mehr bearbeitet werden.")}</p>}
 
                             {published && <img src={`/api/passports/${id}/qr`}
                                                alt="QR-Code" width={300}/>
                             }
-                            {published && <a href={`/api/passports/${id}/qr`} download={`qr-${serialNumber}.png`}>{t("QR-Code herunterladen")}</a>}
+                            {published && <a href={`/api/passports/${id}/qr`}
+                                             download={`qr-${serialNumber}.png`}>{t("QR-Code herunterladen")}</a>}
 
                             <ul style={{color: 'red'}}>
-                                {BATTERY_TEMPLATE.fields
+                                {productTemplate?.fields
                                     .filter(field => validationErrors[field.name])
                                     .map(field => (
                                         <li key={field.name}>

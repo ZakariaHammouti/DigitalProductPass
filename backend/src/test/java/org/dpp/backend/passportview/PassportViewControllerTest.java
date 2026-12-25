@@ -1,9 +1,12 @@
 package org.dpp.backend.passportview;
 
+import org.bson.types.Binary;
 import org.dpp.backend.passport.HistoryEvent;
 import org.dpp.backend.passport.HistoryEventType;
 import org.dpp.backend.passport.Passport;
 import org.dpp.backend.passport.PassportRepository;
+import org.dpp.backend.productmodel.ModelImage;
+import org.dpp.backend.productmodel.ModelImageRepository;
 import org.dpp.backend.productmodel.ProductModel;
 import org.dpp.backend.productmodel.ProductModelRepository;
 import org.dpp.backend.user.AccountStatus;
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -28,8 +32,7 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,6 +49,9 @@ class PassportViewControllerTest {
 
     @MockitoBean
     private PassportRepository passportRepository;
+
+    @MockitoBean
+    private ModelImageRepository modelImageRepository;
 
     @BeforeEach
     void publishedPassportAndUsersExist() {
@@ -125,5 +131,37 @@ class PassportViewControllerTest {
         mockMvc.perform(get("/api/view/passports/unknown"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
+    }
+
+    @Test
+    void getView_asSecondLife_returnsRecyclerFieldsButNoTestReports() throws Exception {
+        activeUser("refurbisher", Role.SECOND_LIFE);
+
+        mockMvc.perform(get("/api/view/passports/p1")
+                        .with(user("refurbisher").roles("SECOND_LIFE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields[*].name", hasItem("disassemblyInstructions")))
+                .andExpect(jsonPath("$.fields[*].name", not(hasItem("testReports"))));
+    }
+
+    @Test
+    void getImage_withoutLogin_returnsImage() throws Exception {
+        byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1};
+        when(modelImageRepository.findById("m1"))
+                .thenReturn(Optional.of(new ModelImage("m1", new Binary(jpg), "image/jpeg")));
+
+        mockMvc.perform(get("/api/view/passports/p1/image"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(content().bytes(jpg));
+    }
+
+    @Test
+    void getImage_returns404_whenModelHasNoImage() throws Exception {
+        when(modelImageRepository.findById("m1")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/view/passports/p1/image"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Bild nicht gefunden"));
     }
 }

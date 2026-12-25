@@ -44,3 +44,4 @@ jobs:
             -Dsonar.projectKey=zakariahammouti-1_DigitalProductPass_frontend
             -Dsonar.sources=src
             -Dsonar.coverage.exclusions=**/*
+            -Dsonar.cpd.exclusions=src/types/translations.ts

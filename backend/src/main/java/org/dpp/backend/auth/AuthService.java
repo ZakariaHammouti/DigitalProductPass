@@ -31,7 +31,8 @@ public class AuthService {
     public void register(RegisterRequestDto registerRequestDto) {
 
         if (registerRequestDto.role() != Role.MANUFACTURER
-                && registerRequestDto.role() != Role.RECYCLER) {
+                && registerRequestDto.role() != Role.RECYCLER
+                && registerRequestDto.role() != Role.SECOND_LIFE) {
             throw new RoleNotAllowedException();
         }
 

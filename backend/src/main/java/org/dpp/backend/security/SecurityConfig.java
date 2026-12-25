@@ -34,6 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/models/**").hasRole("MANUFACTURER")
                         .requestMatchers("/api/passports/**").hasRole("MANUFACTURER")
                         .requestMatchers("/api/recycler/**").hasRole("RECYCLER")
+                        .requestMatchers("/api/second-life/**").hasRole("SECOND_LIFE")
                         // sonst nur für angemeldete User
                         .requestMatchers("/api/view/**").permitAll()
                         .requestMatchers("/api/**").authenticated()

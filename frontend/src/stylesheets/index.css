@@ -368,3 +368,9 @@ dialog {
     margin: 0;
     cursor: pointer;
 }
+
+.product-image {
+    display: block;
+    max-width: min(100%, 400px);
+    height: auto;
+}

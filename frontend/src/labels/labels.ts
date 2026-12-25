@@ -15,13 +15,15 @@ export const eventLabels: Record<HistoryEventType, string> = {
     PRODUCED: "Angelegt",
     PUBLISHED: "Veröffentlicht",
     REPORTED_AS_WASTE: "Als Abfall gemeldet",
+    REFURBISHED: "Aufbereitet"
 };
 
 export const roleLabels: Record<AppUser['role'], string> = {
     ADMIN: "Admin",
     MANUFACTURER: "Hersteller",
     RECYCLER: "Recycler",
-    AUTHORITY: "Behörde"
+    AUTHORITY: "Behörde",
+    SECOND_LIFE: "Aufbereiter/Umnutzer"
 };
 
 export const passportStateLabels: Record<PassportOverview['state'], string> = {
@@ -57,5 +59,8 @@ export const adminActionLabels: Record<AdminActionType, string> = {
 };
 
 export const productTypeLabels: Record<string, string> = {
-    BATTERY: "Batterie"
+    BATTERY: "Batterie",
+    TEXTILE: "Textilien",
+    TIRE: "Reifen",
+    FURNITURE: "Möbel",
 };
