@@ -25,7 +25,7 @@ class AiClientTest {
     private static final String BASE_URL = "http://ai.test";
     private static final List<TemplateField> FIELDS = List.of(
             new TemplateField("chemistry", FieldType.TEXT, true, FieldLevel.MODEL,
-                    "Batteriechemie", List.of(Visibility.PUBLIC)));
+                    "Batteriechemie", List.of(Visibility.PUBLIC), null, null));
 
     @Test
     void suggest_throwsException_whenApiKeyIsBlank() {

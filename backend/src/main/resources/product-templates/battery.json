@@ -43,6 +43,8 @@
       "type": "NUMBER",
       "required": true,
       "level": "MODEL",
+      "min": 0,
+      "max": 100,
       "visibility": [
         "PUBLIC",
         "RECYCLER",

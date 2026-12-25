@@ -54,6 +54,9 @@ public class ValidationService {
                 case NUMBER -> {
                     if (!isNumber(value)) {
                         errors.put(fieldName, List.of("Muss eine Zahl sein"));
+                    } else if (!isInRange(value, field.get())) {
+                        errors.put(fieldName, List.of("Muss zwischen " + field.get().min()
+                                + " und " + field.get().max() + " liegen"));
                     }
                 }
                 case DATE -> {
@@ -77,6 +80,16 @@ public class ValidationService {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    // Grenzen gelten nur, wenn das Template beide angibt
+    private boolean isInRange(String value, TemplateField field) {
+        if (field.min() == null || field.max() == null) {
+            return true;
+        }
+        BigDecimal number = new BigDecimal(value);
+        return number.compareTo(BigDecimal.valueOf(field.min())) >= 0
+                && number.compareTo(BigDecimal.valueOf(field.max())) <= 0;
     }
 
     private boolean isDate(String value) {
