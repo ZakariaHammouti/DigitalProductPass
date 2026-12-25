@@ -4,5 +4,6 @@ public enum Role {
     ADMIN,
     MANUFACTURER,
     RECYCLER,
+    SECOND_LIFE,
     AUTHORITY
 }

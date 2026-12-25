@@ -121,6 +121,7 @@ export default function ApplicationPage() {
                                     <option value="">{t("Alle")}</option>
                                     <option value="MANUFACTURER">{t("Hersteller")}</option>
                                     <option value="RECYCLER">Recycler</option>
+                                    <option value="SECOND_LIFE">{t("Aufbereiter/Umnutzer")}</option>
                                 </select>
                             </label>
                         </th>
@@ -184,7 +185,8 @@ export default function ApplicationPage() {
 
                     <p>
                         {t("Handelsregister")}: {toCheck.commercialRegisterNumber}, {toCheck.registerCourt}{" "}
-                        <a href={HANDELSREGISTER_URL} target="_blank" rel="noopener noreferrer">{t("Handelsregister öffnen")}</a>
+                        <a href={HANDELSREGISTER_URL} target="_blank"
+                           rel="noopener noreferrer">{t("Handelsregister öffnen")}</a>
                     </p>
                     <p>{t("Unter „Normale Suche“ suchen und die Geschäftsanschrift für den Brief übernehmen.")}</p>
 
@@ -192,7 +194,8 @@ export default function ApplicationPage() {
                         <>
                             <p>
                                 {t("EAR-Nummer")}: {toCheck.earNumber}{" "}
-                                <a href={EAR_URL} target="_blank" rel="noopener noreferrer">{t("EAR-Verzeichnis öffnen")}</a>
+                                <a href={EAR_URL} target="_blank"
+                                   rel="noopener noreferrer">{t("EAR-Verzeichnis öffnen")}</a>
                             </p>
                             <p>{t("Im Verzeichnis der Batteriehersteller nach der Nummer oder dem Firmennamen suchen.")}</p>
                         </>

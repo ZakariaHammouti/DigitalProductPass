@@ -5,6 +5,8 @@ import org.dpp.backend.user.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.client.RestClientException;
@@ -97,5 +99,13 @@ class MailServiceTest {
 
         verify(mailClient).send(eq("firma@test.de"), eq("Your password has been changed"),
                 contains("contact the operator"), contains("contact the operator"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"RECYCLER,Recycler", "SECOND_LIFE,Aufbereiter/Umnutzer", "AUTHORITY,AUTHORITY"})
+    void notifyAdminAboutApplication_showsRoleName(Role role, String name) {
+        mailService.notifyAdminAboutApplication(manufacturer.toBuilder().role(role).build());
+
+        verify(mailClient).send(any(), any(), contains("Rolle: " + name), any());
     }
 }

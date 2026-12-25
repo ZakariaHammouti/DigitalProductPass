@@ -21,7 +21,8 @@ export const roleLabels: Record<AppUser['role'], string> = {
     ADMIN: "Admin",
     MANUFACTURER: "Hersteller",
     RECYCLER: "Recycler",
-    AUTHORITY: "Behörde"
+    AUTHORITY: "Behörde",
+    SECOND_LIFE: "Aufbereiter/Umnutzer"
 };
 
 export const passportStateLabels: Record<PassportOverview['state'], string> = {

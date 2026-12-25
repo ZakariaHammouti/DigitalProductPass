@@ -47,6 +47,7 @@ const english: Record<string, string> = {
 
     // Rollen, Zustände und Ereignisse (labels.ts)
     "Hersteller": "Manufacturer",
+    "Aufbereiter/Umnutzer": "Refurbisher/Repurposer",
     "Behörde": "Authority",
     "Aufbereitet": "Refurbished",
     "Umgenutzt": "Repurposed",
@@ -111,6 +112,8 @@ const english: Record<string, string> = {
         "Chemistry, capacity, carbon footprint, recycled content, manufacturing date, status and history",
     "zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können eine Batterie als Abfall melden":
         "additionally composition, dismantling instructions, safety instructions and manufacturing place; can report a battery as waste",
+    "zusätzlich Zusammensetzung, Demontageanleitung, Sicherheitshinweise und Herstellungsort; können einen Folgepass anlegen":
+        "additionally composition, dismantling instructions, safety instructions and manufacturing place; can create a follow-up passport",
     "alle Angaben, zusätzlich Prüfberichte": "all information, including test reports",
 
     // Passansicht
@@ -323,8 +326,8 @@ const english: Record<string, string> = {
     "Zu viele Fehlversuche – bitte beim Admin melden": "Too many failed attempts – please contact the admin",
     "Dieser Benutzername ist bereits vergeben": "This username is already taken",
     "Diese E-Mail ist bereits vergeben": "This email is already taken",
-    "Registrierung nur als Hersteller oder Recycler möglich":
-        "Registration is only possible as manufacturer or recycler",
+    "Registrierung nur als Hersteller, Recycler oder Aufbereiter/Umnutzer möglich":
+        "Registration is only possible as manufacturer, recycler or refurbisher/repurposer",
     "EAR-Nummer ist für Hersteller Pflicht": "EAR number is required for manufacturers",
     "Benutzer nicht gefunden": "User not found",
     "Antrag wurde bereits bearbeitet": "Application has already been processed",
@@ -355,6 +358,8 @@ const english: Record<string, string> = {
     "Modellname darf nicht leer sein": "Model name must not be empty",
     "Produkttyp darf nicht leer sein": "Product type must not be empty",
     "Seriennummer darf nicht leer sein": "Serial number must not be empty",
+    "Neue Verwendung darf nicht leer sein": "New usage must not be empty",
+    "Daten dürfen nicht fehlen": "Data must not be missing",
     "Seriennummer darf höchstens 24 Zeichen lang sein": "Serial number must not be longer than 24 characters",
 
     // Meldungen vom Backend: Modelle und Pässe

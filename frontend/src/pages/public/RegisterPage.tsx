@@ -81,7 +81,8 @@ export default function RegisterPage() {
                     <input required autoComplete="username" value={userName}
                            onChange={event => setUserName(event.target.value)}/>
                 </label>
-                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.username &&
+                    <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("Passwort")}
@@ -89,27 +90,31 @@ export default function RegisterPage() {
                            onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
-                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.password &&
+                    <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("E-Mail")}
                     <input required autoComplete="email" value={email}
                            onChange={event => setEmail(event.target.value)} type="email"/>
                 </label>
-                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.email &&
+                    <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("Firma")}
                     <input required autoComplete="organization" value={company}
                            onChange={event => setCompany(event.target.value)}/>
                 </label>
-                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.company &&
+                    <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
                 <label>
                     {t("USt-IdNr.")}
                     <input required autoComplete="off" value={vatId}
                            onChange={event => setVatId(event.target.value.toUpperCase().replace(/\s/g, ""))}/>
                 </label>
-                {fieldErrors.vatId && <p style={{color: 'red'}}>{fieldErrors.vatId.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.vatId &&
+                    <p style={{color: 'red'}}>{fieldErrors.vatId.map(message => t(message)).join(" ")}</p>}
                 <label>
                     {t("Handelsregisternummer")}
                     <input required autoComplete="off" value={commercialRegisterNumber}
@@ -122,7 +127,8 @@ export default function RegisterPage() {
                     <input required autoComplete="off" value={registerCourt}
                            onChange={event => setRegisterCourt(event.target.value)}/>
                 </label>
-                {fieldErrors.registerCourt && <p style={{color: 'red'}}>{fieldErrors.registerCourt.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.registerCourt &&
+                    <p style={{color: 'red'}}>{fieldErrors.registerCourt.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("Rolle")}
@@ -131,9 +137,11 @@ export default function RegisterPage() {
                         <option value="" disabled>{t("Bitte Rolle wählen")}</option>
                         <option value="MANUFACTURER">{t("Hersteller")}</option>
                         <option value="RECYCLER">Recycler</option>
+                        <option value="SECOND_LIFE">{t("Aufbereiter/Umnutzer")}</option>
                     </select>
                 </label>
-                {fieldErrors.role && <p style={{color: 'red'}}>{fieldErrors.role.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.role &&
+                    <p style={{color: 'red'}}>{fieldErrors.role.map(message => t(message)).join(" ")}</p>}
 
                 {role === 'MANUFACTURER' && (
                     <label>

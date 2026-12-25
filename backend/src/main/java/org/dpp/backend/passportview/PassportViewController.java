@@ -29,10 +29,11 @@ public class PassportViewController {
             return Visibility.PUBLIC;
         }
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (authority.getAuthority().equals("ROLE_RECYCLER")) {
+            if ("ROLE_RECYCLER".equals(authority.getAuthority())
+                    || "ROLE_SECOND_LIFE".equals(authority.getAuthority())) {
                 return Visibility.RECYCLER;
             }
-            if (authority.getAuthority().equals("ROLE_AUTHORITY")) {
+            if ("ROLE_AUTHORITY".equals(authority.getAuthority())) {
                 return Visibility.AUTHORITY;
             }
         }

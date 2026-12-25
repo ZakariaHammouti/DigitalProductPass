@@ -126,4 +126,15 @@ class PassportViewControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Pass nicht gefunden"));
     }
+
+    @Test
+    void getView_asSecondLife_returnsRecyclerFieldsButNoTestReports() throws Exception {
+        activeUser("refurbisher", Role.SECOND_LIFE);
+
+        mockMvc.perform(get("/api/view/passports/p1")
+                        .with(user("refurbisher").roles("SECOND_LIFE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields[*].name", hasItem("disassemblyInstructions")))
+                .andExpect(jsonPath("$.fields[*].name", not(hasItem("testReports"))));
+    }
 }

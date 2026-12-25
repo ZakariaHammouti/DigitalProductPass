@@ -23,6 +23,8 @@ public record Passport(
         Map<String, Object> data,
         List<HistoryEvent> history,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String predecessorId,
+        String newUsage
 ) {
 }

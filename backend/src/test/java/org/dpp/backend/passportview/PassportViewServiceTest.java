@@ -140,4 +140,25 @@ class PassportViewServiceTest {
 
         assertThat(view.manufacturerCompany()).isNull();
     }
+
+    @Test
+    void getPassportView_showsPredecessorUsageAndSuccessor() {
+        when(passportRepository.findById("p1")).thenReturn(Optional.of(
+                publishedPassport.toBuilder().predecessorId("p0").newUsage("Hausspeicher").build()));
+        when(passportRepository.findByPredecessorId("p1"))
+                .thenReturn(Optional.of(Passport.builder().id("p2").build()));
+
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.predecessorId()).isEqualTo("p0");
+        assertThat(view.newUsage()).isEqualTo("Hausspeicher");
+        assertThat(view.successorId()).isEqualTo("p2");
+    }
+
+    @Test
+    void getPassportView_hasNoSuccessor_whenNoneExists() {
+        PassportViewDto view = passportViewService.getPassportView("p1", Visibility.PUBLIC);
+
+        assertThat(view.successorId()).isNull();
+    }
 }

@@ -26,6 +26,7 @@ import ChangePasswordPage from "./pages/account/ChangePasswordPage.tsx";
 import AdminActionPage from "./pages/admin/AdminActionPage.tsx";
 import ForgotPasswordPage from "./pages/public/ForgotPasswordPage.tsx";
 import {t} from "./types/translations.ts";
+import SecondLifePage from "./pages/second-life/SecondLifePage.tsx";
 
 function startPageFor(role: string) {
     switch (role) {
@@ -37,6 +38,8 @@ function startPageFor(role: string) {
             return '/recycler';
         case 'AUTHORITY':
             return '/authority';
+        case 'SECOND_LIFE':
+            return '/second-life';
         default:
             return '/';
     }
@@ -284,6 +287,11 @@ export default function App() {
                                             appUser?.role === 'RECYCLER' ? <RecyclerPage/> :
                                                 <Navigate to="/" replace/>
                                         }/>
+
+                <Route path="/second-life" element={
+                                               appUser?.role === 'SECOND_LIFE' ? <SecondLifePage/> :
+                                                   <Navigate to="/" replace/>
+                                           }/>
 
                 <Route path="/authority" element={
                                              appUser?.role === 'AUTHORITY' ? <AuthorityPage/> :

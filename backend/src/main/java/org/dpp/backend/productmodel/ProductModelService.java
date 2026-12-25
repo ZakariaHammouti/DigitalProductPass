@@ -112,6 +112,11 @@ public class ProductModelService {
         return getOwnProductModel(id, userService.getUserByUsername(username));
     }
 
+    public ProductModel getProductModel(String id) {
+        return productModelRepository.findById(id)
+                .orElseThrow(ProductModelNotFoundException::new);
+    }
+
     public ProductModel getOwnProductModel(String id, AppUser manufacturer) {
         return productModelRepository.findByIdAndManufacturerId(id, manufacturer.id())
                 .orElseThrow(ProductModelNotFoundException::new);

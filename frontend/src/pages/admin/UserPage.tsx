@@ -97,6 +97,7 @@ export default function UserPage({appUser}: { appUser: AppUser }) {
                                     <option value="MANUFACTURER">{t("Hersteller")}</option>
                                     <option value="RECYCLER">Recycler</option>
                                     <option value="AUTHORITY">{t("Behörde")}</option>
+                                    <option value="SECOND_LIFE">{t("Aufbereiter/Umnutzer")}</option>
                                 </select>
                             </label>
                         </th>

@@ -90,7 +90,12 @@ public class PassportViewService {
                 manufacturerCompany,
                 passport.status(),
                 fields,
-                history
+                history,
+                passport.predecessorId(),
+                passport.newUsage(),
+                passportRepository.findByPredecessorId(passport.id())
+                        .map(Passport::id)
+                        .orElse(null)
         );
     }
 }

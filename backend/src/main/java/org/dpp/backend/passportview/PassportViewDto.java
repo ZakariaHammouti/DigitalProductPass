@@ -12,6 +12,9 @@ public record PassportViewDto(
         String manufacturerCompany,
         PassportStatus status,
         List<ViewField> fields,
-        List<HistoryEvent> history
+        List<HistoryEvent> history,
+        String predecessorId,
+        String newUsage,
+        String successorId
 ) {
 }
