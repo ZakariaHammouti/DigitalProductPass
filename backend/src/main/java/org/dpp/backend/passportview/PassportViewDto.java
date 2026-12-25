@@ -16,6 +16,7 @@ public record PassportViewDto(
         String predecessorId,
         String newUsage,
         String successorId,
-        String productType
+        String productType,
+        boolean hasImage
 ) {
 }

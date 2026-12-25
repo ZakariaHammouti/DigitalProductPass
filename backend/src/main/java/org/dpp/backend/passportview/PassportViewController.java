@@ -1,6 +1,9 @@
 package org.dpp.backend.passportview;
 
+import org.dpp.backend.productmodel.ModelImage;
 import org.dpp.backend.template.Visibility;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,5 +41,14 @@ public class PassportViewController {
             }
         }
         return Visibility.PUBLIC;
+    }
+
+    @GetMapping("/{passportId}/image")
+    public ResponseEntity<byte[]> getImage(@PathVariable String passportId) {
+        ModelImage image = passportViewService.getImage(passportId);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .body(image.content().getData());
     }
 }

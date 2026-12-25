@@ -1,5 +1,6 @@
 package org.dpp.backend.productmodel;
 
+import org.bson.types.Binary;
 import org.dpp.backend.aisuggestions.DatasheetUpload;
 import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.exceptions.*;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,13 +26,15 @@ public class ProductModelServiceTest {
     private final ProductModelRepository productModelRepository = mock(ProductModelRepository.class);
     private final DatasheetUploadRepository datasheetUploadRepository = mock(DatasheetUploadRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
+    private final ModelImageRepository modelImageRepository = mock(ModelImageRepository.class);
     private final ProductModelService productModelService = new ProductModelService(
             productModelRepository,
             new UserService(userRepository),
             new ValidationService(),
             new TemplateService(),
             datasheetUploadRepository,
-            mock(PassportRepository.class));
+            mock(PassportRepository.class),
+            modelImageRepository);
 
     @BeforeEach
     void manufacturerExists() {
@@ -333,5 +337,110 @@ public class ProductModelServiceTest {
 
         verify(productModelRepository, never()).save(any());
         verify(datasheetUploadRepository, never()).save(any());
+    }
+
+    private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1};
+    private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+
+    private void modelExists(boolean locked) {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1"))
+                .thenReturn(Optional.of(existingModel().toBuilder().locked(locked).build()));
+    }
+
+    @Test
+    void saveImage_savesJpg() {
+        modelExists(false);
+
+        productModelService.saveImage("m1", JPG, "maker");
+
+        verify(modelImageRepository).save(new ModelImage("m1", new Binary(JPG), "image/jpeg"));
+    }
+
+    @Test
+    void saveImage_savesPng() {
+        modelExists(false);
+
+        productModelService.saveImage("m1", PNG, "maker");
+
+        verify(modelImageRepository).save(new ModelImage("m1", new Binary(PNG), "image/png"));
+    }
+
+    @Test
+    void saveImage_throws_whenFileIsNoImage() {
+        modelExists(false);
+
+        assertThatThrownBy(() -> productModelService.saveImage("m1", "kein Bild".getBytes(), "maker"))
+                .isInstanceOf(InvalidImageException.class);
+
+        verify(modelImageRepository, never()).save(any());
+    }
+
+    @Test
+    void saveImage_throws_whenFileIsEmpty() {
+        modelExists(false);
+
+        assertThatThrownBy(() -> productModelService.saveImage("m1", new byte[0], "maker"))
+                .isInstanceOf(InvalidImageException.class);
+    }
+
+    @Test
+    void saveImage_throws_whenFileIsTooLarge() {
+        modelExists(false);
+        byte[] tooLarge = Arrays.copyOf(JPG, 2 * 1024 * 1024 + 1);
+
+        assertThatThrownBy(() -> productModelService.saveImage("m1", tooLarge, "maker"))
+                .isInstanceOf(InvalidImageException.class);
+
+        verify(modelImageRepository, never()).save(any());
+    }
+
+    @Test
+    void saveImage_throws_whenModelIsForeign() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productModelService.saveImage("m1", JPG, "maker"))
+                .isInstanceOf(ProductModelNotFoundException.class);
+
+        verify(modelImageRepository, never()).save(any());
+    }
+
+    @Test
+    void saveImage_savesImage_whenModelIsLockedWithoutImage() {
+        modelExists(true);
+        when(modelImageRepository.existsById("m1")).thenReturn(false);
+
+        productModelService.saveImage("m1", JPG, "maker");
+
+        verify(modelImageRepository).save(any(ModelImage.class));
+    }
+
+    @Test
+    void saveImage_throws_whenModelIsLockedWithImage() {
+        modelExists(true);
+        when(modelImageRepository.existsById("m1")).thenReturn(true);
+
+        assertThatThrownBy(() -> productModelService.saveImage("m1", JPG, "maker"))
+                .isInstanceOf(ModelLockedException.class);
+
+        verify(modelImageRepository, never()).save(any());
+    }
+
+    @Test
+    void getOwnImage_throws_whenModelIsForeign() {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productModelService.getOwnImage("m1", "maker"))
+                .isInstanceOf(ProductModelNotFoundException.class);
+
+        verify(modelImageRepository, never()).findById(any());
+    }
+
+    @Test
+    void getOwnImage_throws_whenModelHasNoImage() {
+        modelExists(false);
+        when(modelImageRepository.findById("m1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productModelService.getOwnImage("m1", "maker"))
+                .isInstanceOf(ImageNotFoundException.class);
     }
 }

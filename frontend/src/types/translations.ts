@@ -416,6 +416,12 @@ const english: Record<string, string> = {
     "Reifen": "Tires",
     "Möbel": "Furniture",
     "Templates konnten nicht geladen werden": "Templates could not be loaded",
+    "Nur JPG oder PNG bis 2 MB erlaubt": "Only JPG or PNG up to 2 MB allowed",
+    "Bild nicht gefunden": "Image not found",
+    "Foto (JPG oder PNG, max. 2 MB)": "Photo (JPG or PNG, max. 2 MB)",
+    "Foto hochladen": "Upload photo",
+    "Foto gespeichert": "Photo saved",
+    "Fehler beim Hochladen des Fotos": "Uploading the photo failed",
 };
 
 export function t(text: string) {

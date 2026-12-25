@@ -1,5 +1,6 @@
 package org.dpp.backend.productmodel;
 
+import org.bson.types.Binary;
 import org.dpp.backend.aisuggestions.DatasheetUploadRepository;
 import org.dpp.backend.passport.PassportRepository;
 import org.dpp.backend.user.AccountStatus;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -46,6 +49,9 @@ class ProductModelControllerTest {
 
     @MockitoBean
     private DatasheetUploadRepository datasheetUploadRepository;
+
+    @MockitoBean
+    private ModelImageRepository modelImageRepository;
 
     private static final String VALID_MODEL = """
             {
@@ -315,6 +321,7 @@ class ProductModelControllerTest {
 
         verify(datasheetUploadRepository).deleteByModelId("m1");
         verify(productModelRepository).delete(model);
+        verify(modelImageRepository).deleteById("m1");
     }
 
     @Test
@@ -366,5 +373,45 @@ class ProductModelControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].hasPassports").value(true))
                 .andExpect(jsonPath("$[1].hasPassports").value(false));
+    }
+
+    @Test
+    void saveImage_returns204_andSavesImage() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
+        byte[] png = {(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+
+        mockMvc.perform(multipart("/api/models/m1/image")
+                        .file(new MockMultipartFile("file", "foto.png", "image/png", png))
+                        .with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isNoContent());
+
+        verify(modelImageRepository).save(new ModelImage("m1", new Binary(png), "image/png"));
+    }
+
+    @Test
+    void saveImage_returns400_whenFileIsNoImage() throws Exception {
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
+
+        mockMvc.perform(multipart("/api/models/m1/image")
+                        .file(new MockMultipartFile("file", "foto.png", "image/png", "kein Bild".getBytes()))
+                        .with(csrf())
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Nur JPG oder PNG bis 2 MB erlaubt"));
+    }
+
+    @Test
+    void getOwnImage_returnsImageWithContentType() throws Exception {
+        byte[] png = {(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+        when(productModelRepository.findByIdAndManufacturerId("m1", "u1")).thenReturn(Optional.of(ownModel()));
+        when(modelImageRepository.findById("m1"))
+                .thenReturn(Optional.of(new ModelImage("m1", new Binary(png), "image/png")));
+
+        mockMvc.perform(get("/api/models/m1/image")
+                        .with(user("maker").roles("MANUFACTURER")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(png));
     }
 }
