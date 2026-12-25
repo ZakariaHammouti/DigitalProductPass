@@ -28,4 +28,5 @@ export type PassportViewDto = {
     newUsage: string | null;
     successorId: string | null;
     productType: ProductType;
+    hasImage: boolean;
 }

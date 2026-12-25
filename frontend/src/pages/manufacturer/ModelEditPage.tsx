@@ -3,6 +3,7 @@ import axios from "axios";
 import {Link, useParams} from "react-router";
 import {t} from "../../types/translations.ts";
 import type {ProductTemplate} from "../../types/ProductTemplate.ts";
+import ModelImageUpload from "./ModelImageUpload.tsx";
 
 export default function ModelEditPage() {
 
@@ -113,6 +114,10 @@ export default function ModelEditPage() {
                                             <p style={{color: 'red'}}>{fieldErrors[field.name].map(message => t(message)).join(" ")}</p>}
                                     </li>
                                 ))}
+                                <li>
+                                    {id && <ModelImageUpload modelId={id} modelName={modelName}
+                                                             editingLocked={editingLocked}/>}
+                                </li>
                             </ul>
                             <button disabled={editingLocked} type="submit">{t("Speichern")}</button>
                             <Link to="/manufacturer/models">{editingLocked ? t("Zurück") : t("Abbrechen")}</Link>

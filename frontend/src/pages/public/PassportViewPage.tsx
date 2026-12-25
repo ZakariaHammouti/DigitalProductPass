@@ -72,6 +72,8 @@ export default function PassportViewPage({appUser}: { appUser: AppUser | null })
             )}
 
             <h1> {passport.modelName} </h1>
+            {passport.hasImage && <img src={`/api/view/passports/${passport.id}/image`} alt={passport.modelName}
+                                       className="product-image"/>}
             <p>{t("Seriennummer")}: {passport.serialNumber}</p>
             <p>Status: {t(statusLabels[passport.status])}</p>
             {passport.newUsage && <p>{t("Neue Verwendung")}: {passport.newUsage}</p>}
