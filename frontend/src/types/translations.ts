@@ -415,6 +415,7 @@ const english: Record<string, string> = {
     "Produktgruppe": "Product group",
     "Textilien": "Textiles",
     "Reifen": "Tires",
+    "Passwort wiederholen": "Repeat password",
     "Möbel": "Furniture",
     "Templates konnten nicht geladen werden": "Templates could not be loaded",
     "Nur JPG oder PNG bis 2 MB erlaubt": "Only JPG or PNG up to 2 MB allowed",
