@@ -210,7 +210,7 @@ export default function App() {
                 <Route path="/register"
                        element={
                            appUser ? <Navigate to={startPageFor(appUser.role)} replace/> :
-                               <RegisterPage/>
+                               <RegisterPage key={location.key}/>
                        }/>
 
                 <Route path="/login"
@@ -232,7 +232,8 @@ export default function App() {
                                            }/>
 
                 <Route path="/admin/authorities" element={
-                                                     appUser?.role === 'ADMIN' ? <AuthorityCreatePage/> :
+                                                     appUser?.role === 'ADMIN' ?
+                                                         <AuthorityCreatePage key={location.key}/> :
                                                          <Navigate to="/" replace/>
                                                  }/>
 
@@ -249,7 +250,7 @@ export default function App() {
 
                 <Route path="/manufacturer/models/new" element={
                                                            appUser?.role === 'MANUFACTURER' ?
-                                                               <ModelCreatePage/> :
+                                                               <ModelCreatePage key={location.key}/> :
                                                                <Navigate to="/" replace/>
                                                        }/>
 

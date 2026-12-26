@@ -11,6 +11,7 @@ export default function AuthorityCreatePage() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
     const [userName, setUserName] = useState<string>("");
     const [password, setPassword] = useState<string>("");
+    const [repeatPassword, setRepeatPassword] = useState<string>("");
     const [email, setEmail] = useState<string>("");
     const [company, setCompany] = useState<string>("");
     const [created, setCreated] = useState<boolean>(false);
@@ -21,6 +22,9 @@ export default function AuthorityCreatePage() {
         setFieldErrors({});
 
         const errors = validateAccount(userName, email, password, company, "Behördenname");
+        if (password !== repeatPassword) {
+            errors.repeatPassword = ["Passwörter stimmen nicht überein"];
+        }
         if (Object.keys(errors).length > 0) {
             setFieldErrors(errors);
             return;
@@ -69,7 +73,8 @@ export default function AuthorityCreatePage() {
                     <input required autoComplete="off" value={userName}
                            onChange={event => setUserName(event.target.value)}/>
                 </label>
-                {fieldErrors.username && <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.username &&
+                    <p style={{color: 'red'}}>{fieldErrors.username.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("Passwort")}
@@ -77,21 +82,33 @@ export default function AuthorityCreatePage() {
                            onChange={event => setPassword(event.target.value)}
                            type="password"/>
                 </label>
-                {fieldErrors.password && <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.password &&
+                    <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
+
+                <label>
+                    {t("Passwort wiederholen")}
+                    <input required autoComplete="new-password" value={repeatPassword}
+                           onChange={event => setRepeatPassword(event.target.value)}
+                           type="password"/>
+                </label>
+                {fieldErrors.repeatPassword &&
+                    <p style={{color: 'red'}}>{fieldErrors.repeatPassword.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("E-Mail")}
                     <input required autoComplete="off" value={email} onChange={event => setEmail(event.target.value)}
                            type="email"/>
                 </label>
-                {fieldErrors.email && <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.email &&
+                    <p style={{color: 'red'}}>{fieldErrors.email.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("Behördenname")}
                     <input required autoComplete="off" value={company}
                            onChange={event => setCompany(event.target.value)}/>
                 </label>
-                {fieldErrors.company && <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
+                {fieldErrors.company &&
+                    <p style={{color: 'red'}}>{fieldErrors.company.map(message => t(message)).join(" ")}</p>}
 
                 <button type="submit">{t("Anlegen")}</button>
                 <Link to="/admin">{t("Abbrechen")}</Link>

@@ -10,6 +10,7 @@ export default function RegisterPage() {
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [userName, setUserName] = useState<string>("");
     const [password, setPassword] = useState<string>("");
+    const [repeatPassword, setRepeatPassword] = useState<string>("");
     const [email, setEmail] = useState<string>("");
     const [company, setCompany] = useState<string>("");
     const [role, setRole] = useState<RegisterUser['role'] | "">("");
@@ -26,6 +27,10 @@ export default function RegisterPage() {
         setFieldErrors({});
 
         const errors = validateAccount(userName, email, password, company, "Firma");
+        if (password !== repeatPassword) {
+            errors.repeatPassword = ["Passwörter stimmen nicht überein"];
+        }
+
         if (Object.keys(errors).length > 0 || role === "") {
             if (role === "") {
                 errors.role = ["Bitte eine Rolle wählen"];
@@ -92,6 +97,15 @@ export default function RegisterPage() {
                 </label>
                 {fieldErrors.password &&
                     <p style={{color: 'red'}}>{fieldErrors.password.map(message => t(message)).join(" ")}</p>}
+
+                <label>
+                    {t("Passwort wiederholen")}
+                    <input required autoComplete="new-password" value={repeatPassword}
+                           onChange={event => setRepeatPassword(event.target.value)}
+                           type="password"/>
+                </label>
+                {fieldErrors.repeatPassword &&
+                    <p style={{color: 'red'}}>{fieldErrors.repeatPassword.map(message => t(message)).join(" ")}</p>}
 
                 <label>
                     {t("E-Mail")}
