@@ -25,3 +25,4 @@ docs/
 CLAUDE.md
 *.log
 *.webp
+/e2e/target/
