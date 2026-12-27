@@ -16,3 +16,9 @@ Funktionalität: Login
       | fall                          | benutzername | passwort |
       | Passwort falsch               | musterfaden  | falsch   |
       | Passwort falsch, andere Firma | musterholz   | falsch   |
+
+
+  Szenario: Passwort ist beim Eingeben verdeckt
+    Angenommen ich bin auf der Login-Seite
+    Wenn ich den Benutzernamen "gibtsnicht" und das Passwort "falsch" eingebe
+    Dann ist das Passwort verdeckt

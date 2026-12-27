@@ -25,4 +25,15 @@ public class LoginPageSteps {
     public void checkErrorMessage(String expectedMessage) {
         assertEquals(expectedMessage, loginPage.getErrorMessage());
     }
+
+    @Wenn("ich den Benutzernamen {string} und das Passwort {string} eingebe")
+    public void enterCredentials(String username, String password) {
+        loginPage.enterCredentials(username, password);
+    }
+
+    @Dann("ist das Passwort verdeckt")
+    public void checkPasswordIsHidden() {
+        assertEquals("password", loginPage.getPasswordFieldType());
+    }
+
 }

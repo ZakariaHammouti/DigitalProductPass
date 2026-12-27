@@ -18,17 +18,25 @@ public class LoginPage {
         driver.get("http://localhost:5173/login");
     }
 
-    public void login(String username, String password) {
+    public void enterCredentials(String username, String password) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("input[autocomplete='username']")))
                 .sendKeys(username);
-        driver.findElement(By.cssSelector("input[type='password']")).sendKeys(password);
+        driver.findElement(By.cssSelector("input[autocomplete='current-password']")).sendKeys(password);
+    }
+
+    public void login(String username, String password) {
+        enterCredentials(username, password);
         driver.findElement(By.cssSelector("button[type='submit']")).click();
     }
 
     public String getErrorMessage() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         return wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("h1 + p"))).getText();
+    }
+
+    public String getPasswordFieldType() {
+        return driver.findElement(By.cssSelector("input[autocomplete='current-password']")).getAttribute("type");
     }
 
 }
