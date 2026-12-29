@@ -1,8 +1,9 @@
 package org.dpp.backend.admin;
 
-import org.dpp.backend.adminlogs.AdminAction;
-import org.dpp.backend.adminlogs.AdminActionRepository;
 import org.dpp.backend.adminlogs.AdminActionType;
+import org.dpp.backend.adminlogs.postgres.AdminActionEntity;
+import org.dpp.backend.adminlogs.postgres.AdminActionEntityRepository;
+import org.dpp.backend.adminlogs.postgres.TargetUser;
 import org.dpp.backend.user.*;
 import org.dpp.backend.vies.VatCheckStatus;
 import org.dpp.backend.vies.ViesClient;
@@ -45,7 +46,7 @@ class AdminControllerTest {
     private UserRepository userRepository;
 
     @MockitoBean
-    private AdminActionRepository adminActionRepository;
+    private AdminActionEntityRepository adminActionRepository;
 
     @BeforeEach
     void usersExistAndAreActive() {
@@ -340,9 +341,8 @@ class AdminControllerTest {
     @Test
     void actions_returns200AndList_whenAdmin() throws Exception {
         when(adminActionRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(
-                new AdminAction("1", AdminActionType.LOCK_USER,
-                        Instant.parse("2026-12-22T10:00:00Z"), "5", "firma", "Test GmbH")));
-
+                new AdminActionEntity("1", AdminActionType.LOCK_USER,
+                        Instant.parse("2026-12-22T10:00:00Z"), new TargetUser("5", "firma", "Test GmbH"))));
         mockMvc.perform(get("/api/admin/actions").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
